@@ -163,6 +163,8 @@ func bind(in_building: Building):
 			building.pick_progress_changed.disconnect(_on_building_pick_progress_changed)
 		if building.has_signal(&"aim_direction_changed"):
 			building.aim_direction_changed.disconnect(_on_building_aim_direction_changed)
+		if building.has_signal(&"input_direction_changed"):
+			building.input_direction_changed.disconnect(_on_building_input_direction_changed)
 	building = in_building
 	# 重绑(复用池回收/重建)时复位选中,避免上个建筑的高亮残留
 	selected = false
@@ -195,6 +197,10 @@ func bind(in_building: Building):
 		building.pick_progress_changed.connect(_on_building_pick_progress_changed)
 	if building.has_signal(&"aim_direction_changed"):
 		building.aim_direction_changed.connect(_on_building_aim_direction_changed)
+	# conveyor only: which side feeds it decides whether the model shows a straight belt or a
+	# 90-degree turn (see Conveyor.get_input_direction).
+	if building.has_signal(&"input_direction_changed"):
+		building.input_direction_changed.connect(_on_building_input_direction_changed)
 	# 数据源经组统一下发给全部子条(容量条 + 工作量条),各自按 _value() 决定显隐
 	work_progress.bind_source(building)
 	# 重绑时先把缓存对齐当前状态,避免滚动回可视区/复用池时补播一次状态音。
@@ -210,6 +216,7 @@ func bind(in_building: Building):
 	_on_building_aim_direction_changed()
 	_bind_display_bag()
 	_update_direction()
+	_update_conveyor_shape()
 
 func get_type_key() -> String:
 	return "Building_%s" % type
@@ -295,6 +302,23 @@ func _update_direction():
 		return
 	var target_position = building.target.position
 	building_model.set_target_position(Vector3(target_position.x, 0, target_position.y))
+
+# conveyor piece: a belt is drawn as a straight piece or as a 90-degree turn depending on which
+# side the upstream feeds from, and the turn faces the way that side lies. The rule lives in
+# the backend (Conveyor.get_input_direction); the actor only forwards the side as a world
+# direction and the model resolves it against its own frame -- the same split as direction,
+# where the backend owns the grid vector and look_at owns the art. Optional interface: probed
+# with has_method, so a building without a model shape is simply skipped.
+func _on_building_input_direction_changed():
+	_update_conveyor_shape()
+
+func _update_conveyor_shape():
+	if not building or not building_model:
+		return
+	if not building.has_method(&"get_input_direction") or not building_model.has_method(&"set_input_side"):
+		return
+	var input_direction: Vector2i = building.get_input_direction()
+	building_model.set_input_side(Vector3(input_direction.x, 0.0, input_direction.y))
 
 func _on_building_state_changed():
 	if not building:

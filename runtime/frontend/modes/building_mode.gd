@@ -93,7 +93,22 @@ func _update_preview():
 		_preview_holder.hide()
 		return
 	_preview_holder.position = Vector3(axis.x, 0, axis.y)
+	_apply_preview_shape(axis)
 	_preview_holder.show()
+
+# the preview must show the piece the placement will actually produce, so a corner reads as a
+# corner before it is committed. The input-side rule lives in the backend
+# (Conveyor.input_direction_at); the preview does not duplicate it -- it forwards the side as a
+# world direction and the model resolves it against its own frame, the same path BuildingActor
+# uses after placement.
+func _apply_preview_shape(in_axis: Vector2i):
+	if not building_model or not building_model.has_method(&"set_input_side"):
+		return
+	var map: Map = Level.current.map
+	if not map:
+		return
+	var input_direction: Vector2i = Conveyor.input_direction_at(map, in_axis, _placement_direction)
+	building_model.set_input_side(Vector3(input_direction.x, 0.0, input_direction.y))
 
 func leave():
 	if _preview_holder:

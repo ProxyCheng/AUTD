@@ -46,6 +46,14 @@ const CELL_TRAVEL_SECONDS: float = 2.0
 # in-transit buffer capacity: only one item at a time.
 const CAPACITY: int = 1
 
+# emitted when the derived input side changes, i.e. a neighbour was built or removed. The
+# frontend follows this to re-pick the straight / 90-degree-turn model, so it never polls.
+signal input_direction_changed()
+
+# last input side reported by input_direction_changed (change detection only, section 5.4:
+# the value itself is derived, this is just the guard so the signal only fires on a change).
+var _input_direction: Vector2i = Vector2i.ZERO
+
 # delivery action duration (seconds): after the item reaches the belt exit, this is the time
 # spent "handing" it to the downstream neighbour. Same order of magnitude as a worker
 # dropping goods (ItemTransfer.PER_ITEM_DURATION), so "delivery" reads as an action and not
@@ -121,6 +129,8 @@ func _ready():
 	add_child(bag)
 	bag.owner = owner
 	bag.count_changed.connect(_on_hold_changed)
+	# seed the change guard so the first tick does not report a spurious connection change
+	_input_direction = get_input_direction()
 
 # the payload is given to the frontend mirror (ItemStack), see section 5.5.
 func get_display_bag() -> Bag:
@@ -134,7 +144,64 @@ func get_transfer_bags() -> Array[Bag]:
 	var bags: Array[Bag] = [bag]
 	return bags
 
+# -- connections (input side) ---------------------------------------------------------------
+# Which side this belt takes goods from. A straight belt takes from the side opposite its
+# output; a belt sitting on a corner takes from a perpendicular side instead -- the upstream
+# conveyor that pushes into this cell. Derived from the neighbours on every query and never
+# stored (section 5.4: a derived value is a read-only getter over the source of truth), so the
+# answer follows the layout as it is built and torn down.
+#
+# It also decides which model the frontend draws (straight piece or 90-degree turn) and which
+# way that turn faces, so the rule lives here once and the presentation layer only reads it.
+
+# the input side a conveyor at in_axis with output in_direction would have. Static so the
+# placement preview can ask about a cell that does not hold a belt yet -- the same reason
+# Building.create derives its script path from the type (section 5.2: the rule lives with the
+# type, not in the UI).
+static func input_direction_at(in_map: Map, in_axis: Vector2i, in_direction: Vector2i) -> Vector2i:
+	var straight: Vector2i = -in_direction
+	if _side_feeds(in_map, in_axis, straight):
+		return straight
+	# corner: the upstream belt sits on one of the two perpendicular sides. Checked in a fixed
+	# order so an ambiguous cell (fed from both sides) still answers deterministically.
+	for side: Vector2i in [Vector2i(-in_direction.y, in_direction.x), Vector2i(in_direction.y, -in_direction.x)]:
+		if _side_feeds(in_map, in_axis, side):
+			return side
+	return straight
+
+# whether the neighbour at in_axis + in_side feeds this cell: a conveyor aimed at us (it
+# outputs into this cell), or a building that can give goods (stockpile, workshop output...).
+static func _side_feeds(in_map: Map, in_axis: Vector2i, in_side: Vector2i) -> bool:
+	if not in_map:
+		return false
+	var cell: Cell = in_map.get_cell(in_axis + in_side)
+	if not cell or not cell.building:
+		return false
+	var neighbour: Building = cell.building
+	if neighbour is Conveyor:
+		return neighbour.direction == -in_side
+	return neighbour.can_provide("")
+
+# this belt's input side (grid vector). Falls back to the straight answer when the cell/map is
+# not wired up yet (manually new'd in tests).
+func get_input_direction() -> Vector2i:
+	if not cell or not Level.current or not Level.current.map:
+		return -direction
+	return input_direction_at(Level.current.map, axis, direction)
+
+# emit only when the derived input side actually changes (a neighbour was built or removed).
+# Kept in tick rather than polled by the frontend: the model shape follows this signal.
+func _refresh_input_direction():
+	if not cell:
+		return
+	var current: Vector2i = get_input_direction()
+	if current == _input_direction:
+		return
+	_input_direction = current
+	input_direction_changed.emit()
+
 func tick(in_delta: float):
+	_refresh_input_direction()
 	if not bag:
 		return
 	if bag.count <= 0:
@@ -160,7 +227,7 @@ func tick(in_delta: float):
 # itself -- otherwise it would be mistaken for goods pushed in by an upstream conveyor and the
 # whole pickup action would be skipped.
 func _try_extract():
-	var source: Building = _neighbour(-direction)
+	var source: Building = _neighbour(get_input_direction())
 	if source == null or not source.can_provide(""):
 		state = "idle"
 		progress = 0.0
@@ -298,7 +365,7 @@ func get_delivery_target() -> Building:
 # presentation layer needs it to solve the pickup start point, so it is exposed as a public
 # read-only query.
 func get_pick_source() -> Building:
-	return _neighbour(-direction)
+	return _neighbour(get_input_direction())
 
 # type of the item currently in transit (public read-only query: the presentation layer
 # solves the downstream drop point and its size by type).

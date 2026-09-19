@@ -5,7 +5,7 @@ extends Node3D
 #
 # belt surface motion is driven by a skeletal loop animation: 12 cleats are merged into a
 # single skinned mesh, one cleat per bone (see ConveyorRig / cleats in conveyor.blend), and
-# the ConveyorRig|Run animation is played by %AnimationPlayer.
+# the ConveyorRig|Run animation is played by the active piece's AnimationPlayer.
 #
 # loop mechanism: one animation cycle travels exactly "one cleat spacing", so after a full
 # cycle every cleat lands exactly where the next one was; the 12 cleats are fully identical
@@ -13,10 +13,10 @@ extends Node3D
 # "travel a whole loop" approach. So this animation must play looping as a whole and cannot
 # be played as a one-shot action.
 #
-# scale: the root node of conveyor.tscn scales the art uniformly to 1 cell (belt surface 1
-# cell long, 1 cell wide), so the belt surface's world linear speed must be multiplied by the
-# root node scale. Here it is derived from this node's own scale, avoiding a disconnect from
-# a second hardcoded scale in the scene.
+# scale: the root node of conveyor.tscn scales the art uniformly to one cell of length (the
+# belt surface is 1 cell long and 0.6 cell wide), so the belt surface's world linear speed must
+# be multiplied by the root node scale. Here it is derived from this node's own scale, avoiding
+# a disconnect from a second hardcoded scale in the scene.
 #
 # orientation: the root node is also rotated +90 degrees around Y, aligning the belt travel
 # direction (model +X) with the model front (-Z), matching the convention of
@@ -31,9 +31,10 @@ extends Node3D
 # set_pick_anchor, since this model does not know the neighbouring building (dumb
 # presentation, see section 5.5).
 #
-# node convention (see conveyor.tscn, %AnimationPlayer is already marked
-# unique_name_in_owner in the scene):
-#   %AnimationPlayer -> ConveyorRig|Run
+# node convention (see conveyor.tscn): three art pieces are instanced as children -- the
+# straight belt and the two 90-degree turns -- each carrying its own AnimationPlayer with the
+# ConveyorRig|Run loop. Only the active piece is visible and animated; the piece is picked
+# from the backend's derived input side (see set_input_side).
 
 const ANIM_NAME: StringName = &"ConveyorRig|Run"
 
@@ -53,9 +54,13 @@ const ANIM_BASE_SPEED: float = CYCLE_DISTANCE / CYCLE_SECONDS
 # speed in the backend means changing this too.
 const DEFAULT_SPEED: float = 0.5
 
-# player resolved by unique name: comes with the FBX, marked unique_name_in_owner by
-# conveyor.tscn.
-@onready var _animation: AnimationPlayer = %AnimationPlayer
+# the three art pieces instanced by conveyor.tscn; only the active one is visible and
+# animated. Each FBX carries its own AnimationPlayer, so the active player is resolved per
+# variant instead of by a unique name.
+@onready var _variants: Array[Node3D] = [$straight, $turn_posz, $turn_negz]
+var _players: Array[AnimationPlayer] = []
+# which piece is showing. The actor drives it from the backend's derived input side.
+var _variant: int = VARIANT_STRAIGHT
 # payload stack (already in place in conveyor.tscn): shows the in-transit item, sliding
 # along the belt surface with progress.
 @onready var _hold_stack: ItemStack = $hold_stack
@@ -71,10 +76,37 @@ const BELT_INPUT_X: float = -0.963258
 const BELT_OUTPUT_X: float = 0.986742
 const BELT_TOP_Y: float = 0.1877
 
-# desired item length (world units, about 4/5 cell). Native prop sizes vary a lot (arrow vs
-# log), and without normalization the log would cover the whole belt while the arrow would be
-# invisibly small, so everything is scaled uniformly to this length by type.
-const ITEM_LENGTH: float = 0.8
+# -- model variants --
+# the belt is drawn by one of three pieces: the straight belt, or a 90-degree turn whose input
+# side is the model's +Z or -Z. Which one is active is decided by the backend's derived input
+# side (Conveyor.get_input_direction); the actor forwards that side as a world direction
+# through set_input_side and the model resolves it against its own frame. Only the active piece
+# is visible and animated.
+enum { VARIANT_STRAIGHT, VARIANT_TURN_POS_Z, VARIANT_TURN_NEG_Z }
+
+# -- turn geometry (model local space) --
+# the turn bends the belt 90 degrees inside the cell around a cell corner: the arc centre sits
+# at (TURN_CENTRE_X, +/-TURN_RADIUS) and the centreline runs from the edge midpoint on one side
+# to the edge midpoint on the next, so the radius is half a cell.
+const TURN_CENTRE_X: float = 0.975
+const TURN_RADIUS: float = 0.975
+const TURN_ARC: float = PI * 0.5
+# arc length one animation cycle covers on a turn (= one cleat spacing along the arc). The bend
+# maps x to arc length, so it is the straight spacing times radians-per-unit times radius.
+const TURN_CYCLE_DISTANCE: float = CYCLE_DISTANCE * (TURN_ARC / (BELT_OUTPUT_X - BELT_INPUT_X)) * TURN_RADIUS
+# the turn path is shorter than a cell (a quarter of a circle of radius half a cell), so its
+# belt surface must run slower than a straight belt for the same backend CELL_TRAVEL_SECONDS.
+# Speed is scaled by the path length in cells, which keeps the cleats and the carried item in
+# step on both pieces.
+const TURN_PATH_CELLS: float = TURN_RADIUS * TURN_ARC / (BELT_OUTPUT_X - BELT_INPUT_X)
+
+# desired item length (world units). Native prop sizes vary a lot (arrow vs log), and without
+# normalization the log would cover the whole belt while the arrow would be invisibly small, so
+# everything is scaled uniformly to this length by type.
+# The belt surface is 0.6 cell wide (the model's width was narrowed to 2/3), and the scale is
+# uniform, so this is what keeps even a cube-ish prop (stone) inside the belt edges -- it is
+# deliberately a little under the 0.6 cell belt width.
+const ITEM_LENGTH: float = 0.55
 
 var _bag: Bag = null
 
@@ -99,28 +131,77 @@ var _pick_anchor: Transform3D = Transform3D.IDENTITY
 var _has_pick_anchor: bool = false
 
 func _ready():
-	# the end and start pose sets join (see "loop mechanism" in the file header), so play it
-	# looping as a whole with LOOP_LINEAR.
-	var animation: Animation = _animation.get_animation(ANIM_NAME)
-	if animation:
-		animation.loop_mode = Animation.LOOP_LINEAR
-	set_speed(DEFAULT_SPEED)
+	# every piece loops as a whole (the end and start pose sets join, see "loop mechanism" in
+	# the file header), so LOOP_LINEAR on each.
+	for i in _variants.size():
+		var player: AnimationPlayer = _variants[i].get_node_or_null("AnimationPlayer")
+		_players.append(player)
+		if player == null:
+			continue
+		var animation: Animation = player.get_animation(ANIM_NAME)
+		if animation:
+			animation.loop_mode = Animation.LOOP_LINEAR
+	_apply_variant()
+
+# show the piece for the side the upstream feeds from. in_world_side is that side as a world
+# direction (the actor reads it from the backend, see Conveyor.get_input_direction); the model
+# converts it into its own frame, so the caller needs no knowledge of the art's conventions.
+# Optional presentation interface, probed by BuildingActor exactly like set_state: the model
+# does not know the map (dumb presentation, section 5.5), the rule lives in the backend.
+func set_input_side(in_world_side: Vector3):
+	var local: Vector3 = (global_transform.basis.inverse() * in_world_side).normalized()
+	var wanted: int = VARIANT_STRAIGHT
+	if local.z > 0.5:
+		wanted = VARIANT_TURN_POS_Z
+	elif local.z < -0.5:
+		wanted = VARIANT_TURN_NEG_Z
+	if wanted == _variant:
+		return
+	_variant = wanted
+	_apply_variant()
+
+# switch the visible piece, stop the idle ones and re-seat the payload on the new path.
+func _apply_variant():
+	for i in _variants.size():
+		_variants[i].visible = i == _variant
+	for i in _players.size():
+		if _players[i] != null and i != _variant:
+			_players[i].stop()
+	set_speed(_belt_speed())
+	_apply_belt_pose()
+
+# the belt surface speed the backend implies: one cell of travel per Conveyor.CELL_TRAVEL_SECONDS
+# (that is DEFAULT_SPEED), scaled by this piece's path length in cells -- a turn is shorter
+# than a cell, so its surface runs slower and stays in step with the item.
+func _belt_speed() -> float:
+	return DEFAULT_SPEED * (1.0 if _variant == VARIANT_STRAIGHT else TURN_PATH_CELLS)
 
 # set the belt surface linear speed (m/s, world space): converted to playback rate using the
 # world-space baseline speed; passing 0 pauses it (cleats stop in place).
 # Called by the building Actor after a has_method probe (optional presentation interface,
 # same as the state contract of section 5.4).
 func set_speed(in_speed: float):
-	_animation.speed_scale = in_speed / _world_base_speed()
+	var player: AnimationPlayer = _active_player()
+	if player == null:
+		return
+	player.speed_scale = in_speed / _world_base_speed()
 	if is_zero_approx(in_speed):
-		_animation.pause()
-	elif not _animation.is_playing():
-		_animation.play(ANIM_NAME)
+		player.pause()
+	elif not player.is_playing():
+		player.play(ANIM_NAME)
+
+func _active_player() -> AnimationPlayer:
+	if _variant < 0 or _variant >= _players.size():
+		return null
+	return _players[_variant]
 
 # world-space baseline belt surface speed: the animation's own-space speed x root node scale
-# (this scene scales the art to 1 cell).
+# (this scene scales the art to 1 cell). A turn's cycle covers less arc than a straight belt's
+# cycle covers length, so the baseline follows the active piece.
 func _world_base_speed() -> float:
-	return ANIM_BASE_SPEED * absf(scale.x)
+	if _variant == VARIANT_STRAIGHT:
+		return ANIM_BASE_SPEED * absf(scale.x)
+	return (TURN_CYCLE_DISTANCE / CYCLE_SECONDS) * absf(scale.x)
 
 # bind the backend display bag (= Conveyor.bag, the in-transit item), forwarded by
 # BuildingActor (section 5.5). The actor passes null when unbinding.
@@ -151,15 +232,40 @@ func set_progress(in_progress: float):
 	_progress = clampf(in_progress, 0.0, 1.0)
 	_apply_belt_pose()
 
-# belt surface rest pose: x interpolates between entrance/exit by progress, y/z and rotation
-# are **written in full**. Must be complete: the delivery action has written the whole pose
-# via global_transform, so if only x were written here the leftover y/z and rotation would
-# remain on the item at the next pickup (item tilted/floating).
+# belt surface rest pose: position and yaw both follow the path (a straight slide along +X
+# between the true belt ends, or the quarter arc on a turn), so the item turns with the belt.
+# Must be complete: the delivery action has written the whole pose via global_transform, so if
+# only the position were written here the leftover yaw would remain on the item at the next
+# pickup (item tilted).
 func _apply_belt_pose():
 	if not is_instance_valid(_hold_stack):
 		return
-	_hold_stack.position = Vector3(lerpf(BELT_INPUT_X, BELT_OUTPUT_X, _progress), BELT_TOP_Y, 0.0)
-	_hold_stack.rotation = Vector3.ZERO
+	_hold_stack.position = _belt_position(_progress)
+	_hold_stack.rotation = Vector3(0.0, _belt_yaw(_progress), 0.0)
+
+# where the item sits on the belt surface at transport progress in_progress (model local
+# space). Straight: slides along +X between the true belt ends (see BELT_INPUT_X). Turn: rides
+# the arc from the edge midpoint on the input side to the edge midpoint on the exit side.
+func _belt_position(in_progress: float) -> Vector3:
+	if _variant == VARIANT_STRAIGHT:
+		return Vector3(lerpf(BELT_INPUT_X, BELT_OUTPUT_X, in_progress), BELT_TOP_Y, 0.0)
+	var phi: float = _turn_phi(in_progress)
+	var centre_z: float = TURN_RADIUS if _variant == VARIANT_TURN_POS_Z else -TURN_RADIUS
+	return Vector3(TURN_CENTRE_X + TURN_RADIUS * cos(phi), BELT_TOP_Y, centre_z - TURN_RADIUS * sin(phi))
+
+# yaw of the item on the belt: 0 on a straight belt (the item lies across the belt, i.e. along
+# the model's +Z), and the belt's own heading on a turn, so it stays across the belt the whole
+# way round and lands back on 0 at the exit -- continuous with the next straight belt.
+func _belt_yaw(in_progress: float) -> float:
+	if _variant == VARIANT_STRAIGHT:
+		return 0.0
+	var phi: float = _turn_phi(in_progress)
+	return (phi - PI * 0.5) if _variant == VARIANT_TURN_POS_Z else (phi + PI * 0.5)
+
+# angle around the turn's arc centre: a turn enters on one cell edge and leaves on the next,
+# sweeping a quarter circle (see the turn geometry constants).
+func _turn_phi(in_progress: float) -> float:
+	return PI - in_progress * TURN_ARC if _variant == VARIANT_TURN_POS_Z else PI + in_progress * TURN_ARC
 
 # building state: only used to finish/abort an action phase -- leaving either "delivering" or
 # "picking" puts the item back on the belt surface. When it commits to "idle" the item is
@@ -211,23 +317,33 @@ func _apply_pick(in_k: float):
 		return
 	_hold_stack.global_transform = Trs.arc_lerp(_pick_anchor, _entry_world_pose(), in_k)
 
-# the world pose the item should have at a rest point on the belt (in_local_x is
-# BELT_INPUT_X or BELT_OUTPUT_X). Recomputed every time, never cached -- still valid on pool
-# rebind or on rebinding midway through an action. Deliberately does not read
-# _hold_stack.scale: the actions write global_transform, so at that moment it may already be
-# scaled (a drop point of "shrink to nothing" shrinks it), and using it as a start point would
-# leave the item at the wrong size after an abort.
-func _rest_world_pose(in_local_x: float) -> Transform3D:
+# the world pose the item should have at a rest point on the belt (in_progress 0 = entrance,
+# 1 = exit). Recomputed every time, never cached -- still valid on pool rebind or on rebinding
+# midway through an action. Deliberately does not read _hold_stack.scale: the actions write
+# global_transform, so at that moment it may already be scaled (a drop point of "shrink to
+# nothing" shrinks it), and using it as a start point would leave the item at the wrong size
+# after an abort.
+func _rest_world_pose(in_progress: float) -> Transform3D:
 	var s: float = _normalized_item_scale()
 	var item_scale: float = s if s > 0.0 else _hold_stack.scale.x
-	var local := Transform3D(Basis.from_scale(Vector3.ONE * item_scale), Vector3(in_local_x, BELT_TOP_Y, 0.0))
+	var basis: Basis = Basis(Vector3.UP, _belt_yaw(in_progress)).scaled(Vector3.ONE * item_scale)
+	var local := Transform3D(basis, _belt_position(in_progress))
 	return global_transform * local
 
 func _exit_world_pose() -> Transform3D:
-	return _rest_world_pose(BELT_OUTPUT_X)
+	return _rest_world_pose(1.0)
 
 func _entry_world_pose() -> Transform3D:
-	return _rest_world_pose(BELT_INPUT_X)
+	return _rest_world_pose(0.0)
+
+# world pose of the item at the belt entrance (progress 0) and exit (progress 1). Public
+# read-only queries: the conveyor loop scene uses them to prove that adjacent belts' endpoints
+# coincide on the shared cell edge -- for a straight piece and for a turn alike.
+func get_entry_pose() -> Transform3D:
+	return _entry_world_pose()
+
+func get_exit_pose() -> Transform3D:
+	return _exit_world_pose()
 
 # item type changed (new item picked up / cleared after delivering) -> re-normalize the size
 # by the new type.
@@ -236,12 +352,11 @@ func _on_bound_type_changed():
 
 # scale the stack to a uniform world length by the current item type (see ITEM_LENGTH).
 # The stack is in the root node's local space and the root node is a uniform scale (see
-# conveyor.tscn: the art itself is 1.95 in both length and width, so 1/1.95 compresses it in
-# one step to "1 cell long, 1 cell wide"). World length = prop native long axis x stack scale
-# x root scale, so divide out the root scale first to derive the local scale the stack should
-# use.
-# invariant: the art must stay "same scale in length and width", otherwise the root node
-# would need a non-uniform scale and items would be stretched sideways.
+# conveyor.tscn: the art is 1.95 long, so 1/1.95 compresses it in one step to a one-cell
+# piece). World length = prop native long axis x stack scale x root scale, so divide out the
+# root scale first to derive the local scale the stack should use.
+# invariant: the root node must stay a uniform scale, otherwise items would be stretched
+# sideways.
 func _normalize_item_scale():
 	if not is_instance_valid(_hold_stack):
 		return

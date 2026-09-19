@@ -155,34 +155,29 @@ func _spawn_actor(in_scene: PackedScene, in_building: Building):
 	actor.bind(in_building)
 	_actors[in_building.axis] = actor
 
-# seam check, reported in two categories:
-#   straight pair: A's output end == B's input end. Must coincide exactly (0), otherwise the
-#                  item jumps on the frame it crosses belts.
-#   corner pair: A's output lands on B's side. A straight conveyor's input and output ends
-#                are opposite edges and cannot turn a corner -- a corner can only push goods
-#                from the upstream to the downstream's side, while the item's display start
-#                is still at B's input end (the other edge), so this category is inherently
-#                one cell out of alignment. True seamlessness would need a "corner conveyor"
-#                piece.
+# seam check: every adjacent pair of belts must have A's exit pose coincide with B's entry
+# pose in world space, otherwise the item jumps on the frame it crosses. Straight runs and
+# corners are checked the same way: a corner belt is drawn with the 90-degree turn piece, so
+# its entry sits on the edge the upstream delivers to and its exit on the edge the downstream
+# takes from, exactly like a straight belt's do. The poses come from the model (get_entry_pose
+# / get_exit_pose), so the check follows the art rather than duplicating its geometry.
 func seam_report() -> String:
 	var worst: float = 0.0
-	var corners: Array[String] = []
+	var worst_pair: String = "none"
 	for belt: Conveyor in _conveyors:
 		var next_cell: Cell = _level.map.get_cell(belt.axis + belt.direction)
 		var next_belt: Building = next_cell.building if next_cell else null
 		if not (next_belt is Conveyor):
 			continue
-		if next_belt.axis - next_belt.direction != belt.axis:
-			corners.append("%s->%s" % [belt.axis, next_belt.axis])
-			continue
-		var a_model: Node3D = _model_at(belt.axis)
-		var b_model: Node3D = _model_at(next_belt.axis)
+		var a_model := _model_at(belt.axis) as ConveyorModel
+		var b_model := _model_at(next_belt.axis) as ConveyorModel
 		if not a_model or not b_model:
 			continue
-		var a_out: Vector3 = a_model.global_transform * Vector3(ConveyorModel.BELT_OUTPUT_X, ConveyorModel.BELT_TOP_Y, 0.0)
-		var b_in: Vector3 = b_model.global_transform * Vector3(ConveyorModel.BELT_INPUT_X, ConveyorModel.BELT_TOP_Y, 0.0)
-		worst = maxf(worst, a_out.distance_to(b_in))
-	return "straight seam %.5f corners %s" % [worst, ",".join(corners)]
+		var gap: float = a_model.get_exit_pose().origin.distance_to(b_model.get_entry_pose().origin)
+		if gap > worst:
+			worst = gap
+			worst_pair = "%s->%s" % [belt.axis, next_belt.axis]
+	return "worst seam %.5f at %s" % [worst, worst_pair]
 
 func _model_at(in_axis: Vector2i) -> Node3D:
 	var actor: Node3D = _actors.get(in_axis)
