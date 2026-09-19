@@ -2,7 +2,7 @@ class_name WorkshopRecipeRow
 extends PanelContainer
 
 # 配方行:单张配方的展示与拖拽源。布局(参考 Satisfactory 高炉配方卡):
-#   Header  — 名称行:Handle(自绘六点抓手,拖拽提示)+ Name(配方名 RecipeData.label)
+#   Header  -- name row: Enabled (enable check box) + Handle (self-drawn six-dot grip, drag hint) + Name (recipe name RecipeData.label)
 #   Items   — 原料/产物控件横排:每个物料一"竖条(库存占比)+数量",之间用 + / -> / 耗时⏱ 分隔
 #   Progress— 当前执行进度横条(仅 active 配方实时,其余空)
 # 拖拽源协议:_get_drag_data 返回带 drag_recipe_index/grab_offset_y 的字典并发 drag_started,
@@ -10,7 +10,10 @@ extends PanelContainer
 # 跟随指针的就是行本身;行在列表内的位置由列表按槽位显式摆放(列表不是容器)。
 # setup(recipe, index, building, is_active) 由列表填充。
 #
-# 行是哑组件:只展示 + 提供拖拽数据,不直接调 backend 改状态(move_recipe 由面板经 list)。
+# The row is a dumb component: it only displays and provides drag data, and does not change
+# backend state directly -- ordering goes through the panel and list to Workshop.move_recipe,
+# and the enable check box goes through Workshop.set_recipe_enabled; neither writes data in the
+# row.
 # 触屏无悬停、内置拖放对触摸不可靠,故 Header 另提供 ▲/▼ 按钮,经 move_requested 上报。
 
 signal move_requested(from_index: int, to_index: int)
@@ -19,6 +22,11 @@ signal drag_started(from_index: int, grab_offset_y: float)
 
 # 未执行配方的进度条填充色(灰),与执行中的工作量黄区分
 const COLOR_PENDING: Color = Color(0.3, 0.3, 0.3, 0.5)
+# Dim ratio for the content section (items/progress) when the recipe is disabled: the check box and the recipe name stay legible so it can be re-enabled easily
+const DISABLED_CONTENT_ALPHA: float = 0.45
+# Recipe name color (enabled/disabled states; dimmed when disabled, together with the content section to signal "this operation is off")
+const NAME_COLOR: Color = Color(0.9, 0.92, 0.96, 1)
+const NAME_COLOR_DISABLED: Color = Color(0.55, 0.6, 0.68, 1)
 
 var _recipe: RecipeData = null
 var recipe_index: int = -1
@@ -52,6 +60,12 @@ func make_draggable():
 func _items() -> HBoxContainer:
 	return get_node_or_null("Layout/Items") as HBoxContainer
 
+# Enable check box: the only entry point for the user to "disable this recipe"; the box itself is
+# the interaction source (see _on_enabled_toggled). Its checked state is always aligned with
+# RecipeData.enabled through _sync_enabled_box (no toggled write-back).
+func _enabled_box() -> CheckBox:
+	return get_node_or_null("Layout/Header/Enabled") as CheckBox
+
 # 抓手是纯装饰:必须 IGNORE,否则 Viewport::_gui_drop 上溯到它时 break(见 make_draggable)
 func _handle() -> Control:
 	return get_node_or_null("Layout/Header/Handle") as Control
@@ -59,6 +73,11 @@ func _handle() -> Control:
 # 抓手圆点由代码绘制而非字形:默认主题字体(Open Sans)不含 ⠿ 等盲文/点阵字形,
 # 直接写字形会渲染成缺字方块;自绘圆点才能保证任何字体环境下都清晰可读。
 func _ready():
+	# setup() runs before _ready (the list calls setup then add_child), so this only adds the connection and aligns once
+	var enabled_box := _enabled_box()
+	if enabled_box and not enabled_box.toggled.is_connected(_on_enabled_toggled):
+		enabled_box.toggled.connect(_on_enabled_toggled)
+	_sync_enabled_box()
 	var handle := _handle()
 	if handle and not handle.draw.is_connected(_draw_handle):
 		handle.draw.connect(_draw_handle)
@@ -77,6 +96,25 @@ func _on_move_up_pressed():
 
 func _on_move_down_pressed():
 	move_requested.emit(recipe_index, recipe_index + 1)
+
+# -- Enable check box --
+
+# Align the check box with RecipeData.enabled. Programmatic assignment must use
+# set_pressed_no_signal: using button_pressed directly would mistake "showing the current state"
+# for "the user clicked" and write back to the backend again.
+func _sync_enabled_box():
+	var enabled_box := _enabled_box()
+	if enabled_box and _recipe:
+		enabled_box.set_pressed_no_signal(_recipe.enabled)
+
+# User checks/unchecks: the write goes through Workshop.set_recipe_enabled (the backend is the
+# only truth), then the row's appearance is refreshed (disabling dims it immediately). The list
+# is deliberately not rebuilt -- the active-recipe highlight follows active_recipe_changed on the
+# next tick, and rebuilding synchronously here would free the row that is handling this click.
+func _on_enabled_toggled(in_pressed: bool):
+	if _building and recipe_index >= 0:
+		_building.set_recipe_enabled(recipe_index, in_pressed)
+	_refresh_visual()
 
 # 2 列 × 3 行六点抓手(标准拖拽把手样式);用次要用色,不与配方名抢眼
 func _draw_handle():
@@ -106,9 +144,18 @@ func _process(_in_delta: float):
 # —— 配方名/背景 ——
 
 func _refresh_visual():
+	_sync_enabled_box()
+	var disabled: bool = _recipe != null and not _recipe.enabled
 	var name_node: Label = get_node_or_null("Layout/Header/Name") as Label
 	if name_node:
 		name_node.text = _recipe.label if _recipe and _recipe.label != "" else "(empty)"
+		name_node.add_theme_color_override("font_color", NAME_COLOR_DISABLED if disabled else NAME_COLOR)
+	# A disabled recipe dims its content section (items/progress); the check box and recipe name stay legible -- obvious at a glance that "this operation is off"
+	var content_alpha: float = DISABLED_CONTENT_ALPHA if disabled else 1.0
+	for path: String in ["Layout/Items", "Layout/ProgressRow"]:
+		var section := get_node_or_null(path) as CanvasItem
+		if section:
+			section.modulate = Color(1.0, 1.0, 1.0, content_alpha)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.35, 0.5, 0.95, 0.35) if _is_active else Color(0.2, 0.2, 0.2, 0.25)
 	panel_style.set_corner_radius_all(3)

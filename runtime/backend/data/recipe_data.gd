@@ -4,7 +4,8 @@ class_name RecipeData
 
 # 一张配方:描述一次"生产"需要哪些输入、产出什么、每件耗时。
 # Workshop 持有 Array[RecipeData] 作为其配方列表,按数组顺序决定执行优先级
-# (越靠前越优先执行);GUI 可通过 Workshop.move_recipe(...) 调整该顺序。
+# (earlier entries take priority); the GUI can reorder them via Workshop.move_recipe(...),
+# or enable/disable a single one via Workshop.set_recipe_enabled(...) (see enabled).
 #
 # 三种形态(与 Workshop 基类文档注释对应):
 #   * 无输入有输出:伐木场/石矿(采天然资源 → 输出仓);
@@ -14,6 +15,13 @@ class_name RecipeData
 
 @export
 var label: String = ""            # GUI 显示名(如 "Log"/"Arrow"/"Arrow v2")
+# Whether enabled: a disabled recipe is not picked (Workshop._pick_recipe skips it), i.e. this
+# machine does not run that operation; enabled by default (the GUI check box is checked by
+# default). Always write through Workshop.set_recipe_enabled -- it is also responsible for
+# voiding the in-production unit (see _drop_disabled_unit); changing this field directly only
+# affects the next pick.
+@export
+var enabled: bool = true
 @export
 var output: String = ""           # 产出物类型;"" = 无输出仓(瞬时效果/占位)
 @export

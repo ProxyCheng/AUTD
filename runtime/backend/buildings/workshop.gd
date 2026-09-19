@@ -8,6 +8,11 @@ extends Building
 # (见 _selected_recipe/_apply_workload:输入齐备且输出仓未满),消费其 inputs、兑现其 output;
 # 在产件完成前重排配方只影响下一件,不会打断在产件。
 # GUI 通过 move_recipe(from, to) 调整顺序即可改变执行优先级,无需改代码。
+# A single recipe can also be disabled via set_recipe_enabled(index, enabled)
+# (RecipeData.enabled): a disabled recipe is not picked; if the disabled one is the in-production
+# unit, that unit and its accumulated workload are both voided -- disabling means "do not run
+# this operation", which is stronger than reordering and must not let it finish (reordering does
+# not interrupt the in-production unit).
 #
 # 配方形态(与 RecipeData 注释一致):
 #   * 无输入有输出:伐木场/石矿(采天然资源入输出仓);
@@ -134,6 +139,36 @@ func move_recipe(in_from: int, in_to: int):
 
 signal recipe_order_changed()
 
+# -- Recipe enablement (GUI check box entry point) --
+
+# Enable/disable a recipe (by index, matching the recipes order). Once disabled it is no longer
+# picked to start work; if it is the in-production unit, the latch and the accumulator are both
+# voided (see _drop_disabled_unit).
+# No "enabled changed" signal was added: the check box and the row's own appearance are
+# refreshed by the row, and the rest of the presentation (active-recipe highlight, progress bar)
+# follows active_recipe_changed on the next tick -- recomputing active_recipe synchronously here
+# would rebuild the whole list from inside the check box's own toggled callback and free the row
+# that is handling the click.
+func set_recipe_enabled(in_index: int, in_enabled: bool):
+	if in_index < 0 or in_index >= recipes.size():
+		return
+	var recipe: RecipeData = recipes[in_index]
+	if recipe.enabled == in_enabled:
+		return
+	recipe.enabled = in_enabled
+	_drop_disabled_unit()
+
+# The in-production latch must always point at an enabled recipe. When a recipe is disabled and
+# it is the in-production unit, the latch and the accumulator are cleared together -- they live
+# and die as a pair (see the _reset_shift comment); clearing only one would credit the leftover
+# workload to a different recipe. Progress is zeroed too, so the bar does not sit on the previous
+# unit's value after disabling. Idempotent, safe to call repeatedly.
+func _drop_disabled_unit():
+	if _unit_recipe and not _unit_recipe.enabled:
+		_unit_recipe = null
+		work_accum = 0.0
+		progress = 0.0
+
 func _ready():
 	# 优先级变化时需求仓补货档位要跟上(§5.4)。节点重入树时 _ready 会再跑一次,
 	# is_connected 守卫防重复连接。
@@ -193,10 +228,15 @@ func _selected_recipe() -> RecipeData:
 	active_recipe = chosen
 	return chosen
 
-# 从 recipes 按优先级挑出第一个"当前可执行"的配方;无则 null。
-# 可执行 = 输出仓未满(若无输出则视为真)且输入齐备。只做挑选,不改锁存/不碰 active_recipe。
+# Pick the first "enabled and currently executable" recipe from recipes by priority; null if none.
+# Executable = the output bag is not full (true when there is no output) and the inputs are ready.
+# Picking only; it does not touch the latch and does not touch active_recipe.
+# Disabled recipes are skipped outright -- this is the only place "disabled" takes effect (every
+# other path fetches the recipe through here).
 func _pick_recipe() -> RecipeData:
 	for recipe: RecipeData in recipes:
+		if not recipe.enabled:
+			continue
 		if _is_recipe_executable(recipe):
 			return recipe
 	return null
@@ -219,6 +259,10 @@ func _reset_shift():
 # 在产件锁存(_unit_recipe):一件开工后固定用它直到完成,配方重排只影响下一件 ——
 # 已累计的工作量绝不转给别的配方。
 func _apply_workload(in_workload: float):
+	# The latched in-production unit may have just been disabled (check box, or a direct change to
+	# RecipeData.enabled): void it first, then pick again. This is the invariant's backstop -- the
+	# latch can never point at a disabled recipe whichever path changed the enabled flag.
+	_drop_disabled_unit()
 	# 无在产件:按优先级挑一件开工并锁存;无可行配方则不锁、不累计,进度条归零。
 	if _unit_recipe == null:
 		_unit_recipe = _pick_recipe()
