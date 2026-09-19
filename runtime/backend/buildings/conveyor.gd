@@ -26,22 +26,31 @@ extends Building
 #            action). The item is already in this bag the moment the action starts (see
 #            _try_extract), so this phase has no mid-action failure.
 #   state    "delivering" = the item has reached the belt exit and is being "handed" to the
-#            downstream (delivery action). Only for a real building downstream -- a belt-to-belt
-#            hand-off is instant and continuous (see _try_deliver), so this phase never appears
-#            between two conveyors.
+#            downstream (delivery action). A belt-to-belt hand-off only raises this phase when
+#            the two belts' transfer points do not coincide (see _try_deliver): the item then
+#            hops to the receiving belt's centre (HOP_LANDING_PROGRESS) and resumes travel from
+#            there. When the points do coincide the hand-off is instant and continuous, so no
+#            action is played and a full line is not stalled per item.
 #   progress [0,1] travel progress, 0 = just picked up, 1 = should deliver; after arriving it
 #            stays at 1 until delivered
 #   pick_progress [0,1] pickup action progress, 0 = just started taking, 1 = taken and should
 #            start travelling; only meaningful during "picking"
 #   deliver_progress [0,1] delivery action progress, 0 = just started handing, 1 = handed and
-#            should commit; only meaningful during "delivering", i.e. only when the downstream
-#            is not a conveyor
+#            should commit; only meaningful during "delivering"
 #   the payload hangs on its own bag, frontend mirrors it via get_display_bag() (section 5.5)
 
 # time (seconds) for one item to cross one cell. Reciprocal of ConveyorModel.DEFAULT_SPEED
 # (one cell = 1 unit): the belt cleats move at the same speed as the item, so changing this
 # means changing that constant too.
 const CELL_TRAVEL_SECONDS: float = 2.0
+
+# travel progress a belt-to-belt hop lands at: the receiving belt's centre, half a cell in.
+# Backend side of the contract shared with the frontend hop landing point -- BuildingActor asks
+# the receiving model for get_belt_pose(HOP_LANDING_PROGRESS, held_type), so the pose the item
+# lands on is exactly where the receiver resumes travelling from. The backend cannot read the
+# frontend constant (section 1), so this value is the pair of that query, the same way
+# CELL_TRAVEL_SECONDS is documented as the pair of ConveyorModel.DEFAULT_SPEED.
+const HOP_LANDING_PROGRESS: float = 0.5
 
 # in-transit buffer capacity: only one item at a time.
 const CAPACITY: int = 1
@@ -281,23 +290,46 @@ func _on_hold_changed():
 		progress = 0.0
 		state = "working"
 
-# arrived: hand the item over. If the downstream is another conveyor, commit immediately and
-# skip the delivery action -- adjacent belts' endpoints coincide on the cell edge, so the item
-# appears on the next belt exactly where it left this one and the flow stays continuous;
-# playing the action there would lift the item off the belt and stall the line for
-# HANDOFF_SECONDS for no visual gain. The action is for handing goods to a real building.
+# receive an item from an upstream belt that hands it over with a hop (its transfer points do
+# not coincide, so the sender played the delivery action). accept_from is the single
+# implementation of the bag-selection rule, so it is called rather than reimplemented. The
+# travel override must come AFTER it: accept_from fires count_changed synchronously, and
+# _on_hold_changed would otherwise restart a full-cell travel from the entrance. in_start_progress
+# is where the hop lands on this belt (HOP_LANDING_PROGRESS when the sender uses the shared
+# constant); 0 keeps the normal "enters at the entrance" behaviour. Returns the moved amount.
+func receive_from_belt(in_source: Bag, in_type: String, in_amount: int, in_start_progress: float) -> int:
+	var moved: int = accept_from(in_source, in_type, in_amount)
+	if moved <= 0:
+		return 0
+	var start: float = clampf(in_start_progress, 0.0, 1.0)
+	if start > 0.0:
+		_travel_left = CELL_TRAVEL_SECONDS * (1.0 - start)
+		progress = start
+		state = "working"
+	return moved
+
+# arrived: hand the item over. A belt-to-belt hand-off commits immediately and skips the
+# delivery action ONLY when it is geometrically continuous, i.e. the receiving belt's entrance
+# faces this one (target.get_input_direction() == -direction): then the two belts' transfer
+# points coincide on the shared cell edge, the item appears exactly where it left this belt,
+# and playing the action would stall the line for HANDOFF_SECONDS for no visual gain. When the
+# points do not coincide the item must not teleport to the receiver's entrance, so the delivery
+# action is raised and the item hops to the receiver's centre (see _commit_delivery). The
+# action also covers handing goods to a real building.
 func _try_deliver():
 	var held_type: String = _held_type()
 	var target: Building = _neighbour(direction)
 	if held_type.is_empty() or target == null or not target.can_accept(held_type):
 		state = "blocked"
 		return
-	if target is Conveyor:
-		# a failed commit here (can_accept said yes but the move did not happen) must read as
-		# blocked, exactly like the building path, so a backed-up line still shows as backed up.
-		if not _commit_to(target, held_type):
-			state = "blocked"
-		return
+	var receiver: Conveyor = target as Conveyor
+	if receiver:
+		if receiver.get_input_direction() == -direction:
+			# a failed commit here (can_accept said yes but the move did not happen) must read as
+			# blocked, exactly like the building path, so a backed-up line still shows as backed up.
+			if not _commit_to(target, held_type):
+				state = "blocked"
+			return
 	_begin_delivery()
 
 # begin delivery: the item **is still in its own bag** (not deducted first) -- this bag is
@@ -328,17 +360,36 @@ func _tick_delivery(in_delta: float):
 func _commit_to(in_target: Building, in_held_type: String) -> bool:
 	if in_target == null or in_held_type.is_empty() or in_target.accept_from(bag, in_held_type, 1) <= 0:
 		return false
+	_finish_delivery()
+	return true
+
+func _commit_delivery():
+	var target: Building = _neighbour(direction)
+	var held_type: String = _held_type()
+	var receiver: Conveyor = target as Conveyor
+	if receiver:
+		# belt-to-belt hop: the receiver's entrance does not face this belt (that is why the
+		# delivery action was raised), so hand over at the shared landing progress and let
+		# receive_from_belt resume its travel from there. A failed move must read as blocked,
+		# exactly like the building path.
+		if receiver.receive_from_belt(bag, held_type, 1, HOP_LANDING_PROGRESS) > 0:
+			_finish_delivery()
+			return
+		_abort_delivery()
+		return
+	if _commit_to(target, held_type):
+		return
+	_abort_delivery()
+
+# post-commit bookkeeping shared by the direct (_commit_to) and the belt-hop (_commit_delivery)
+# handover paths: the item left this belt, so clear the display type and return to idle, ready
+# to take the next one.
+func _finish_delivery():
 	bag.item_type = ""
 	_travel_left = 0.0
 	progress = 0.0
 	deliver_progress = 0.0
 	state = "idle"
-	return true
-
-func _commit_delivery():
-	if _commit_to(_neighbour(direction), _held_type()):
-		return
-	_abort_delivery()
 
 # abort midway / commit failed: return to the blocked state. The item is always on this belt,
 # so it is enough to zero the delivery progress and hand the state back to blocked; progress

@@ -24,7 +24,10 @@ extends Node3D
 #
 # action phases: the backend Conveyor runs two item-handover actions, and both animate the
 # item with position/orientation/scale transitioning together (see Trs.arc_lerp):
-#   * "delivering": the item is "handed" from the belt exit to the downstream drop point;
+#   * "delivering": the item is "handed" from the belt exit to the downstream drop point --
+#     a real building, or a belt whose transfer points do not coincide with this one, in which
+#     case the anchor is that belt's centre (get_belt_pose) and the item resumes travelling
+#     from there;
 #   * "picking": the mirror action, the item is brought from the source pile onto the belt
 #     entrance.
 # The drop/source pose is solved by BuildingActor and passed in via set_delivery_anchor /
@@ -324,7 +327,14 @@ func _apply_pick(in_k: float):
 # nothing" shrinks it), and using it as a start point would leave the item at the wrong size
 # after an abort.
 func _rest_world_pose(in_progress: float) -> Transform3D:
-	var s: float = _normalized_item_scale()
+	return _rest_pose_for(in_progress, _bound_type())
+
+# the world pose this belt would put an item of in_type at, at transport progress in_progress
+# (0 = entrance, 1 = exit). Same derivation as _rest_world_pose, but the rest scale comes from
+# in_type instead of the bound bag: a caller-supplied type is measured by the same yardstick
+# (_item_scale_for), so both paths agree.
+func _rest_pose_for(in_progress: float, in_type: String) -> Transform3D:
+	var s: float = _item_scale_for(in_type)
 	var item_scale: float = s if s > 0.0 else _hold_stack.scale.x
 	var basis: Basis = Basis(Vector3.UP, _belt_yaw(in_progress)).scaled(Vector3.ONE * item_scale)
 	var local := Transform3D(basis, _belt_position(in_progress))
@@ -335,6 +345,15 @@ func _exit_world_pose() -> Transform3D:
 
 func _entry_world_pose() -> Transform3D:
 	return _rest_world_pose(0.0)
+
+# rest pose (world TRS) this belt would put an item of in_item_type at, at transport progress
+# in_progress (0 = entrance, 1 = exit). Public read-only query: BuildingActor resolves the
+# landing point of a belt-to-belt hop with it -- the receiving belt's bag is still EMPTY while
+# the item hops (it is only committed at the end), so a query that took the scale from the
+# bound bag would come back with zero size. The scale is derived from in_item_type through the
+# same yardstick as the bound-bag path (see _item_scale_for).
+func get_belt_pose(in_progress: float, in_item_type: String) -> Transform3D:
+	return _rest_pose_for(in_progress, in_item_type)
 
 # world pose of the item at the belt entrance (progress 0) and exit (progress 1). Public
 # read-only queries: the conveyor loop scene uses them to prove that adjacent belts' endpoints
@@ -371,13 +390,19 @@ func _normalize_item_scale():
 # rest size -- during the delivery animation _hold_stack.scale has been overwritten and can
 # no longer be used as the "rest size".
 func _normalized_item_scale() -> float:
-	var type: String = _bound_type()
-	if type.is_empty() or not ItemStack.ITEM_MODEL_SCENES.has(type):
+	return _item_scale_for(_bound_type())
+
+# the **rest** local scale an item of in_type should have on the belt surface. The single
+# implementation of the size yardstick: the bound-bag path (_normalized_item_scale) and the
+# caller-supplied-type query (get_belt_pose) both go through it, so an item is measured the
+# same way no matter who asks. Unknown type / missing model / degenerate root scale -> 0.
+func _item_scale_for(in_type: String) -> float:
+	if in_type.is_empty() or not ItemStack.ITEM_MODEL_SCENES.has(in_type):
 		return 0.0
 	var root_scale: float = absf(scale.x)
 	if root_scale <= 0.0:
 		return 0.0
-	return (ITEM_LENGTH / root_scale) / maxf(ItemStack.long_axis_of(type), 0.0001)
+	return (ITEM_LENGTH / root_scale) / maxf(ItemStack.long_axis_of(in_type), 0.0001)
 
 # the type that should currently be shown: prefer the bag's declared item_type (the conveyor
 # writes it when it picks up goods), otherwise fall back to the per-item state carrier's type

@@ -419,7 +419,20 @@ func _update_delivery_anchor():
 		held_type = building.get_held_type()
 	var anchor: Transform3D
 	var target_actor: BuildingActor = _building_actor_of(target)
-	if target_actor:
+	if target is Conveyor:
+		# belt-to-belt hop: the backend only raises the delivery phase when the two belts'
+		# transfer points do not coincide (see Conveyor._try_deliver), so the item hops to the
+		# receiving belt's CENTRE and resumes travelling from there. A conveyor target must not
+		# go through get_landing_anchor: that resolves to the target's own hold_stack slot, not
+		# the belt centre. The landing progress is the backend constant -- the frontend only
+		# resolves the pose (section 1).
+		var belt_model: Node3D = target_actor.building_model if target_actor else null
+		if belt_model and belt_model.has_method(&"get_belt_pose"):
+			anchor = belt_model.get_belt_pose(Conveyor.HOP_LANDING_PROGRESS, held_type)
+		else:
+			# receiving belt's actor/model not placed: shrink to the cell centre, reads as "vanishes on arrival"
+			anchor = Trs.zero_scale(Vector3(target.axis.x, 0.0, target.axis.y))
+	elif target_actor:
 		# take the anchor from "the bag that will actually accept it this time": with multi-bag buildings (workshops),
 		# picking the wrong pile draws the goods onto a different stack. get_accept_bag is a backend read-only query
 		# (the single implementation of the bag-selection rule), so the frontend does not duplicate that rule.

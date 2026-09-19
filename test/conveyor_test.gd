@@ -7,10 +7,13 @@ extends SceneTree
 #
 # return = number of failed checks (0 = pass).
 #
-# delivery action: the "delivering" phase (and its HANDOFF_SECONDS) is only played when the
-# downstream is a real BUILDING (stockpile, workshop, main base, ...). A belt-to-belt hand-off
-# skips it and commits on the arrival frame -- adjacent belts' endpoints coincide on the shared
-# cell edge, so the item stays continuous and no FRAMES_HANDOFF delay applies there.
+# delivery action: the "delivering" phase (and its HANDOFF_SECONDS) is played when the
+# downstream is a real BUILDING (stockpile, workshop, main base, ...), and for a belt-to-belt
+# hand-off exactly when the two belts' transfer points do not coincide (the receiving belt's
+# entrance does not face the sender): the item then hops to the receiver's centre and resumes
+# travel from Conveyor.HOP_LANDING_PROGRESS. A geometrically continuous belt-to-belt hand-off
+# skips the phase and commits on the arrival frame -- the belts' endpoints coincide on the
+# shared cell edge, so the item stays continuous and no FRAMES_HANDOFF delay applies there.
 #
 # the fixture follows attack_preference_test's approach: Level is added to root => the
 # building's _ready runs (bag creation); the map is flattened with MapData, then buildings
@@ -283,6 +286,69 @@ func _init():
 	_run(1)
 	_check("9g travel has really started after the pickup (progress>0 / state=working)",
 			belt9.progress > 0.0 and belt9.state == "working")
+
+	# ===== 10. aligned belt-to-belt hand-off: still instant (no delivery phase) =====
+	# both belts point the same way, so the receiver's entrance faces the sender and the two
+	# transfer points coincide on the shared cell edge. The hand-off must stay the instant path
+	# (no "delivering" frame, no FRAMES_HANDOFF delay) and the receiver must start a full-cell
+	# travel from progress 0 -- the contrast case of 11.
+	var src10 := _place(Vector2i(7, 6), "stockpile", Vector2i.RIGHT) as Stockpile
+	src10.store(3)
+	var belt10a := _place(Vector2i(6, 6), "conveyor", Vector2i.LEFT) as Conveyor
+	var belt10b := _place(Vector2i(5, 6), "conveyor", Vector2i.LEFT) as Conveyor
+	_check("10a the aligned pair is geometrically continuous (receiver's input faces the sender)",
+			belt10b.get_input_direction() == -belt10a.direction)
+
+	_run(1 + FRAMES_PICK)
+	# frame by frame across the arrival window: the sender must never show "delivering"
+	var saw_delivering_10: bool = false
+	var handed_over_10: bool = false
+	for i in FRAMES_ONE_CELL + 4:
+		_run(1)
+		if belt10a.state == "delivering":
+			saw_delivering_10 = true
+		if belt10b.bag.count == 1:
+			handed_over_10 = true
+			break
+	_check("10b aligned hand-off plays no delivery phase (sender never enters delivering; committed on the arrival frame)",
+			handed_over_10 and not saw_delivering_10)
+	_check("10c on the arrival frame the item is on the receiver, which starts a full-cell travel (sender idle / receiver working / receiver progress=0)",
+			belt10a.state == "idle" and belt10a.bag.count == 0 and belt10b.state == "working"
+			and is_zero_approx(belt10b.progress))
+
+	_run(ceili(FRAMES_ONE_CELL / 2.0))
+	_check("10d the receiver travels the full cell (past half a cell it is still working, not at its exit)",
+			belt10b.state == "working" and belt10b.progress < 1.0)
+
+	# ===== 11. misaligned belt-to-belt hand-off: hop through the delivery phase =====
+	# the receiver's own direction is DOWN, but its preferred input side is fed by a third belt
+	# (T) from the west, so its entrance faces T and NOT the sender S. The two transfer points
+	# do not coincide: the item must not teleport to the receiver's entrance -- the sender plays
+	# the delivery action and the item hops to the receiver's CENTRE, where travel resumes.
+	var belt11t := _place(Vector2i(1, 7), "conveyor", Vector2i.RIGHT) as Conveyor
+	var belt11r := _place(Vector2i(2, 7), "conveyor", Vector2i.DOWN) as Conveyor
+	var belt11s := _place(Vector2i(3, 7), "conveyor", Vector2i.LEFT) as Conveyor
+	var src11 := _place(Vector2i(4, 7), "stockpile", Vector2i.RIGHT) as Stockpile
+	src11.store(3)
+	_check("11a the pair is misaligned (receiver's input does not face the sender; it faces the third belt)",
+			belt11r.get_input_direction() != -belt11s.direction
+			and belt11r.get_input_direction() == Vector2i.LEFT
+			and belt11s.get_delivery_target() == belt11r)
+
+	_run(1 + FRAMES_PICK)
+	_run(FRAMES_ONE_CELL - 1)
+	_check("11b arriving at a misaligned receiver raises the delivery phase on the sender (delivering / item still on S / receiver empty)",
+			belt11s.state == "delivering" and belt11s.bag.count == 1 and belt11r.bag.count == 0)
+
+	_run(FRAMES_HANDOFF)
+	_check("11c the hop commits at the receiver's centre (receiver has the item / progress=HOP_LANDING_PROGRESS / working / sender idle)",
+			belt11r.bag.count == 1 and is_equal_approx(belt11r.progress, Conveyor.HOP_LANDING_PROGRESS)
+			and belt11r.state == "working" and belt11s.bag.count == 0 and belt11s.state == "idle")
+
+	_run(2)
+	_check("11d the receiver keeps travelling from the centre towards its exit (progress > landing / working / item still on it)",
+			belt11r.progress > Conveyor.HOP_LANDING_PROGRESS and belt11r.state == "working"
+			and belt11r.bag.count == 1)
 
 	Level.current = null      # leaving the static pointer unset would persist to exit and report a pile of ObjectDB leaks
 	print("RESULT failed=", failed)
