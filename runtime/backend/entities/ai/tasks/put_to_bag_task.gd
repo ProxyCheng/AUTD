@@ -11,10 +11,14 @@ extends BagTransferTask
 # 货源按物品性质分流(与 TakeFromBagTask 的入库分流对称):
 #   散料 → 头顶仓(head_bag);有状态单体(工具)→ 手仓(hand_bag)。
 #
-# 失败约定(与 TakeFromBagTask 的"没取到就 FAILURE"对称):没能把随身携带的该类物品**全部**放进
-# 目标仓(目标满/被并发占满)即 FAILURE —— 由外层 JobRunnerTask 结束本趟、残留留在随身仓
-# (不再销毁,见 JobRunnerTask._finish),由工人的下一次空闲窗口或下一份活的 shed 步骤重新入仓。
-# 携带量为 0 时视为"卸完了",仍 SUCCESS(空跑不是失败)。
+# Failure convention (mirrors TakeFromBagTask's "took nothing -> FAILURE"): the transfer is planned
+# for exactly what the destination can take at arrival. If it can take nothing, the leaf ends
+# quietly with SUCCESS and the goods stay in the worker's bag - a full target is "nothing to do",
+# not a failure, and nothing must be animated for it. Only a transfer that started but could not
+# deliver everything it took (the destination filled up concurrently mid-flight) is FAILURE; the
+# outer JobRunnerTask then ends the run with the remainder still in the worker's bag (never
+# destroyed, see JobRunnerTask._finish), to be re-deposited by the next idle window or shed step.
+# Carrying zero is "already unloaded", also SUCCESS (an empty run is not a failure).
 
 func _tick(_in_delta: float) -> int:
 	# 已经在飞:等它落地。此刻货在托管仓里(随身仓已扣、目标仓还没进),别再去解析随身仓。
@@ -49,7 +53,13 @@ func _tick(_in_delta: float) -> int:
 			var carried: int = source.count_of(item_type)
 			if carried <= 0:
 				return BT.Status.SUCCESS
-			if not begin_transfer(source, bag, item_type, carried):
+			# Nothing fits right now: do not call begin_transfer (its false means "the source gave
+			# nothing" and is mapped to FAILURE below). A full target is "nothing to do": end quietly
+			# with the goods left in the worker's bag, and start no flight at all.
+			var fitting: int = bag.acceptable_amount(item_type, carried)
+			if fitting <= 0:
+				return BT.Status.SUCCESS
+			if not begin_transfer(source, bag, item_type, fitting):
 				return BT.Status.FAILURE
 			return BT.Status.RUNNING
 	return BT.Status.SUCCESS

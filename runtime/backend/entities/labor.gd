@@ -36,12 +36,17 @@ func _ready():
 	head_bag = Bag.new()
 	head_bag.name = "HeadBag"
 	head_bag.max_count = Logistics.CARRY_CAPACITY
+	# Multi-type by design (see the class header): item_type is only the display main type, so the
+	# bag must answer can_accept for any type - otherwise a transfer's capacity query
+	# (Bag.acceptable_amount) would read it as rejecting everything.
+	head_bag.accepts_any_type = true
 	add_child(head_bag)
 	head_bag.owner = owner
 	# 手仓容量恒 1:手只拿得住一件(有状态单体,如工具);多件散料一律上头。
 	hand_bag = Bag.new()
 	hand_bag.name = "HandBag"
 	hand_bag.max_count = 1
+	hand_bag.accepts_any_type = true
 	add_child(hand_bag)
 	hand_bag.owner = owner
 	var manager := _get_manager()

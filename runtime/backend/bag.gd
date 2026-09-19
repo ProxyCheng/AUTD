@@ -158,6 +158,16 @@ func can_accept(in_item_type: String) -> bool:
 		return true
 	return accepts_any_type or item_type == in_item_type
 
+# How many of in_amount of this type this bag can still take right now (0 = none: the bag is full,
+# or the type does not match). The type/full gate is can_accept; the arithmetic is _accept_amount
+# (the single capacity implementation shared with add_count_of / move_to). This method is only
+# their public query entry point - timed transfers use it to clamp the planned amount to what can
+# really land before anything departs (see ItemTransfer.configure).
+func acceptable_amount(in_item_type: String, in_amount: int) -> int:
+	if in_amount <= 0 or not can_accept(in_item_type):
+		return 0
+	return _accept_amount(in_amount)
+
 # 落库分层:越"专"的仓越优先(0 = 通配兜底仓,如 MainBaseBag,排最后)。
 #   2 = 同类型仓,且 count_of 未到 preferred_max_count(该仓自己声明"我还想装到这么多");
 #   1 = 同类型仓,且未满(物理上收得下)。

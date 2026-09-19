@@ -37,8 +37,13 @@ func _tick(_in_delta: float) -> int:
 	if not is_instance_valid(raw_carried) or not (raw_carried is Bag):
 		return BT.Status.SUCCESS
 	var carried: Bag = raw_carried
-	# 有状态单体一次搬一件(实例本身带走,耐久不重置);散料搬该类型的全部存量,
-	# 目标仓余量/随身仓存量的截断与拒收放回都在 move_to 内部完成。
+	# Stateful items move one at a time (the instance itself travels, durability intact); fungible
+	# items move the whole carried stack of that type. Clamp the plan to the destination's current
+	# room first: a full target must not launch a single flight (see ItemTransfer.configure).
 	var amount: int = 1 if stateful else carried.count_of(item_type)
-	begin_transfer(carried, bag, item_type, amount)
+	var fitting: int = bag.acceptable_amount(item_type, amount)
+	if fitting <= 0:
+		# Nothing fits: end quietly and leave the goods in the worker's bag (idle tree convention).
+		return BT.Status.SUCCESS
+	begin_transfer(carried, bag, item_type, fitting)
 	return BT.Status.SUCCESS if _transfer_id < 0 else BT.Status.RUNNING

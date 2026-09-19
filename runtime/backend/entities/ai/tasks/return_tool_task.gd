@@ -30,8 +30,12 @@ func _tick(_in_delta: float) -> int:
 	if not is_instance_valid(raw_bag) or not (raw_bag is Bag):
 		return BT.Status.SUCCESS
 	var bag: Bag = raw_bag
-	# 搬实例本身(耐久跟着一起过去,不重置);归还仓满则退回手仓,绝不丢件。
-	begin_transfer(labor.hand_bag, bag, tool.type, 1)
+	# Move the instance itself (durability travels with it, never reset). If the bag cannot take it
+	# right now, leave the tool in hand and end quietly (see header) - no transfer, no flight.
+	var fitting: int = bag.acceptable_amount(tool.type, 1)
+	if fitting <= 0:
+		return BT.Status.SUCCESS
+	begin_transfer(labor.hand_bag, bag, tool.type, fitting)
 	return BT.Status.SUCCESS if _transfer_id < 0 else BT.Status.RUNNING
 
 # 手仓里那件工具;无 / 已 freed / 非 Tool 时返回 null。

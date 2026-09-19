@@ -32,7 +32,8 @@ var dest_bag: Bag = null
 var source_bag_id: int = 0
 var dest_bag_id: int = 0
 var item_type: String = ""
-# 请求搬运的件数(实际以 moved 为准:源可能已被并发搬空而少给)
+# Planned amount: clamped in configure to the destination's room at that moment (the actual
+# departure can still be less - the source may be emptied concurrently).
 var amount: int = 0
 # 在途件的真实归属(见类注释);本对象是它的父节点。
 var escrow: Bag = null
@@ -72,12 +73,19 @@ func configure(in_source: Bag, in_dest: Bag, in_item_type: String, in_amount: in
 		return false
 	if in_item_type.is_empty() or in_amount <= 0:
 		return false
+	# Plan only what the destination can take at this moment: amount sizes both the total duration
+	# and the frontend's per-item flight windows (see entity_actor.spawn_transfer_flight), so goods
+	# that cannot land must never be planned - they would fly out and then snap back at settle time.
+	# The destination may still fill up mid-flight; that residual race is handled by _settle.
+	var accepted: int = in_dest.acceptable_amount(in_item_type, in_amount)
+	if accepted <= 0:
+		return false
 	source_bag = in_source
 	dest_bag = in_dest
 	source_bag_id = in_source.id
 	dest_bag_id = in_dest.id
 	item_type = in_item_type
-	amount = in_amount
+	amount = accepted
 	escrow = Bag.new()
 	escrow.name = "Escrow"
 	# 无限容量:托管仓只做中转,绝不能因为它"满了"而截断这趟搬运。
