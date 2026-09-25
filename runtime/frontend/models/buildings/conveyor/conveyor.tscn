@@ -18,7 +18,19 @@ visible = false
 [node name="turn_negz" parent="." unique_id=50167991 instance=ExtResource("5_turn_negz")]
 visible = false
 
-[node name="hold_stack" type="Node3D" parent="." unique_id=1021106301]
+[node name="hold_stack_0" type="Node3D" parent="." unique_id=1021106301]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.963258, 0.1877, 0)
+script = ExtResource("3_stack")
+per_row = 1
+layer_count = 1
+
+[node name="hold_stack_1" type="Node3D" parent="." unique_id=1021106302]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.963258, 0.1877, 0)
+script = ExtResource("3_stack")
+per_row = 1
+layer_count = 1
+
+[node name="hold_stack_2" type="Node3D" parent="." unique_id=1021106303]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.963258, 0.1877, 0)
 script = ExtResource("3_stack")
 per_row = 1

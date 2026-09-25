@@ -1,12 +1,12 @@
 class_name Conveyor
 extends Building
 
-# Conveyor: single cell, single item in-transit buffer. Each tick takes one item from the
-# "input end" (axis - direction) neighbour, carries it on the belt surface for
-# CELL_TRAVEL_SECONDS seconds, then delivers it to the "output end" (axis + direction)
-# neighbour; if it cannot deliver it blocks (state = "blocked") and retries every frame --
-# while one item has not been sent on it never takes the next one, so the whole line is
-# blocking (like a Factorio belt, it backs up when full).
+# Conveyor: single cell, up to CAPACITY items in transit at once. Each tick it takes an item
+# from the "input end" (axis - direction) neighbour whenever the belt entrance is clear,
+# carries items along the belt surface, and delivers them one by one at the "output end"
+# (axis + direction); when the front item reaches the exit and cannot be handed over it blocks
+# (state = "blocked") and retries every frame. With the belt full, intake stops, so the whole
+# line backs up (like a Factorio belt).
 #
 # direction comes from BuildingData.direction (grid vector, the model front -Z faces it) =
 # output direction; so input end = axis - direction, output end = axis + direction. The
@@ -18,25 +18,28 @@ extends Building
 # stockpile (can store and can provide) can be taken from, workshop input bags (pure
 # demanders) are never drained.
 # the output end may be another conveyor -- its in-transit buffer is exposed via
-# get_transfer_bags and it can accept as long as it is not full.
+# get_transfer_bags and it can accept while it has room and its entrance is clear.
+#
+# container model: `bag` stays the OWNER of the items (capacity CAPACITY, so the generic
+# accept_from / provide_to / Bag.move_to transfer path and the Logistics isolation work
+# exactly as for a single item). `_transit` is a parallel FIFO list, index 0 = front (oldest,
+# closest to the exit), that adds the per-item progress and phase the Bag cannot express
+# (a Bag merges same-type fungibles into one entry). Invariant: _transit.size() == bag.count,
+# and the multiset of _transit types equals the bag's per-type counts; every intake/removal
+# is reconciled in _sync_transit from bag.count_changed, so the two can never drift.
 #
 # presentation contract (section 5.4):
-#   state    "idle" (empty, waiting to take) / "working" (in transit) / "blocked" (cannot deliver, stuck)
-#   state    "picking" = the belt is taking an item out of the input-end neighbour (pickup
-#            action). The item is already in this bag the moment the action starts (see
-#            _try_extract), so this phase has no mid-action failure.
-#   state    "delivering" = the item has reached the belt exit and is being "handed" to the
-#            downstream (delivery action). A belt-to-belt hand-off only raises this phase when
-#            the two belts' transfer points do not coincide (see _try_deliver): the item then
-#            hops to the receiving belt's centre (HOP_LANDING_PROGRESS) and resumes travel from
-#            there. When the points do coincide the hand-off is instant and continuous, so no
-#            action is played and a full line is not stalled per item.
-#   progress [0,1] travel progress, 0 = just picked up, 1 = should deliver; after arriving it
-#            stays at 1 until delivered
-#   pick_progress [0,1] pickup action progress, 0 = just started taking, 1 = taken and should
-#            start travelling; only meaningful during "picking"
-#   deliver_progress [0,1] delivery action progress, 0 = just started handing, 1 = handed and
-#            should commit; only meaningful during "delivering"
+#   transit_changed  emitted whenever the set / order / phase / progress of the in-transit
+#                    items changed. Progress changes continuously, so this fires on moving
+#                    frames -- the frontend needs it to pose one ItemStack per item.
+#   get_transit_count() / get_transit_type(i) / get_transit_progress(i) / get_transit_phase(i)
+#                    per-item snapshot, index 0 = front (oldest). phase is
+#                    "travel" / "picking" / "delivering".
+#   state    summary for UI/SFX: "delivering" > "picking" > "blocked" > "working" > "idle"
+#   progress [0,1] travel progress of the FRONT item (0 while empty; kept for the base
+#            Building contract and the existing tests)
+#   pick_progress [0,1] pickup action progress of the item currently being taken in
+#   deliver_progress [0,1] delivery action progress of the front item being handed out
 #   the payload hangs on its own bag, frontend mirrors it via get_display_bag() (section 5.5)
 
 # time (seconds) for one item to cross one cell. Reciprocal of ConveyorModel.DEFAULT_SPEED
@@ -52,12 +55,36 @@ const CELL_TRAVEL_SECONDS: float = 2.0
 # CELL_TRAVEL_SECONDS is documented as the pair of ConveyorModel.DEFAULT_SPEED.
 const HOP_LANDING_PROGRESS: float = 0.5
 
-# in-transit buffer capacity: only one item at a time.
-const CAPACITY: int = 1
+# how many items the belt can carry at once.
+const CAPACITY: int = 3
+
+# minimum progress gap between adjacent items (the belt is one cell long, so its [0,1]
+# progress axis split into CAPACITY evenly spaced slots holds CAPACITY items without overlap).
+# Also the intake gate: a new item may enter only once the current back item has cleared this
+# much of the belt.
+const SLOT_SPACING: float = 1.0 / float(CAPACITY)
 
 # emitted when the derived input side changes, i.e. a neighbour was built or removed. The
 # frontend follows this to re-pick the straight / 90-degree-turn model, so it never polls.
 signal input_direction_changed()
+
+# emitted whenever the in-transit items' set / order / phase / progress changed. Per-frame
+# while items move (progress is continuous); the frontend re-reads get_transit_* and re-poses.
+signal transit_changed()
+
+# one in-transit item: its type, how far it has travelled, and which action phase it is in.
+#   "travel"     on the belt surface, moving towards the exit
+#   "picking"    being taken in at the entrance (pick action; already in the bag)
+#   "delivering" being handed out at the exit (delivery action; still in the bag)
+class TransitItem:
+	var type: String = ""
+	var progress: float = 0.0
+	var phase: String = "travel"
+
+	func _init(in_type: String, in_progress: float = 0.0, in_phase: String = "travel"):
+		type = in_type
+		progress = in_progress
+		phase = in_phase
 
 # last input side reported by input_direction_changed (change detection only, section 5.4:
 # the value itself is derived, this is just the guard so the signal only fires on a change).
@@ -79,13 +106,18 @@ const PICK_SECONDS: float = 0.3
 # treated as a pickup source / deposit point and fight the conveyor's own take/deliver logic.
 var bag: Bag = null
 
-# remaining travel time (seconds); > 0 means an item is on the belt and moving.
-var _travel_left: float = 0.0
+# in-transit items, index 0 = front (oldest, closest to the exit). See the container model note
+# in the file header: always the same size as bag.count.
+var _transit: Array[TransitItem] = []
 
-# remaining delivery time (seconds); > 0 means we are in the "delivering" phase.
+# the item currently being taken in (phase "picking"); at most one at a time. Kept as a
+# reference so the per-tick advance does not have to search by phase.
+var _picking: TransitItem = null
+
+# remaining delivery time (seconds); > 0 means the front item is in the "delivering" phase.
 var _handoff_left: float = 0.0
 
-# remaining pickup time (seconds); > 0 means we are in the "picking" phase.
+# remaining pickup time (seconds); > 0 means the picking item is in the "picking" phase.
 var _pick_left: float = 0.0
 
 # delivery action progress [0,1] (section 5.4 contract: the data layer only emits normalized
@@ -125,11 +157,11 @@ func _ready():
 	# the downstream could never accept goods (chaining would break outright).
 	bag.accepts_any_type = true
 	# accept only, never provide: the in-transit bag only accepts goods **pushed in** by the
-	# upstream, and is never drained as a source by another conveyor. Otherwise the downstream
-	# would "suck" the item away on the very frame the upstream picks it up -- the item would
-	# effectively teleport, the upstream belt travel would be wasted, and the flow would be
-	# wrong. This belt's own delivery goes through Bag.move_to (not can_provide), so it is
-	# unaffected.
+	# upstream, and is never drained as a source by another conveyor (a pure demander).
+	# Otherwise the downstream would "suck" the item away on the very frame the upstream picks
+	# it up -- the item would effectively teleport, the upstream belt travel would be wasted,
+	# and the flow would be wrong. This belt's own delivery goes through Bag.move_to (not
+	# can_provide), so it is unaffected.
 	bag.preferred_min_count = CAPACITY
 	bag.preferred_max_count = CAPACITY
 	# cell is injected by Map.place_building before add_child, so it is available in _ready;
@@ -146,12 +178,75 @@ func get_display_bag() -> Bag:
 	return bag
 
 # the in-transit buffer takes part in hauling: other conveyors (or the building capability
-# interface) use this to push goods in -- it can accept as long as it is not full.
+# interface) use this to push goods in -- it can accept as long as it has room and its
+# entrance is clear.
 # note this only affects Building's capability interface, Logistics cannot see it (this bag
 # is not registered).
 func get_transfer_bags() -> Array[Bag]:
 	var bags: Array[Bag] = [bag]
 	return bags
+
+# -- per-item snapshot (public read-only queries, the frontend's transit contract) -----------
+# index 0 = front (oldest, closest to the exit); index size-1 = newest (nearest the entrance).
+
+func get_transit_count() -> int:
+	return _transit.size()
+
+func get_transit_type(in_index: int) -> String:
+	if in_index < 0 or in_index >= _transit.size():
+		return ""
+	return (_transit[in_index] as TransitItem).type
+
+func get_transit_progress(in_index: int) -> float:
+	if in_index < 0 or in_index >= _transit.size():
+		return 0.0
+	return (_transit[in_index] as TransitItem).progress
+
+func get_transit_phase(in_index: int) -> String:
+	if in_index < 0 or in_index >= _transit.size():
+		return ""
+	return (_transit[in_index] as TransitItem).phase
+
+# -- transfer capability interface ----------------------------------------------------------
+
+# intake gate: room left AND (empty belt OR the newest item has cleared the entrance spacing)
+# AND no pickup already running. Shared by the local pickup and by pushed-in goods.
+func _can_intake() -> bool:
+	if _transit.size() >= CAPACITY:
+		return false
+	if _transit.is_empty():
+		return true
+	var back: TransitItem = _transit.back()
+	if back.phase == "picking":
+		return false
+	return back.progress >= SLOT_SPACING
+
+# can this belt take the type right now. Overrides Building so pushed-in goods honour the
+# entrance gate as well as Bag capacity/type: the upstream sees "cannot accept" and stays
+# blocked until the entrance clears, instead of stacking items on top of each other.
+func can_accept(in_item_type: String) -> bool:
+	if not _can_intake():
+		return false
+	return bag.can_accept(in_item_type)
+
+# push goods in from in_source (Building.accept_from -> Bag selection -> Bag.move_to). The
+# entrance gate is applied before the generic move; the item lands at the back and starts
+# travelling (see _sync_transit).
+func accept_from(in_source: Bag, in_item_type: String, in_amount: int) -> int:
+	if not _can_intake():
+		return 0
+	return super.accept_from(in_source, in_item_type, in_amount)
+
+# this belt is push-only as a source (its bag is a pure demander, so can_provide is false), so
+# the only way an item leaves is a neighbour's commit path below, which always moves _transit[0]
+# (the front). A picking/delivering item is not on the belt surface yet and cannot be taken.
+
+# whether a misaligned belt-to-belt hop can land here. The hop appears at the belt centre
+# (HOP_LANDING_PROGRESS), which is only overlap-free on an empty belt; a belt that already
+# carries items refuses, so the sender waits (blocked) instead of dropping an item on top of
+# an existing one.
+func can_receive_hop() -> bool:
+	return _transit.is_empty()
 
 # -- connections (input side) ---------------------------------------------------------------
 # Which side this belt takes goods from. A straight belt takes from the side opposite its
@@ -209,143 +304,111 @@ func _refresh_input_direction():
 	_input_direction = current
 	input_direction_changed.emit()
 
+# -- tick -----------------------------------------------------------------------------------
+
 func tick(in_delta: float):
 	_refresh_input_direction()
 	if not bag:
 		return
-	if bag.count <= 0:
-		_try_extract()
-		return
-	if state == "picking":
-		_tick_pick(in_delta)
-		return
-	if state == "delivering":
-		_tick_delivery(in_delta)
-		return
-	_travel_left = maxf(_travel_left - in_delta, 0.0)
-	progress = clampf(1.0 - _travel_left / CELL_TRAVEL_SECONDS, 0.0, 1.0)
-	if _travel_left > 0.0:
-		state = "working"
-		return
-	_try_deliver()
+	var before: String = _transit_signature()
+	_advance_travel(in_delta)
+	_tick_pick(in_delta)
+	_tick_delivery(in_delta)
+	_try_start_delivery()
+	_try_extract()
+	_refresh_state()
+	if _transit_signature() != before:
+		transit_changed.emit()
 
-# empty: take one item from the input-end neighbour (any type; the other side picks the type it
-# has and can provide) and play the pickup action.
-# The phase is raised BEFORE provide_to on purpose: that call fires count_changed synchronously
-# (see _on_hold_changed), and at that moment this belt must already know the item is one it took
-# itself -- otherwise it would be mistaken for goods pushed in by an upstream conveyor and the
-# whole pickup action would be skipped.
-func _try_extract():
-	var source: Building = _neighbour(get_input_direction())
-	if source == null or not source.can_provide(""):
-		state = "idle"
-		progress = 0.0
-		return
-	_pick_left = PICK_SECONDS
-	pick_progress = 0.0
-	state = "picking"
-	if source.provide_to(bag, "", 1) <= 0:
-		# nothing actually moved (the source was drained concurrently): drop the phase
-		pick_progress = 0.0
-		state = "idle"
-		progress = 0.0
+# advance every travelling item. Items keep their spacing from the one ahead (index i-1, which
+# is closer to the exit): an item never overtakes the one in front, so a blocked exit makes the
+# whole queue pile up at SLOT_SPACING intervals instead of overlapping.
+func _advance_travel(in_delta: float):
+	var step: float = in_delta / CELL_TRAVEL_SECONDS
+	for i in range(_transit.size()):
+		var item: TransitItem = _transit[i]
+		if item.phase != "travel":
+			continue
+		var limit: float = 1.0
+		if i > 0:
+			var ahead: TransitItem = _transit[i - 1]
+			limit = maxf(ahead.progress - SLOT_SPACING, item.progress)
+		item.progress = minf(item.progress + step, minf(limit, 1.0))
 
-# advance the pickup action. The item entered this bag the moment the action began, so there is
-# no mid-action failure to handle and the action always runs to completion. Only when it does
-# does the belt travel start -- which is why the belt visibly pauses while the item is brought
-# on. progress is pinned to 1 first so the presentation layer's animation lands exactly on its
-# endpoint before the state changes (same convention as Turret.load_progress).
+# advance the pickup action. The item entered the bag the moment the action began (see
+# _try_extract), so there is no mid-action failure to handle and the action always runs to
+# completion. Only when it does does the item start travelling from the entrance.
 func _tick_pick(in_delta: float):
+	if _picking == null or _transit.find(_picking) == -1:
+		_picking = null
+		return
 	_pick_left = maxf(_pick_left - in_delta, 0.0)
 	pick_progress = 1.0 - _pick_left / PICK_SECONDS
 	if _pick_left > 0.0:
 		return
 	pick_progress = 1.0
-	_travel_left = CELL_TRAVEL_SECONDS
-	progress = 0.0
-	state = "working"
+	_picking.phase = "travel"
+	_picking.progress = 0.0
+	_picking = null
 
-# in-transit buffer count changed: whether the item was taken by this belt itself
-# (_try_extract) or pushed in by an upstream conveyor, it is all settled here -- both start
-# the timer and fix the display type.
-#   * start the timer: without it, the pushed-in item would be delivered directly on the same
-#     frame because _travel_left is still 0, skipping the whole transport.
-#   * display type: the frontend ItemStack uses bag.item_type to decide what to draw. If it
-#     were only written on the pickup path, a belt that got its item "pushed in" would always
-#     have an empty item_type and could not draw the item (observed: in a full loop only the
-#     belt fed by the stockpile could show an item).
-func _on_hold_changed():
-	if bag.count <= 0:
+# empty entrance + room + spacing clear: take one item from the input-end neighbour (any type;
+# the source picks the type it has and can provide) and play the pickup action.
+func _try_extract():
+	if _picking != null or not _can_intake():
 		return
-	if bag.item_type.is_empty():
-		var types: Array[String] = bag.types()
-		if not types.is_empty():
-			bag.item_type = types[0]
-	# an item this belt took itself already has its pickup action running (see _try_extract);
-	# only goods pushed in by an upstream conveyor start travelling straight away.
-	if state == "picking":
+	var source: Building = _neighbour(get_input_direction())
+	if source == null or not source.can_provide(""):
 		return
-	if _travel_left <= 0.0:
-		_travel_left = CELL_TRAVEL_SECONDS
-		progress = 0.0
-		state = "working"
+	# the item is deducted on this frame; _sync_transit appends it at the back. Mark that fresh
+	# item as the picking one and start its action.
+	if source.provide_to(bag, "", 1) <= 0:
+		return
+	var item: TransitItem = _transit.back()
+	item.phase = "picking"
+	item.progress = 0.0
+	_picking = item
+	_pick_left = PICK_SECONDS
+	pick_progress = 0.0
 
-# receive an item from an upstream belt that hands it over with a hop (its transfer points do
-# not coincide, so the sender played the delivery action). accept_from is the single
-# implementation of the bag-selection rule, so it is called rather than reimplemented. The
-# travel override must come AFTER it: accept_from fires count_changed synchronously, and
-# _on_hold_changed would otherwise restart a full-cell travel from the entrance. in_start_progress
-# is where the hop lands on this belt (HOP_LANDING_PROGRESS when the sender uses the shared
-# constant); 0 keeps the normal "enters at the entrance" behaviour. Returns the moved amount.
-func receive_from_belt(in_source: Bag, in_type: String, in_amount: int, in_start_progress: float) -> int:
-	var moved: int = accept_from(in_source, in_type, in_amount)
-	if moved <= 0:
-		return 0
-	var start: float = clampf(in_start_progress, 0.0, 1.0)
-	if start > 0.0:
-		_travel_left = CELL_TRAVEL_SECONDS * (1.0 - start)
-		progress = start
-		state = "working"
-	return moved
-
-# arrived: hand the item over. A belt-to-belt hand-off commits immediately and skips the
-# delivery action ONLY when it is geometrically continuous, i.e. the receiving belt's entrance
-# faces this one (target.get_input_direction() == -direction): then the two belts' transfer
-# points coincide on the shared cell edge, the item appears exactly where it left this belt,
-# and playing the action would stall the line for HANDOFF_SECONDS for no visual gain. When the
-# points do not coincide the item must not teleport to the receiver's entrance, so the delivery
-# action is raised and the item hops to the receiver's centre (see _commit_delivery). The
-# action also covers handing goods to a real building.
-func _try_deliver():
-	var held_type: String = _held_type()
+# front item reached the exit: try to hand it over. A belt-to-belt hand-off commits immediately
+# and skips the delivery action ONLY when it is geometrically continuous (the receiving belt's
+# entrance faces this one): then the two belts' transfer points coincide on the shared cell
+# edge, the item appears exactly where it left this belt, and playing the action would stall
+# the line for HANDOFF_SECONDS for no visual gain. A misaligned receiver must be empty (see
+# can_receive_hop), so it hops to its centre (HOP_LANDING_PROGRESS) without overlapping.
+# Everything else raises the delivery action.
+func _try_start_delivery():
+	if _transit.is_empty():
+		return
+	var front: TransitItem = _transit[0]
+	if front.phase != "travel" or front.progress < 1.0:
+		return
 	var target: Building = _neighbour(direction)
-	if held_type.is_empty() or target == null or not target.can_accept(held_type):
-		state = "blocked"
+	if target == null or not target.can_accept(front.type):
 		return
 	var receiver: Conveyor = target as Conveyor
 	if receiver:
 		if receiver.get_input_direction() == -direction:
 			# a failed commit here (can_accept said yes but the move did not happen) must read as
 			# blocked, exactly like the building path, so a backed-up line still shows as backed up.
-			if not _commit_to(target, held_type):
-				state = "blocked"
+			_commit_to(target, front.type)
 			return
-	_begin_delivery()
+		if not receiver.can_receive_hop():
+			return
+	front.phase = "delivering"
+	_handoff_left = HANDOFF_SECONDS
+	deliver_progress = 0.0
 
 # begin delivery: the item **is still in its own bag** (not deducted first) -- this bag is
 # the custodian for the whole process. Precisely because of that, the downstream does not yet
 # have this item, so the flying item drawn by the presentation layer and the item in the
 # downstream stack can never exist at the same time.
-func _begin_delivery():
-	_handoff_left = HANDOFF_SECONDS
-	deliver_progress = 0.0
-	state = "delivering"
-
-# advance delivery. Every tick re-checks whether the downstream can still accept: during
-# those 0.3 seconds it may have been filled by another conveyor/worker, in which case it
-# falls back to blocked (the item is always on this belt, falling back costs nothing, and an
-# item is never lost).
 func _tick_delivery(in_delta: float):
+	if _transit.is_empty():
+		return
+	var front: TransitItem = _transit[0]
+	if front.phase != "delivering":
+		return
 	if not _can_deliver():
 		_abort_delivery()
 		return
@@ -360,51 +423,139 @@ func _tick_delivery(in_delta: float):
 func _commit_to(in_target: Building, in_held_type: String) -> bool:
 	if in_target == null or in_held_type.is_empty() or in_target.accept_from(bag, in_held_type, 1) <= 0:
 		return false
-	_finish_delivery()
 	return true
 
 func _commit_delivery():
+	var front: TransitItem = _transit[0]
 	var target: Building = _neighbour(direction)
-	var held_type: String = _held_type()
 	var receiver: Conveyor = target as Conveyor
 	if receiver:
 		# belt-to-belt hop: the receiver's entrance does not face this belt (that is why the
 		# delivery action was raised), so hand over at the shared landing progress and let
 		# receive_from_belt resume its travel from there. A failed move must read as blocked,
 		# exactly like the building path.
-		if receiver.receive_from_belt(bag, held_type, 1, HOP_LANDING_PROGRESS) > 0:
+		if receiver.receive_from_belt(bag, front.type, 1, HOP_LANDING_PROGRESS) > 0:
 			_finish_delivery()
 			return
 		_abort_delivery()
 		return
-	if _commit_to(target, held_type):
+	if _commit_to(target, front.type):
+		_finish_delivery()
 		return
 	_abort_delivery()
 
-# post-commit bookkeeping shared by the direct (_commit_to) and the belt-hop (_commit_delivery)
-# handover paths: the item left this belt, so clear the display type and return to idle, ready
-# to take the next one.
+# post-commit bookkeeping: the item left the bag (so _sync_transit already popped the front),
+# only the action progress has to be cleared for the next item.
 func _finish_delivery():
-	bag.item_type = ""
-	_travel_left = 0.0
-	progress = 0.0
 	deliver_progress = 0.0
-	state = "idle"
+	_handoff_left = 0.0
 
-# abort midway / commit failed: return to the blocked state. The item is always on this belt,
-# so it is enough to zero the delivery progress and hand the state back to blocked; progress
-# stays at 1 (the item is at the exit) and the retry continues next frame.
+# abort midway / commit failed: the item goes back to travelling at the exit (progress stays
+# 1), so the retry continues next frame and the belt reads as blocked.
 func _abort_delivery():
 	deliver_progress = 0.0
-	state = "blocked"
+	_handoff_left = 0.0
+	if not _transit.is_empty():
+		_transit[0].phase = "travel"
 
-# whether the downstream can still accept this item right now. Must be a non-destructive
+# whether the downstream can still accept the front item right now. Must be a non-destructive
 # predicate -- accept_from actually moves goods, so during delivery we can only ask, not call
 # it, otherwise the goods would already have moved before the delivery action finished
 # playing.
 func _can_deliver() -> bool:
+	if _transit.is_empty():
+		return false
 	var target: Building = _neighbour(direction)
-	return target != null and target.can_accept(_held_type())
+	return target != null and target.can_accept(_transit[0].type)
+
+# receive an item from an upstream belt that hands it over with a hop (its transfer points do
+# not coincide, so the sender played the delivery action). Only an empty belt accepts (the
+# landing point is the belt centre), so the item never lands on top of an existing one.
+# in_start_progress is where the hop lands on this belt (HOP_LANDING_PROGRESS when the sender
+# uses the shared constant). Returns the moved amount.
+func receive_from_belt(in_source: Bag, in_type: String, in_amount: int, in_start_progress: float) -> int:
+	if not _transit.is_empty():
+		return 0
+	var moved: int = accept_from(in_source, in_type, in_amount)
+	if moved <= 0:
+		return 0
+	# _sync_transit appended the item synchronously; land it at the shared progress and refresh
+	# the summary so the receiver reports the hop immediately (the sender may tick after this
+	# belt within the same frame, so its own next tick cannot be relied on to do it).
+	var item: TransitItem = _transit.back()
+	item.progress = clampf(in_start_progress, 0.0, 1.0)
+	item.phase = "travel"
+	_refresh_state()
+	transit_changed.emit()
+	return moved
+
+# -- bag <-> transit reconciliation ---------------------------------------------------------
+
+# bag count changed: whether the item was taken by this belt itself (_try_extract), pushed in
+# by an upstream conveyor, or handed out, it is all settled here -- the transit list is
+# resized to match the bag, which is the single place the two are kept in sync.
+func _on_hold_changed():
+	_sync_transit()
+
+func _sync_transit():
+	if not bag:
+		return
+	var target: int = bag.count
+	var changed: bool = false
+	while _transit.size() < target:
+		_transit.append(TransitItem.new(_next_missing_type()))
+		changed = true
+	while _transit.size() > target:
+		_transit.pop_front()
+		changed = true
+	if changed:
+		# the change may have come from another belt's push during ITS tick, so refresh the
+		# summary state now rather than leaving the receiver reporting the pre-push state until
+		# its own next tick.
+		_refresh_state()
+		transit_changed.emit()
+
+# the type of an item that is in the bag but not yet accounted for in _transit. New items are
+# always appended at the back (newest); fungibles are interchangeable so only the per-type
+# count matters, and a stateful type still resolves correctly because each carrier is its own
+# Bag entry.
+func _next_missing_type() -> String:
+	var accounted: Dictionary = {}  # { item_type: count in transit }
+	for item: TransitItem in _transit:
+		accounted[item.type] = int(accounted.get(item.type, 0)) + 1
+	for entry_type: String in bag.types():
+		if bag.count_of(entry_type) > int(accounted.get(entry_type, 0)):
+			return entry_type
+	return ""
+
+# cheap signature of the transit state, compared before/after a tick so transit_changed only
+# fires when something really changed (progress is continuous, so this is how the frontend
+# gets a per-frame update while items move).
+func _transit_signature() -> String:
+	var s: String = ""
+	for item: TransitItem in _transit:
+		s += "%s|%s|%.6f;" % [item.type, item.phase, item.progress]
+	return s
+
+# -- summary state / queries ----------------------------------------------------------------
+
+# roll the per-item phases up into the single state string the UI/SFX use. Priority:
+# delivering > picking > blocked > working > idle. `progress` mirrors the front item.
+func _refresh_state():
+	if _transit.is_empty():
+		progress = 0.0
+		state = "idle"
+		return
+	var front: TransitItem = _transit[0]
+	progress = front.progress
+	if front.phase == "delivering":
+		state = "delivering"
+	elif _picking != null:
+		state = "picking"
+	elif front.phase == "travel" and front.progress >= 1.0:
+		state = "blocked"
+	else:
+		state = "working"
 
 # downstream neighbour (re-resolved every frame, no cached reference -- see _neighbour).
 # The presentation layer needs it to solve the delivery drop point, so it is exposed as a
@@ -418,18 +569,20 @@ func get_delivery_target() -> Building:
 func get_pick_source() -> Building:
 	return _neighbour(get_input_direction())
 
-# type of the item currently in transit (public read-only query: the presentation layer
-# solves the downstream drop point and its size by type).
+# type of the front item (the one at the exit). Public read-only query: the presentation layer
+# solves the downstream drop point and its size by type.
 func get_held_type() -> String:
-	return _held_type()
+	if _transit.is_empty():
+		return ""
+	return (_transit[0] as TransitItem).type
 
-# type of the item on the belt: the display bag.item_type is already fixed by _try_extract;
-# here we fall back to looking it up from the contents.
-func _held_type() -> String:
-	if not bag.item_type.is_empty():
-		return bag.item_type
-	var types: Array[String] = bag.types()
-	return types[0] if not types.is_empty() else ""
+# type of the item currently being picked up, or "" when no pickup action runs. The pickup
+# anchor is solved by type, and the picking item is the newest one (not necessarily the front),
+# so it cannot be read from get_held_type.
+func get_picking_type() -> String:
+	if _picking == null:
+		return ""
+	return _picking.type
 
 # get neighbour: re-query every tick, no cached reference -- Map.remove_building clears
 # cell.building before queue_free, so a cached reference would dangle.

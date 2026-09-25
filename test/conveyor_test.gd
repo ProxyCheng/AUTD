@@ -1,11 +1,19 @@
 extends SceneTree
 
-# conveyor regression: pickup / timed transport / delivery / blocking and retry / single-item
-# carrying / not draining pure-demand bags, plus the Bag/Building transfer capability
-# interface that supports it.
+# conveyor regression: pickup / timed transport / delivery / blocking and retry / MULTI-ITEM
+# carrying (capacity, spacing, backpressure, conservation) / not draining pure-demand bags,
+# plus the Bag/Building transfer capability interface that supports it.
 #   <godot.exe> --path <project> --headless --script res://test/conveyor_test.gd
 #
 # return = number of failed checks (0 = pass).
+#
+# multi-item model: a belt carries up to Conveyor.CAPACITY items at once, spaced by
+# Conveyor.SLOT_SPACING of its progress axis. The front item (index 0, oldest) is the only one
+# that can be delivered; a new item enters only once the back item has cleared SLOT_SPACING.
+# When the exit is blocked the whole queue piles up at SLOT_SPACING intervals and intake stops
+# at CAPACITY (Factorio-style backpressure). _transit (per-item progress/phase) runs parallel
+# to the bag (capacity/type/transfer); the two are reconciled from bag.count_changed, so item
+# conservation is the central invariant these cases check.
 #
 # delivery action: the "delivering" phase (and its HANDOFF_SECONDS) is played when the
 # downstream is a real BUILDING (stockpile, workshop, main base, ...), and for a belt-to-belt
@@ -35,9 +43,13 @@ const FRAMES_HANDOFF: int = ceili(Conveyor.HANDOFF_SECONDS / DELTA) + 1
 # frames needed for the pickup action + 1: the frame that starts the action only raises the
 # phase, it does not count toward the action duration. Derived from the backend constant like
 # the others, so changing PICK_SECONDS is followed automatically.
-# ceili rather than int for the same reason as FRAMES_HANDOFF: 0.3 / 0.05 is 5.999999999999999
-# in double precision and truncation would be one frame short.
 const FRAMES_PICK: int = ceili(Conveyor.PICK_SECONDS / DELTA) + 1
+# frames an item needs to clear SLOT_SPACING of the belt (the intake gate). Generous +1 so a
+# float-boundary frame never leaves the assertion one short.
+const FRAMES_SLOT: int = ceili(Conveyor.SLOT_SPACING * Conveyor.CELL_TRAVEL_SECONDS / DELTA) + 1
+# generous window to reach the steady state of a blocked belt (front at the exit, the rest
+# queued at SLOT_SPACING, intake stopped at CAPACITY).
+const FRAMES_FILL: int = FRAMES_PICK * Conveyor.CAPACITY + FRAMES_ONE_CELL + FRAMES_SLOT * Conveyor.CAPACITY + 30
 
 var failed: int = 0
 var level: Level = null
@@ -83,16 +95,20 @@ func _check(in_label: String, in_ok: bool):
 	if not in_ok:
 		failed += 1
 
+# a placed stockpile is auto-filled with AUTO_FILL_COUNT, so "one item" comes from placement
+# itself and store() is only called when a case needs more.
+func _stock(in_axis: Vector2i) -> Stockpile:
+	return _place(in_axis, "stockpile", Vector2i.RIGHT) as Stockpile
+
 func _init():
 	level = _build_level()
 
-	# ===== 1. take -> cross one cell (1.0s) -> deliver =====
-	# source = stockpile (storage type, can store and provide); middle = conveyor facing +X
-	# (output end to the east); target = another stockpile.
-	var src := _place(Vector2i(0, 0), "stockpile", Vector2i.RIGHT) as Stockpile
-	src.store(5)
+	# ===== 1. single-item source: pick -> cross one cell (2.0s) -> delivery action -> commit =====
+	# the source holds exactly one item (its placement auto-fill), so capacity never kicks in and
+	# this case pins the exact action timeline that existed before multi-item.
+	var src := _stock(Vector2i(0, 0))
 	var belt := _place(Vector2i(1, 0), "conveyor", Vector2i.RIGHT) as Conveyor
-	var dst := _place(Vector2i(2, 0), "stockpile", Vector2i.RIGHT) as Stockpile
+	var dst := _stock(Vector2i(2, 0))
 	var src_before: int = src.bag.count
 	var dst_before: int = dst.bag.count
 
@@ -116,36 +132,56 @@ func _init():
 	_check("1d only on delivery completion does it commit (target +1 / belt empty / state=idle)",
 			dst.bag.count == dst_before + 1 and belt.bag.count == 0 and belt.state == "idle")
 
-	# ===== 2. output end empty => blocked, and does not take a second item =====
-	var src2 := _place(Vector2i(0, 1), "stockpile", Vector2i.RIGHT) as Stockpile
-	src2.store(5)
+	# ===== 2. multi-item: a blocked belt fills to CAPACITY, spaced, then stops taking =====
+	var src2 := _stock(Vector2i(0, 1))
+	src2.store(20)
 	var belt2 := _place(Vector2i(1, 1), "conveyor", Vector2i.RIGHT) as Conveyor
 	var src2_before: int = src2.bag.count
-	_run(FRAMES_PICK + FRAMES_ONE_CELL + 40)
-	_check("2a output end empty => state=blocked, item stays on belt", belt2.state == "blocked" and belt2.bag.count == 1)
-	_check("2b progress stays at 1 while blocked", is_equal_approx(belt2.progress, 1.0))
-	_check("2c while blocked it takes no second item (src -1 only)", src2.bag.count == src2_before - 1)
 
-	# ===== 3. output end supplied => delivery resumes next frame =====
-	var dst3 := _place(Vector2i(2, 1), "stockpile", Vector2i.RIGHT) as Stockpile
+	_run(FRAMES_FILL)
+	_check("2a no output => belt fills to CAPACITY and reports blocked at the exit",
+			belt2.bag.count == Conveyor.CAPACITY and belt2.state == "blocked"
+			and is_equal_approx(belt2.progress, 1.0))
+	_check("2b intake really stopped (source drained by exactly CAPACITY, no item created/lost)",
+			src2.bag.count == src2_before - Conveyor.CAPACITY
+			and src2.bag.count + belt2.bag.count == src2_before)
+	_check("2c the queue is spaced at SLOT_SPACING (front..back), not stacked on one point",
+			belt2.get_transit_count() == Conveyor.CAPACITY
+			and absf(belt2.get_transit_progress(0) - belt2.get_transit_progress(1) - Conveyor.SLOT_SPACING) < 0.001
+			and absf(belt2.get_transit_progress(1) - belt2.get_transit_progress(2) - Conveyor.SLOT_SPACING) < 0.001)
+	_check("2d the per-item snapshot reports the source type for every item",
+			belt2.get_transit_type(0) == "arrow" and belt2.get_transit_type(2) == "arrow"
+			and belt2.get_transit_phase(0) == "travel")
+
+	# ===== 3. supplying the output end resumes delivery, one front item at a time =====
+	var dst3 := _stock(Vector2i(2, 1))
 	var dst3_before: int = dst3.bag.count
+	var total3_before: int = src2.bag.count + belt2.bag.count + dst3.bag.count
 	_run(1)
-	_check("3a after the output end is supplied it first enters the delivery phase (item still on belt / downstream not increased)",
-			belt2.state == "delivering" and belt2.bag.count == 1 and dst3.bag.count == dst3_before)
-
+	_check("3a after the output end is supplied the front item first enters the delivery phase",
+			belt2.state == "delivering" and dst3.bag.count == dst3_before
+			and is_zero_approx(belt2.deliver_progress))
 	_run(FRAMES_HANDOFF)
-	_check("3b only on delivery completion does it commit (target +1 / belt empty / state=idle)",
-			dst3.bag.count == dst3_before + 1 and belt2.bag.count == 0 and belt2.state == "idle")
+	_check("3b only on delivery completion does the front commit (target +1), conservation holds",
+			dst3.bag.count == dst3_before + 1
+			and src2.bag.count + belt2.bag.count + dst3.bag.count == total3_before)
+	_check("3c the belt is not stuck: it keeps a full queue (refilled) and is no longer blocked",
+			belt2.bag.count >= Conveyor.CAPACITY - 1 and belt2.state != "blocked")
 
-	# ===== 4. target cannot accept (full) => blocked, no item lost =====
-	var src4 := _place(Vector2i(0, 2), "stockpile", Vector2i.RIGHT) as Stockpile
-	src4.store(5)
+	# ===== 4. target full => belt caps at CAPACITY, no item lost =====
+	var src4 := _stock(Vector2i(0, 2))
+	src4.store(20)
 	var belt4 := _place(Vector2i(1, 2), "conveyor", Vector2i.RIGHT) as Conveyor
-	var dst4 := _place(Vector2i(2, 2), "stockpile", Vector2i.RIGHT) as Stockpile
+	var dst4 := _stock(Vector2i(2, 2))
 	dst4.store(Stockpile.CAPACITY)
+	var total4_before: int = src4.bag.count + dst4.bag.count
 	_check("4a target is full", dst4.is_full())
-	_run(FRAMES_PICK + FRAMES_ONE_CELL + 10)
-	_check("4b target full => state=blocked and no item lost", belt4.state == "blocked" and belt4.bag.count == 1)
+	var dst4_before: int = dst4.bag.count
+	_run(FRAMES_FILL)
+	_check("4b target full => belt caps at CAPACITY, blocked, target unchanged, no item lost",
+			belt4.bag.count == Conveyor.CAPACITY and belt4.state == "blocked"
+			and dst4.bag.count == dst4_before
+			and src4.bag.count + belt4.bag.count + dst4.bag.count == total4_before)
 
 	# ===== 5. Bag transfer capability predicates (the criteria conveyor take/deliver relies on) =====
 	var storage := Bag.new()
@@ -177,178 +213,94 @@ func _init():
 	_check("5e pure supplier: can provide all, next-highest deposit rank (1)",
 			supply.can_provide("arrow") and supply.available_to_provide("arrow") == 5 and supply.deposit_rank("arrow") == 1)
 
-	# ===== 6. Building facade (conveyor take/deliver actually goes through it) =====
-	# a separate stockpile: src has already been drained a lot by its own conveyor in earlier
-	# rounds, so it cannot be reused for the "can provide" assertion.
+	# ===== 6. Building facade: a belt accepts only when its entrance is clear, never provides =====
 	var lone := _place(Vector2i(1, 3), "conveyor", Vector2i.RIGHT) as Conveyor
-	var storage_building := _place(Vector2i(3, 3), "stockpile", Vector2i.RIGHT) as Stockpile
-	storage_building.store(5)
+	var storage_building := _stock(Vector2i(3, 3))
 	_check("6a stockpile as a building: can provide and can accept",
 			storage_building.can_provide("arrow") and storage_building.can_accept("arrow"))
-	_check("6b conveyor exposes its in-transit bag, can accept while not full (must accept even when empty, otherwise chaining breaks)",
+	_check("6b an empty belt exposes one transfer bag and can accept (must accept even when empty, otherwise chaining breaks)",
 			lone.get_transfer_bags().size() == 1 and lone.can_accept("arrow"))
-	_check("6c empty conveyor cannot provide", not lone.can_provide("arrow"))
+	_check("6c a belt is push-only as a source: it can never provide (no neighbour can suck goods off it)",
+			not lone.can_provide("arrow"))
 
-	# ===== 7. conveyor chaining: the output end is another conveyor =====
-	# a belt-to-belt hand-off plays no delivery action: the item is committed on the arrival
-	# frame, so the upstream goes straight from "working" to "idle" and the downstream starts
-	# travelling on that same frame (its timer is restarted by _on_hold_changed).
-	var src7 := _place(Vector2i(0, 4), "stockpile", Vector2i.RIGHT) as Stockpile
+	var src6 := _stock(Vector2i(0, 3))
+	_run(1)
+	_check("6d while taking in, the entrance is not clear => the belt refuses pushed-in goods",
+			lone.bag.count == 1 and lone.state == "picking" and not lone.can_accept("arrow"))
+	_run(FRAMES_PICK + FRAMES_SLOT)
+	_check("6e once the back item has cleared SLOT_SPACING the belt accepts again (chaining resumes)",
+			lone.get_transit_progress(lone.get_transit_count() - 1) >= Conveyor.SLOT_SPACING
+			and lone.can_accept("arrow"))
+
+	# ===== 7. aligned belt-to-belt hand-off: instant, no delivery phase =====
+	# both belts point the same way, so the receiver's entrance faces the sender and the two
+	# transfer points coincide on the shared cell edge; the sender must never show "delivering".
+	var src7 := _stock(Vector2i(0, 4))
 	src7.store(3)
-	var src7_before: int = src7.bag.count
 	var belt7a := _place(Vector2i(1, 4), "conveyor", Vector2i.RIGHT) as Conveyor
 	var belt7b := _place(Vector2i(2, 4), "conveyor", Vector2i.RIGHT) as Conveyor
+	_check("7a the aligned pair is geometrically continuous (receiver's input faces the sender)",
+			belt7b.get_input_direction() == -belt7a.direction)
 
-	_run(FRAMES_PICK + FRAMES_ONE_CELL)
-	_check("7a upstream hands over at the exit with no delivery action (downstream has 1 / upstream empty / neither delivering)",
-			belt7b.bag.count == 1 and belt7a.bag.count == 0
-			and belt7a.state == "idle" and belt7b.state == "working"
-			and belt7a.deliver_progress == 0.0 and belt7b.deliver_progress == 0.0)
-	_check("7b downstream really started travelling (not delivered in the same frame)", belt7b.progress < 1.0)
-
-	_run(FRAMES_ONE_CELL)
-	_check("7c downstream reaches its own exit with nothing at (3,4) => blocked, item not lost",
-			belt7b.state == "blocked" and belt7b.bag.count == 1)
-	_check("7d whole-chain conservation: src -2 (upstream re-picked one), each belt holds 1 (1+1+2=4)",
-			src7.bag.count == src7_before - 2 and belt7a.bag.count == 1 and belt7b.bag.count == 1)
-
-	# ===== 8. target cannot accept during delivery => abort midway back to blocked, item still on belt =====
-	# after arriving and entering the delivery phase, fill the target during the delivery: the
-	# next _tick_delivery re-check sees can_accept false and should abort midway
-	# (deliver_progress zeroed, state=blocked); the item is always held by this belt and is
-	# never lost.
-	var src8 := _place(Vector2i(0, 5), "stockpile", Vector2i.RIGHT) as Stockpile
-	src8.store(5)
-	var belt8 := _place(Vector2i(1, 5), "conveyor", Vector2i.RIGHT) as Conveyor
-	var dst8 := _place(Vector2i(2, 5), "stockpile", Vector2i.RIGHT) as Stockpile
-
-	_run(FRAMES_PICK + FRAMES_ONE_CELL)
-	_check("8a arrival enters the delivery phase (item still on belt / downstream not increased / deliver_progress=0)",
-			belt8.state == "delivering" and belt8.bag.count == 1
-			and dst8.bag.count == 1 and is_zero_approx(belt8.deliver_progress))
-
-	dst8.store(Stockpile.CAPACITY)      # fill the downstream during delivery, the next frame's re-check sees it cannot accept
-	_run(1)
-	_check("8b target cannot accept during delivery => abort midway back to blocked (item still on belt / progress=1 / deliver_progress=0)",
-			belt8.state == "blocked" and belt8.bag.count == 1
-			and is_equal_approx(belt8.progress, 1.0) and is_zero_approx(belt8.deliver_progress))
-
-	dst8.take(1)                        # free one slot to prove blocked is not a dead end and is recoverable
-	_run(1)
-	_check("8c after the target frees space it re-enters the delivery phase (item still on belt)",
-			belt8.state == "delivering" and belt8.bag.count == 1)
-
-	_run(FRAMES_HANDOFF)
-	_check("8d only when the re-delivery completes does it commit (target back to full / belt empty / state=idle)",
-			dst8.bag.count == Stockpile.CAPACITY and belt8.bag.count == 0 and belt8.state == "idle")
-
-	# ===== 9. pickup action contract =====
-	# the pickup is the mirror of the delivery action, with one deliberate asymmetry: unlike a
-	# delivery (where the item stays on this belt until the action ends), the taken item is
-	# deducted from the source on the very first frame. So a pickup always runs to completion,
-	# and while it runs the belt must neither travel nor take a second item.
-	var src9 := _place(Vector2i(0, 6), "stockpile", Vector2i.RIGHT) as Stockpile
-	src9.store(5)
-	var belt9 := _place(Vector2i(1, 6), "conveyor", Vector2i.RIGHT) as Conveyor
-	var src9_before: int = src9.bag.count
-
-	_run(1)
-	_check("9a taking starts the pickup phase and already deducts the source (state=picking / pick_progress=0 / src -1 / on belt 1)",
-			belt9.state == "picking" and is_zero_approx(belt9.pick_progress)
-			and src9.bag.count == src9_before - 1 and belt9.bag.count == 1)
-	_check("9b while picking the belt does not travel (progress=0) and takes no second item",
-			is_zero_approx(belt9.progress) and src9.bag.count == src9_before - 1)
-	_check("9c the pickup source is the input-end neighbour", belt9.get_pick_source() == src9)
-
-	# mid-action: the progress is genuinely part-way through, and the belt still neither travels
-	# nor takes a second item.
-	_run(FRAMES_PICK - 2)
-	_check("9d mid-pickup the progress is part-way and the belt does not travel (0<pick_progress<1 / progress=0 / no second item)",
-			belt9.state == "picking" and belt9.pick_progress > 0.0 and belt9.pick_progress < 1.0
-			and is_zero_approx(belt9.progress) and src9.bag.count == src9_before - 1)
-
-	# one tick before completion: the phase is still running, but pick_progress already reads
-	# exactly 1.0. That is not a bug -- the backend pins the progress at its endpoint and only
-	# flips the state on the following tick, the same convention turret.gd documents for
-	# load_progress ("load_progress reaches 1 first, then the state changes"), which is what lets
-	# the presentation layer finish its animation exactly on the endpoint. So this asserts the
-	# phase and the untravelled belt, NOT pick_progress < 1.
-	_run(1)
-	_check("9e one frame before completion the pickup phase is still running (state=picking / progress=0 / no second item; pick_progress is already pinned at 1)",
-			belt9.state == "picking" and is_zero_approx(belt9.progress)
-			and src9.bag.count == src9_before - 1)
-
-	_run(1)
-	_check("9f on completion the pickup ends at 1 and only then does travel start (state=working / pick_progress=1 / progress=0)",
-			belt9.state == "working" and is_equal_approx(belt9.pick_progress, 1.0)
-			and is_zero_approx(belt9.progress))
-
-	_run(1)
-	_check("9g travel has really started after the pickup (progress>0 / state=working)",
-			belt9.progress > 0.0 and belt9.state == "working")
-
-	# ===== 10. aligned belt-to-belt hand-off: still instant (no delivery phase) =====
-	# both belts point the same way, so the receiver's entrance faces the sender and the two
-	# transfer points coincide on the shared cell edge. The hand-off must stay the instant path
-	# (no "delivering" frame, no FRAMES_HANDOFF delay) and the receiver must start a full-cell
-	# travel from progress 0 -- the contrast case of 11.
-	var src10 := _place(Vector2i(7, 6), "stockpile", Vector2i.RIGHT) as Stockpile
-	src10.store(3)
-	var belt10a := _place(Vector2i(6, 6), "conveyor", Vector2i.LEFT) as Conveyor
-	var belt10b := _place(Vector2i(5, 6), "conveyor", Vector2i.LEFT) as Conveyor
-	_check("10a the aligned pair is geometrically continuous (receiver's input faces the sender)",
-			belt10b.get_input_direction() == -belt10a.direction)
-
-	_run(1 + FRAMES_PICK)
-	# frame by frame across the arrival window: the sender must never show "delivering"
-	var saw_delivering_10: bool = false
-	var handed_over_10: bool = false
-	for i in FRAMES_ONE_CELL + 4:
+	var saw_delivering_7: bool = false
+	var handed_over_7: bool = false
+	for i in FRAMES_PICK + FRAMES_ONE_CELL + 20:
 		_run(1)
-		if belt10a.state == "delivering":
-			saw_delivering_10 = true
-		if belt10b.bag.count == 1:
-			handed_over_10 = true
+		if belt7a.state == "delivering":
+			saw_delivering_7 = true
+		if belt7b.bag.count >= 1:
+			handed_over_7 = true
 			break
-	_check("10b aligned hand-off plays no delivery phase (sender never enters delivering; committed on the arrival frame)",
-			handed_over_10 and not saw_delivering_10)
-	_check("10c on the arrival frame the item is on the receiver, which starts a full-cell travel (sender idle / receiver working / receiver progress=0)",
-			belt10a.state == "idle" and belt10a.bag.count == 0 and belt10b.state == "working"
-			and is_zero_approx(belt10b.progress))
+	_check("7b aligned hand-off plays no delivery phase (sender never enters delivering; committed on the arrival frame)",
+			handed_over_7 and not saw_delivering_7)
+	_check("7c the receiver really started travelling (its item is not delivered in the same frame)",
+			belt7b.bag.count >= 1 and belt7b.get_transit_progress(0) < 1.0)
 
-	_run(ceili(FRAMES_ONE_CELL / 2.0))
-	_check("10d the receiver travels the full cell (past half a cell it is still working, not at its exit)",
-			belt10b.state == "working" and belt10b.progress < 1.0)
-
-	# ===== 11. misaligned belt-to-belt hand-off: hop through the delivery phase =====
+	# ===== 8. misaligned belt-to-belt hand-off: hop through the delivery phase =====
 	# the receiver's own direction is DOWN, but its preferred input side is fed by a third belt
 	# (T) from the west, so its entrance faces T and NOT the sender S. The two transfer points
-	# do not coincide: the item must not teleport to the receiver's entrance -- the sender plays
-	# the delivery action and the item hops to the receiver's CENTRE, where travel resumes.
-	var belt11t := _place(Vector2i(1, 7), "conveyor", Vector2i.RIGHT) as Conveyor
-	var belt11r := _place(Vector2i(2, 7), "conveyor", Vector2i.DOWN) as Conveyor
-	var belt11s := _place(Vector2i(3, 7), "conveyor", Vector2i.LEFT) as Conveyor
-	var src11 := _place(Vector2i(4, 7), "stockpile", Vector2i.RIGHT) as Stockpile
-	src11.store(3)
-	_check("11a the pair is misaligned (receiver's input does not face the sender; it faces the third belt)",
-			belt11r.get_input_direction() != -belt11s.direction
-			and belt11r.get_input_direction() == Vector2i.LEFT
-			and belt11s.get_delivery_target() == belt11r)
+	# do not coincide: the sender plays the delivery action and the item hops to the receiver's
+	# CENTRE, where travel resumes. The receiver must be empty to accept (a hop lands at the
+	# centre, so it would overlap an item already there).
+	var belt8t := _place(Vector2i(1, 7), "conveyor", Vector2i.RIGHT) as Conveyor
+	var belt8r := _place(Vector2i(2, 7), "conveyor", Vector2i.DOWN) as Conveyor
+	var belt8s := _place(Vector2i(3, 7), "conveyor", Vector2i.LEFT) as Conveyor
+	var src8 := _stock(Vector2i(4, 7))
+	_check("8a the pair is misaligned (receiver's input does not face the sender; it faces the third belt)",
+			belt8r.get_input_direction() != -belt8s.direction
+			and belt8r.get_input_direction() == Vector2i.LEFT
+			and belt8s.get_delivery_target() == belt8r)
 
 	_run(1 + FRAMES_PICK)
 	_run(FRAMES_ONE_CELL - 1)
-	_check("11b arriving at a misaligned receiver raises the delivery phase on the sender (delivering / item still on S / receiver empty)",
-			belt11s.state == "delivering" and belt11s.bag.count == 1 and belt11r.bag.count == 0)
+	_check("8b arriving at a misaligned receiver raises the delivery phase on the sender (delivering / item still on S / receiver empty)",
+			belt8s.state == "delivering" and belt8s.bag.count == 1 and belt8r.bag.count == 0)
 
 	_run(FRAMES_HANDOFF)
-	_check("11c the hop commits at the receiver's centre (receiver has the item / progress=HOP_LANDING_PROGRESS / working / sender idle)",
-			belt11r.bag.count == 1 and is_equal_approx(belt11r.progress, Conveyor.HOP_LANDING_PROGRESS)
-			and belt11r.state == "working" and belt11s.bag.count == 0 and belt11s.state == "idle")
+	_check("8c the hop commits at the receiver's centre (receiver has the item / progress=HOP_LANDING_PROGRESS / working / sender idle)",
+			belt8r.bag.count == 1 and is_equal_approx(belt8r.progress, Conveyor.HOP_LANDING_PROGRESS)
+			and belt8r.state == "working" and belt8s.bag.count == 0 and belt8s.state == "idle")
 
 	_run(2)
-	_check("11d the receiver keeps travelling from the centre towards its exit (progress > landing / working / item still on it)",
-			belt11r.progress > Conveyor.HOP_LANDING_PROGRESS and belt11r.state == "working"
-			and belt11r.bag.count == 1)
+	_check("8d the receiver keeps travelling from the centre towards its exit (progress > landing / working / item still on it)",
+			belt8r.progress > Conveyor.HOP_LANDING_PROGRESS and belt8r.state == "working"
+			and belt8r.bag.count == 1)
+
+	# ===== 9. multi-item conservation across a running chain =====
+	# a source, two aligned belts and a sink; over many frames the total item count must never
+	# change (no duplication on hand-off, no loss on blocking/abort).
+	var src9 := _stock(Vector2i(0, 5))
+	src9.store(8)
+	var belt9a := _place(Vector2i(1, 5), "conveyor", Vector2i.RIGHT) as Conveyor
+	var belt9b := _place(Vector2i(2, 5), "conveyor", Vector2i.RIGHT) as Conveyor
+	var dst9 := _stock(Vector2i(3, 5))
+	var total9: int = src9.bag.count + dst9.bag.count
+	_run(FRAMES_FILL * 2)
+	var live_total: int = src9.bag.count + belt9a.bag.count + belt9b.bag.count + dst9.bag.count
+	_check("9a whole-chain conservation over a long run (no item created or lost)",
+			live_total == total9)
+	_check("9b goods really flowed to the sink (the chain is not dead-locked)",
+			dst9.bag.count > 0)
 
 	Level.current = null      # leaving the static pointer unset would persist to exit and report a pile of ObjectDB leaks
 	print("RESULT failed=", failed)

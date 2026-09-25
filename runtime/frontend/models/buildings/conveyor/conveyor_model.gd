@@ -22,17 +22,23 @@ extends Node3D
 # direction (model +X) with the model front (-Z), matching the convention of
 # BuildingActor.look_at -- so data.direction is the output direction.
 #
-# action phases: the backend Conveyor runs two item-handover actions, and both animate the
-# item with position/orientation/scale transitioning together (see Trs.arc_lerp):
-#   * "delivering": the item is "handed" from the belt exit to the downstream drop point --
-#     a real building, or a belt whose transfer points do not coincide with this one, in which
-#     case the anchor is that belt's centre (get_belt_pose) and the item resumes travelling
-#     from there;
-#   * "picking": the mirror action, the item is brought from the source pile onto the belt
-#     entrance.
-# The drop/source pose is solved by BuildingActor and passed in via set_delivery_anchor /
-# set_pick_anchor, since this model does not know the neighbouring building (dumb
-# presentation, see section 5.5).
+# payload: the belt carries up to Conveyor.CAPACITY items at once, spaced along the belt. The
+# model owns one ItemStack per item (hold_stack_0..N, see conveyor.tscn); BuildingActor feeds
+# the whole transit list through set_transit each time the backend's transit_changed fires, and
+# this script poses each stack at its own progress. The item count is the backend's
+# (Conveyor.CAPACITY) -- the model only iterates over the stacks it actually has.
+#
+# action phases: the backend Conveyor runs two item-handover actions, and both animate the item
+# with position/orientation/scale transitioning together (see Trs.arc_lerp):
+#   * "delivering": the FRONT item is "handed" from the belt exit to the downstream drop point
+#     -- a real building, or a belt whose transfer points do not coincide with this one, in
+#     which case the anchor is that belt's centre (get_belt_pose) and the item resumes
+#     travelling from there;
+#   * "picking": the NEWEST item is brought from the source pile onto the belt entrance.
+# Every other item keeps sliding at its own progress while an action runs, so the belt never
+# stalls as a whole. The drop/source pose is solved by BuildingActor and passed in via
+# set_delivery_anchor / set_pick_anchor, since this model does not know the neighbouring
+# building (dumb presentation, see section 5.5).
 #
 # node convention (see conveyor.tscn): three art pieces are instanced as children -- the
 # straight belt and the two 90-degree turns -- each carrying its own AnimationPlayer with the
@@ -64,9 +70,20 @@ const DEFAULT_SPEED: float = 0.5
 var _players: Array[AnimationPlayer] = []
 # which piece is showing. The actor drives it from the backend's derived input side.
 var _variant: int = VARIANT_STRAIGHT
-# payload stack (already in place in conveyor.tscn): shows the in-transit item, sliding
-# along the belt surface with progress.
-@onready var _hold_stack: ItemStack = $hold_stack
+
+# one ItemStack per item slot (hold_stack_0..N in conveyor.tscn). The model poses each active
+# one at its own progress; the rest are hidden. _stack_types caches what each stack currently
+# shows so a type only rebuilds its props when it really changes (rebuilding every frame would
+# churn the item meshes).
+@onready var _stack_0: ItemStack = $hold_stack_0
+@onready var _stack_1: ItemStack = $hold_stack_1
+@onready var _stack_2: ItemStack = $hold_stack_2
+var _stacks: Array[ItemStack] = []
+var _stack_types: Array[String] = []
+
+# the transit list currently shown (Array of { type: String, progress: float, phase: String }),
+# index 0 = front. Re-posed whenever it or an action progress changes.
+var _items: Array[Dictionary] = []
 
 # -- payload geometry (model local space) --
 # the belt surface travels along +X in model local space (see the root node scale/rotation
@@ -106,26 +123,24 @@ const TURN_PATH_CELLS: float = TURN_RADIUS * TURN_ARC / (BELT_OUTPUT_X - BELT_IN
 # desired item length (world units). Native prop sizes vary a lot (arrow vs log), and without
 # normalization the log would cover the whole belt while the arrow would be invisibly small, so
 # everything is scaled uniformly to this length by type.
-# The belt surface is 0.6 cell wide (the model's width was narrowed to 2/3), and the scale is
-# uniform, so this is what keeps even a cube-ish prop (stone) inside the belt edges -- it is
-# deliberately a little under the 0.6 cell belt width.
-const ITEM_LENGTH: float = 0.55
-
-var _bag: Bag = null
+# The belt surface is 0.6 cell wide (the model's width was narrowed to 2/3), and up to
+# Conveyor.CAPACITY items share the one-cell length (SLOT_SPACING = 1/3 cell apart), so this is
+# deliberately a little under that spacing and under the belt width -- otherwise neighbouring
+# items would overlap.
+const ITEM_LENGTH: float = 0.26
 
 # -- delivery action (backend Conveyor's "delivering" phase) --
-# the item is "handed" from the belt exit to the downstream drop point, with
+# the front item is "handed" from the belt exit to the downstream drop point, with
 # position/orientation/scale all transitioning together (see Trs.arc_lerp). The drop point's
 # world pose is solved by BuildingActor and passed in via set_delivery_anchor -- this model
 # does not know the downstream building, so it does not have to reach into level to find it
 # (dumb presentation, see section 5.5).
-var _progress: float = 0.0
 var _deliver_progress: float = 0.0
 var _delivery_anchor: Transform3D = Transform3D.IDENTITY
 var _has_anchor: bool = false
 
 # -- pickup action (backend Conveyor's "picking" phase) --
-# the item is brought from the source pile's slot onto the belt entrance, with
+# the newest item is brought from the source pile's slot onto the belt entrance, with
 # position/orientation/scale all transitioning together (see Trs.arc_lerp). The start pose is
 # solved by BuildingActor and passed in via set_pick_anchor -- same reason as the delivery
 # anchor: this model does not know the upstream building (dumb presentation, section 5.5).
@@ -144,6 +159,11 @@ func _ready():
 		var animation: Animation = player.get_animation(ANIM_NAME)
 		if animation:
 			animation.loop_mode = Animation.LOOP_LINEAR
+	_stacks = [_stack_0, _stack_1, _stack_2]
+	_stack_types.resize(_stacks.size())
+	_stack_types.fill("")
+	for stack: ItemStack in _stacks:
+		stack.visible = false
 	_apply_variant()
 
 # show the piece for the side the upstream feeds from. in_world_side is that side as a world
@@ -171,7 +191,7 @@ func _apply_variant():
 		if _players[i] != null and i != _variant:
 			_players[i].stop()
 	set_speed(_belt_speed())
-	_apply_belt_pose()
+	_repose()
 
 # the belt surface speed the backend implies: one cell of travel per Conveyor.CELL_TRAVEL_SECONDS
 # (that is DEFAULT_SPEED), scaled by this piece's path length in cells -- a turn is shorter
@@ -206,45 +226,61 @@ func _world_base_speed() -> float:
 		return ANIM_BASE_SPEED * absf(scale.x)
 	return (TURN_CYCLE_DISTANCE / CYCLE_SECONDS) * absf(scale.x)
 
-# bind the backend display bag (= Conveyor.bag, the in-transit item), forwarded by
-# BuildingActor (section 5.5). The actor passes null when unbinding.
-func bind_bag(in_bag: Bag):
-	if is_instance_valid(_bag) and _bag.item_type_changed.is_connected(_on_bound_type_changed):
-		_bag.item_type_changed.disconnect(_on_bound_type_changed)
-	_bag = in_bag
-	_hold_stack.bind(in_bag)
-	# bind before connecting: ItemStack itself also connects item_type_changed, so let it
-	# rebuild the prop first and change the scale here afterwards.
-	if is_instance_valid(_bag) and not _bag.item_type_changed.is_connected(_on_bound_type_changed):
-		_bag.item_type_changed.connect(_on_bound_type_changed)
-	_normalize_item_scale()
-	# pool rebind: both actions' anchors/progress are all invalidated and the item returns to
-	# the belt surface pose (prevents pool-reuse residue).
+# feed the whole in-transit list, index 0 = front (oldest). Each entry is
+# { type: String, progress: float, phase: String } (BuildingActor builds it from the backend's
+# get_transit_* queries). Stacks beyond the list are hidden, so the pool never shows residue.
+func set_transit(in_items: Array[Dictionary]):
+	_items = in_items
+	_repose()
+
+# hide every payload stack and drop the action anchors; used when the actor is unbound (the
+# building was removed or the actor returned to the pool) so no item is left floating.
+func clear_transit():
+	_items = []
+	_stack_types.fill("")
+	for stack: ItemStack in _stacks:
+		stack.visible = false
 	_has_anchor = false
 	_has_pick_anchor = false
 	_deliver_progress = 0.0
 	_pick_progress = 0.0
-	_apply_belt_pose()
 
-# transport progress [0,1]: slide the item along the belt surface from entrance to exit.
-# 0 = just picked up (entrance end), 1 = arrived (exit end).
-# The travel uses the belt surface's true endpoints (see the BELT_INPUT_X comment) --
-# adjacent belts' endpoints coincide on the cell edge, so the item's position is continuous
-# when crossing belts and does not jump.
-func set_progress(in_progress: float):
-	_progress = clampf(in_progress, 0.0, 1.0)
-	_apply_belt_pose()
-
-# belt surface rest pose: position and yaw both follow the path (a straight slide along +X
-# between the true belt ends, or the quarter arc on a turn), so the item turns with the belt.
-# Must be complete: the delivery action has written the whole pose via global_transform, so if
-# only the position were written here the leftover yaw would remain on the item at the next
-# pickup (item tilted).
-func _apply_belt_pose():
-	if not is_instance_valid(_hold_stack):
+# pose every stack from the current transit list + action progress. Shared by set_transit and
+# the progress setters so the whole belt is always drawn from one consistent snapshot.
+func _repose():
+	if _stacks.is_empty():
 		return
-	_hold_stack.position = _belt_position(_progress)
-	_hold_stack.rotation = Vector3(0.0, _belt_yaw(_progress), 0.0)
+	for i in _stacks.size():
+		var stack: ItemStack = _stacks[i]
+		if i >= _items.size():
+			stack.visible = false
+			continue
+		var item: Dictionary = _items[i]
+		var type: String = str(item.get("type", ""))
+		var progress: float = float(item.get("progress", 0.0))
+		var phase: String = str(item.get("phase", "travel"))
+		if type.is_empty() or not ItemStack.ITEM_MODEL_SCENES.has(type):
+			stack.visible = false
+			continue
+		if _stack_types[i] != type:
+			_stack_types[i] = type
+			stack.show_single(type)
+			var s: float = _item_scale_for(type)
+			stack.scale = Vector3(s, s, s) if s > 0.0 else Vector3.ONE
+		stack.visible = true
+		if phase == "picking" and _has_pick_anchor:
+			stack.global_transform = Trs.arc_lerp(_pick_anchor, _entry_world_pose(type), _pick_progress)
+		elif phase == "delivering" and _has_anchor:
+			stack.global_transform = Trs.arc_lerp(_exit_world_pose(type), _delivery_anchor, _deliver_progress)
+		else:
+			# re-normalize the scale here too: an aborted pickup/delivery leaves the stack at an
+			# interpolated scale (the action wrote global_transform), and the rest pose must not
+			# inherit it.
+			var rest_scale: float = _item_scale_for(type)
+			if rest_scale > 0.0:
+				stack.scale = Vector3(rest_scale, rest_scale, rest_scale)
+			stack.position = _belt_position(progress)
+			stack.rotation = Vector3(0.0, _belt_yaw(progress), 0.0)
 
 # where the item sits on the belt surface at transport progress in_progress (model local
 # space). Straight: slides along +X between the true belt ends (see BELT_INPUT_X). Turn: rides
@@ -272,10 +308,9 @@ func _turn_phi(in_progress: float) -> float:
 
 # building state: only used to finish/abort an action phase -- leaving either "delivering" or
 # "picking" puts the item back on the belt surface. When it commits to "idle" the item is
-# already gone (the stack clears itself), and when it falls back to "blocked" midway progress
-# is still 1, so this is exactly the frame where "the item returns to the belt tail and stays
-# blocked". The pickup's exit is "working" with progress already 0, so _apply_belt_pose lands
-# the item exactly at the belt entrance -- where the pickup animation ends.
+# already gone, and when it falls back to "blocked" the rest of the belt keeps its own poses.
+# The pickup's exit is "working" with progress already 0, so _repose lands the item exactly at
+# the belt entrance -- where the pickup animation ends.
 func set_state(in_state: String):
 	if in_state == "delivering" or in_state == "picking":
 		return
@@ -283,119 +318,73 @@ func set_state(in_state: String):
 	_has_pick_anchor = false
 	_deliver_progress = 0.0
 	_pick_progress = 0.0
-	_apply_belt_pose()
+	_repose()
 
-# delivery drop point (world pose), solved and sent by BuildingActor when entering the
-# delivery phase.
+# delivery drop point (world pose), solved and sent by BuildingActor when the delivery phase
+# starts. The front item is the one being handed out (index 0).
 func set_delivery_anchor(in_pose: Transform3D):
 	_delivery_anchor = in_pose
 	_has_anchor = true
-	_apply_delivery(_deliver_progress)
+	_repose()
 
 # delivery action progress [0,1] (backend Conveyor.deliver_progress): pure sampling, no
 # accumulated state, self-consistent on rebind/replay.
 func set_deliver_progress(in_progress: float):
 	_deliver_progress = clampf(in_progress, 0.0, 1.0)
-	_apply_delivery(_deliver_progress)
+	_repose()
 
-func _apply_delivery(in_k: float):
-	if not _has_anchor or not is_instance_valid(_hold_stack):
-		return
-	_hold_stack.global_transform = Trs.arc_lerp(_exit_world_pose(), _delivery_anchor, in_k)
-
-# pickup start point (world pose), solved and sent by BuildingActor when entering the pickup phase.
+# pickup start point (world pose), solved and sent by BuildingActor when the pickup phase
+# starts. The newest item is the one being picked up (last in the transit list).
 func set_pick_anchor(in_pose: Transform3D):
 	_pick_anchor = in_pose
 	_has_pick_anchor = true
-	_apply_pick(_pick_progress)
+	_repose()
 
 # pickup action progress [0,1] (backend Conveyor.pick_progress): pure sampling, no accumulated
 # state, self-consistent on rebind/replay.
 func set_pick_progress(in_progress: float):
 	_pick_progress = clampf(in_progress, 0.0, 1.0)
-	_apply_pick(_pick_progress)
+	_repose()
 
-func _apply_pick(in_k: float):
-	if not _has_pick_anchor or not is_instance_valid(_hold_stack):
-		return
-	_hold_stack.global_transform = Trs.arc_lerp(_pick_anchor, _entry_world_pose(), in_k)
-
-# the world pose the item should have at a rest point on the belt (in_progress 0 = entrance,
-# 1 = exit). Recomputed every time, never cached -- still valid on pool rebind or on rebinding
-# midway through an action. Deliberately does not read _hold_stack.scale: the actions write
-# global_transform, so at that moment it may already be scaled (a drop point of "shrink to
-# nothing" shrinks it), and using it as a start point would leave the item at the wrong size
-# after an abort.
-func _rest_world_pose(in_progress: float) -> Transform3D:
-	return _rest_pose_for(in_progress, _bound_type())
-
-# the world pose this belt would put an item of in_type at, at transport progress in_progress
-# (0 = entrance, 1 = exit). Same derivation as _rest_world_pose, but the rest scale comes from
-# in_type instead of the bound bag: a caller-supplied type is measured by the same yardstick
-# (_item_scale_for), so both paths agree.
+# the world pose an item of in_type should have at a rest point on the belt (in_progress 0 =
+# entrance, 1 = exit). Recomputed every time, never cached -- still valid on pool rebind or on
+# rebinding midway through an action. The scale comes from the type through the same yardstick
+# as the stack sizes (_item_scale_for), so the action endpoints match the rest pose.
 func _rest_pose_for(in_progress: float, in_type: String) -> Transform3D:
 	var s: float = _item_scale_for(in_type)
-	var item_scale: float = s if s > 0.0 else _hold_stack.scale.x
-	var basis: Basis = Basis(Vector3.UP, _belt_yaw(in_progress)).scaled(Vector3.ONE * item_scale)
+	if s <= 0.0:
+		s = 1.0
+	var basis: Basis = Basis(Vector3.UP, _belt_yaw(in_progress)).scaled(Vector3.ONE * s)
 	var local := Transform3D(basis, _belt_position(in_progress))
 	return global_transform * local
 
-func _exit_world_pose() -> Transform3D:
-	return _rest_world_pose(1.0)
+func _exit_world_pose(in_type: String) -> Transform3D:
+	return _rest_pose_for(1.0, in_type)
 
-func _entry_world_pose() -> Transform3D:
-	return _rest_world_pose(0.0)
+func _entry_world_pose(in_type: String) -> Transform3D:
+	return _rest_pose_for(0.0, in_type)
 
 # rest pose (world TRS) this belt would put an item of in_item_type at, at transport progress
 # in_progress (0 = entrance, 1 = exit). Public read-only query: BuildingActor resolves the
-# landing point of a belt-to-belt hop with it -- the receiving belt's bag is still EMPTY while
-# the item hops (it is only committed at the end), so a query that took the scale from the
-# bound bag would come back with zero size. The scale is derived from in_item_type through the
-# same yardstick as the bound-bag path (see _item_scale_for).
+# landing point of a belt-to-belt hop with it -- the receiving belt's list may still be EMPTY
+# while the item hops (it is only committed at the end), so the scale is derived from
+# in_item_type, not from any currently held item.
 func get_belt_pose(in_progress: float, in_item_type: String) -> Transform3D:
 	return _rest_pose_for(in_progress, in_item_type)
 
 # world pose of the item at the belt entrance (progress 0) and exit (progress 1). Public
 # read-only queries: the conveyor loop scene uses them to prove that adjacent belts' endpoints
-# coincide on the shared cell edge -- for a straight piece and for a turn alike.
+# coincide on the shared cell edge -- for a straight piece and for a turn alike. Scale does not
+# matter for that check, so no type is needed.
 func get_entry_pose() -> Transform3D:
-	return _entry_world_pose()
+	return _rest_pose_for(0.0, "")
 
 func get_exit_pose() -> Transform3D:
-	return _exit_world_pose()
-
-# item type changed (new item picked up / cleared after delivering) -> re-normalize the size
-# by the new type.
-func _on_bound_type_changed():
-	_normalize_item_scale()
-
-# scale the stack to a uniform world length by the current item type (see ITEM_LENGTH).
-# The stack is in the root node's local space and the root node is a uniform scale (see
-# conveyor.tscn: the art is 1.95 long, so 1/1.95 compresses it in one step to a one-cell
-# piece). World length = prop native long axis x stack scale x root scale, so divide out the
-# root scale first to derive the local scale the stack should use.
-# invariant: the root node must stay a uniform scale, otherwise items would be stretched
-# sideways.
-func _normalize_item_scale():
-	if not is_instance_valid(_hold_stack):
-		return
-	var s: float = _normalized_item_scale()
-	if s <= 0.0:
-		return
-	_hold_stack.scale = Vector3(s, s, s)
-
-# the **rest** local scale the current item should have on the belt surface; unknown type /
-# missing model / degenerate root scale -> 0 (meaning "cannot compute").
-# The same yardstick as _normalize_item_scale, split out so _exit_world_pose can take the
-# rest size -- during the delivery animation _hold_stack.scale has been overwritten and can
-# no longer be used as the "rest size".
-func _normalized_item_scale() -> float:
-	return _item_scale_for(_bound_type())
+	return _rest_pose_for(1.0, "")
 
 # the **rest** local scale an item of in_type should have on the belt surface. The single
-# implementation of the size yardstick: the bound-bag path (_normalized_item_scale) and the
-# caller-supplied-type query (get_belt_pose) both go through it, so an item is measured the
-# same way no matter who asks. Unknown type / missing model / degenerate root scale -> 0.
+# implementation of the size yardstick, shared by the stack sizing (_repose) and the action
+# endpoints (_rest_pose_for). Unknown type / missing model / degenerate root scale -> 0.
 func _item_scale_for(in_type: String) -> float:
 	if in_type.is_empty() or not ItemStack.ITEM_MODEL_SCENES.has(in_type):
 		return 0.0
@@ -403,19 +392,3 @@ func _item_scale_for(in_type: String) -> float:
 	if root_scale <= 0.0:
 		return 0.0
 	return (ITEM_LENGTH / root_scale) / maxf(ItemStack.long_axis_of(in_type), 0.0001)
-
-# the type that should currently be shown: prefer the bag's declared item_type (the conveyor
-# writes it when it picks up goods), otherwise fall back to the per-item state carrier's type
-# -- a stateful item's type is recorded on the carrier and bag.item_type is always empty for
-# it (section 5.8).
-func _bound_type() -> String:
-	if not is_instance_valid(_bag):
-		return ""
-	if not _bag.item_type.is_empty():
-		return _bag.item_type
-	var carrier: Object = _bag.peek_state()
-	if is_instance_valid(carrier):
-		var carrier_type: Variant = carrier.get(&"type")
-		if carrier_type is String:
-			return str(carrier_type)
-	return ""

@@ -286,6 +286,14 @@ func bind(in_bag: Bag, in_item_type: String = ""):
 		bag.item_type_changed.connect(_on_bag_item_type_changed)
 	_refresh()
 
+# Show exactly one item of in_item_type without binding a Bag. The conveyor model uses this to
+# place one prop per in-transit item (a belt carries several items at once, each its own
+# stack), so the bag-following count logic is bypassed; an empty type clears the stack.
+func show_single(in_item_type: String):
+	_set_item_type(in_item_type)
+	_shown_count = 1 if not in_item_type.is_empty() else 0
+	_apply_visibility()
+
 func _unbind():
 	if is_instance_valid(bag):
 		if bag.count_changed.is_connected(_on_bag_count_changed):

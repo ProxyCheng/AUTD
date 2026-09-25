@@ -43,6 +43,12 @@ var _work_sfx_cooldown: float = 0.0
 # 上一次已发声的 building 状态:防滚动回可视区/复用池重绑时补播状态音。
 var _last_state: String = ""
 
+# conveyor action phases seen on the previous transit update: the pickup/delivery anchors are
+# resolved once when the phase first appears (see _on_building_transit_changed), not on every
+# progress frame.
+var _pick_phase_active: bool = false
+var _deliver_phase_active: bool = false
+
 @onready var work_progress: HeadBarGroup = %work_progress
 
 # 显隐选中高亮(点击选中建筑时由 LevelActor 驱动)。
@@ -165,6 +171,8 @@ func bind(in_building: Building):
 			building.aim_direction_changed.disconnect(_on_building_aim_direction_changed)
 		if building.has_signal(&"input_direction_changed"):
 			building.input_direction_changed.disconnect(_on_building_input_direction_changed)
+		if building.has_signal(&"transit_changed"):
+			building.transit_changed.disconnect(_on_building_transit_changed)
 	building = in_building
 	# 重绑(复用池回收/重建)时复位选中,避免上个建筑的高亮残留
 	selected = false
@@ -172,9 +180,12 @@ func bind(in_building: Building):
 		_selection_ring.visible = false
 	if _range_indicator:
 		_range_indicator.visible = false
+	_pick_phase_active = false
+	_deliver_phase_active = false
 	if not building:
 		work_progress.bind_source(null)
 		_bind_display_bag()
+		_clear_transit_model()
 		return
 	if building.type != type:
 		type = building.type
@@ -201,6 +212,10 @@ func bind(in_building: Building):
 	# 90-degree turn (see Conveyor.get_input_direction).
 	if building.has_signal(&"input_direction_changed"):
 		building.input_direction_changed.connect(_on_building_input_direction_changed)
+	# conveyor only: the whole list of in-transit items (type/progress/phase) each time it
+	# changes, so the model can pose one stack per item (see Conveyor.get_transit_*).
+	if building.has_signal(&"transit_changed"):
+		building.transit_changed.connect(_on_building_transit_changed)
 	# 数据源经组统一下发给全部子条(容量条 + 工作量条),各自按 _value() 决定显隐
 	work_progress.bind_source(building)
 	# 重绑时先把缓存对齐当前状态,避免滚动回可视区/复用池时补播一次状态音。
@@ -213,6 +228,7 @@ func bind(in_building: Building):
 		_on_building_deliver_progress_changed()
 	if building.has_signal(&"pick_progress_changed"):
 		_on_building_pick_progress_changed()
+	_on_building_transit_changed()
 	_on_building_aim_direction_changed()
 	_bind_display_bag()
 	_update_direction()
@@ -328,13 +344,47 @@ func _on_building_state_changed():
 		return
 	if building_model.has_method(&"set_state"):
 		building_model.set_state(building.state)
-	# entering the delivery phase: resolve the landing pose for the model first, then refresh progress once -- the model cannot draw until it has an anchor
-	if building.state == "delivering":
-		_update_delivery_anchor()
-	# entering the pickup phase: resolve the source pose for the model first (mirror of the delivery anchor)
-	if building.state == "picking":
-		_update_pick_anchor()
+	# the conveyor's per-item action anchors are resolved in _on_building_transit_changed, which
+	# sees the whole item list (state alone cannot tell a front delivery from a back pickup).
 	_on_building_deliver_progress_changed()
+
+# conveyor: feed the whole in-transit list to the model and resolve the action anchors when a
+# phase first appears. BuildingActor is the only place allowed to read the backend queries and
+# hand plain values to the model (dumb presentation, section 5.5). Called per transit_changed
+# (every moving frame) and once on bind.
+func _on_building_transit_changed():
+	if not building or not building_model:
+		return
+	if not building.has_method(&"get_transit_count"):
+		return
+	var items: Array[Dictionary] = []
+	var picking: bool = false
+	var delivering: bool = false
+	var count: int = building.get_transit_count()
+	for i in count:
+		var phase: String = building.get_transit_phase(i)
+		items.append({
+			"type": building.get_transit_type(i),
+			"progress": building.get_transit_progress(i),
+			"phase": phase,
+		})
+		picking = picking or phase == "picking"
+		delivering = delivering or phase == "delivering"
+	# resolve the anchor BEFORE set_transit, only on the frame the phase starts.
+	if picking and not _pick_phase_active:
+		_update_pick_anchor()
+	if delivering and not _deliver_phase_active:
+		_update_delivery_anchor()
+	_pick_phase_active = picking
+	_deliver_phase_active = delivering
+	if building_model.has_method(&"set_transit"):
+		building_model.set_transit(items)
+
+# the actor was unbound (building removed / returned to the pool): drop the payload so no item
+# is left floating on a reused model.
+func _clear_transit_model():
+	if building_model and building_model.has_method(&"clear_transit"):
+		building_model.clear_transit()
 
 # 状态变化音效:仅在状态真正改变时播一次(防重绑补播)。
 # 按建筑类型查表:类型无条目 / 该状态无音效则不发声。
@@ -459,8 +509,12 @@ func _update_pick_anchor():
 	var source: Building = building.get_pick_source()
 	if not source:
 		return
+	# the picking item is the NEWEST one, not necessarily the front, so take its type from the
+	# dedicated query (a belt can have front items already travelling while it takes one in).
 	var held_type: String = ""
-	if building.has_method(&"get_held_type"):
+	if building.has_method(&"get_picking_type"):
+		held_type = building.get_picking_type()
+	if held_type.is_empty() and building.has_method(&"get_held_type"):
 		held_type = building.get_held_type()
 	var anchor: Transform3D
 	var source_actor: BuildingActor = _building_actor_of(source)

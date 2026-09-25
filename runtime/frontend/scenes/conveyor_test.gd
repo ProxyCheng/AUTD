@@ -35,10 +35,10 @@ const CONVEYOR_DIRECTIONS: Dictionary = {
 	Vector2i(0, 1): Vector2i.DOWN,
 }
 const STOCKPILE_AXIS: Vector2i = Vector2i(0, 2)
-# how many items the stockpile holds. Must be >= belt count + 1: only if goods remain in the
-# bag after all nine belts in the loop each hold one can it be seen as "circulating" rather
-# than "emptying the bag once".
-const STOCKPILE_SEED: int = 12
+# how many items the stockpile holds. Must be comfortably above the number of belts: each belt
+# carries up to Conveyor.CAPACITY items, so only if goods remain in the bag after the whole
+# loop is full can it be seen as "circulating" rather than "emptying the bag once".
+const STOCKPILE_SEED: int = 40
 const STEP_DT: float = 1.0 / 60.0
 
 var _level: Level = null
@@ -190,7 +190,7 @@ func _process(_delta: float):
 # report the counts "in stock / on belts / working / delivering / picking / blocked", plus the
 # session peak lift. Two things tell whether the loop is running:
 #   * the total item count is constant (goods neither stuck dead in one cell nor vanished);
-#   * the on-belt count stabilizes near the belt count (every belt is carrying one item),
+#   * the on-belt count stabilizes near belt count x Conveyor.CAPACITY (every belt is full),
 #     rather than all piling up somewhere at once.
 # The peak lift is the objective proof that the delivery action really plays; see _lift_max.
 func _update_hud():
@@ -226,14 +226,15 @@ func _update_hud():
 
 # how far the item this belt carries has lifted off the belt surface (world Y, metres).
 # 0 while it slides along the belt; > 0 only while the delivery action carries it through the
-# inverted-U arc. An empty belt, or a belt whose model is not placed, reports 0.
+# inverted-U arc. hold_stack_0 is the front item (the one that delivers first). An empty belt,
+# or a belt whose model is not placed, reports 0.
 func _item_lift(in_belt: Conveyor) -> float:
 	if in_belt.bag.count <= 0:
 		return 0.0
 	var model: Node3D = _model_at(in_belt.axis)
 	if not model:
 		return 0.0
-	var stack: Node3D = model.get_node_or_null("hold_stack")
+	var stack: Node3D = model.get_node_or_null("hold_stack_0")
 	if not stack:
 		return 0.0
 	var surface_y: float = (model.global_transform * Vector3(0.0, ConveyorModel.BELT_TOP_Y, 0.0)).y
