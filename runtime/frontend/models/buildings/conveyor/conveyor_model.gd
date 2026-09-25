@@ -120,14 +120,18 @@ const TURN_CYCLE_DISTANCE: float = CYCLE_DISTANCE * (TURN_ARC / (BELT_OUTPUT_X -
 # step on both pieces.
 const TURN_PATH_CELLS: float = TURN_RADIUS * TURN_ARC / (BELT_OUTPUT_X - BELT_INPUT_X)
 
-# desired item length (world units). Native prop sizes vary a lot (arrow vs log), and without
-# normalization the log would cover the whole belt while the arrow would be invisibly small, so
-# everything is scaled uniformly to this length by type.
-# The belt surface is 0.6 cell wide (the model's width was narrowed to 2/3), and up to
-# Conveyor.CAPACITY items share the one-cell length (SLOT_SPACING = 1/3 cell apart), so this is
-# deliberately a little under that spacing and under the belt width -- otherwise neighbouring
-# items would overlap.
-const ITEM_LENGTH: float = 0.26
+# The item is drawn lying ACROSS the belt: its long axis (the prop's local +Z, the model's +Z)
+# is perpendicular to travel, so two independent world extents must fit --
+#   * ACROSS the belt: the prop's long axis must stay inside the 0.6-cell belt width;
+#   * ALONG the belt: the prop's other horizontal axis (its local +X, which the yaw leaves along
+#     travel) must fit one slot, because up to Conveyor.CAPACITY items share the one-cell length.
+# A single uniform scale is the tighter of the two, so a long thin prop (arrow) stays long across
+# the belt and reads clearly, while a cube-ish one (stone) is bounded by the along-belt slot.
+const ITEM_ACROSS_LENGTH: float = 0.55
+# one along-belt slot with a small margin so neighbours never touch. Mirrors the backend
+# Conveyor.SLOT_SPACING (= 1 / Conveyor.CAPACITY), the same way DEFAULT_SPEED mirrors
+# Conveyor.CELL_TRAVEL_SECONDS.
+const ITEM_ALONG_LENGTH: float = (1.0 / 3.0) * 0.85
 
 # -- delivery action (backend Conveyor's "delivering" phase) --
 # the front item is "handed" from the belt exit to the downstream drop point, with
@@ -391,4 +395,11 @@ func _item_scale_for(in_type: String) -> float:
 	var root_scale: float = absf(scale.x)
 	if root_scale <= 0.0:
 		return 0.0
-	return (ITEM_LENGTH / root_scale) / maxf(ItemStack.long_axis_of(in_type), 0.0001)
+	var box: AABB = ItemStack.native_box(in_type)
+	if box.size.x <= 0.0 or box.size.z <= 0.0:
+		return 0.0
+	# world extent = native extent x stack scale x root scale, so the stack scale is the tighter
+	# of (target / native) per axis, divided out by the root scale.
+	var across: float = ITEM_ACROSS_LENGTH / box.size.z
+	var along: float = ITEM_ALONG_LENGTH / box.size.x
+	return minf(across, along) / root_scale

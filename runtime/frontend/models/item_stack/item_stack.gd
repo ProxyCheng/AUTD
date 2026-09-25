@@ -178,6 +178,13 @@ static func long_axis_of(in_item_type: String) -> float:
 	var box: AABB = _box_of(in_item_type)
 	return box.size.z if box.size.z > 0.0 else 1.0
 
+# Native local AABB of an item type (unscaled), public read-only query. The conveyor sizes a
+# prop by fitting both its across-belt long axis and its along-belt short axis (see
+# ConveyorModel._item_scale_for), so it needs the whole box, not just the long axis.
+# Unknown type / failed load -> empty AABB.
+static func native_box(in_item_type: String) -> AABB:
+	return _box_of(in_item_type)
+
 # 把"期望长度"换算成本垛挂点该用的 scale —— 即该类型在本垛里**落地后**的实际大小。
 # 与 _build_props 的算法同一份(期望长轴 = 原始长轴 × 该 scale),故飞行收尾尺寸与垛里那支一致。
 func scale_for(in_item_type: String, in_expected_length: float) -> float:
