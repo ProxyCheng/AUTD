@@ -55,7 +55,7 @@ const ARC_MAX_HEIGHT: float = 2.5
 # this is the single implementation of the "handed over" feel: worker hauling (ItemFlight) and conveyor delivery (ConveyorModel) both use it
 static func arc_lerp(in_from: Transform3D, in_to: Transform3D, in_weight: float) -> Transform3D:
 	var k: float = clampf(in_weight, 0.0, 1.0)
-	var pose: Transform3D = lerp(in_from, in_to, k)
+	var pose: Transform3D = Trs.lerp(in_from, in_to, k)
 	var arc: float = clampf(in_from.origin.distance_to(in_to.origin) * ARC_RATIO,
 			ARC_MIN_HEIGHT, ARC_MAX_HEIGHT)
 	pose.origin.y += 4.0 * arc * k * (1.0 - k)
