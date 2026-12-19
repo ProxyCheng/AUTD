@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/creature_content_component.tscn" id="8_creaturec"]
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/priority_component.tscn" id="9_priority"]
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/storage_component.tscn" id="10_storage"]
+[ext_resource type="PackedScene" path="res://runtime/frontend/ui/conveyor_content_component.tscn" id="11_conveyor"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.07, 0.08, 0.11, 0.92)
@@ -160,6 +161,8 @@ theme_override_constants/separation = 8
 [node name="CreatureContent" parent="Scroll/Components" instance=ExtResource("8_creaturec")]
 
 [node name="LaborContent" parent="Scroll/Components" instance=ExtResource("6_laborc")]
+
+[node name="ConveyorContent" parent="Scroll/Components" instance=ExtResource("11_conveyor")]
 
 [node name="DeleteButton" type="Button" parent="."]
 unique_name_in_owner = true

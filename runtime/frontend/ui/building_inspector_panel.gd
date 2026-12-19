@@ -31,6 +31,7 @@ const TITLES: Dictionary = {
 	"cannon": "Cannon",
 	"stockpile": "Stockpile",
 	"labor": "Worker",
+	"conveyor": "Conveyor",
 }
 
 var target: Object = null

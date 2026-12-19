@@ -52,8 +52,17 @@ func _run() -> void:
 	for child in components.get_children():
 		names.append(child.name)
 	print("CASE components_present children=", names)
-	if names.size() != 7:
-		failed += 1
+	# the invariant is "every component hangs DIRECTLY under %Components" -- a wrapper node in
+	# between would stop the scroll container from measuring their height. The total count is a
+	# snapshot that legitimately grows whenever a component is added (ConveyorContent was), so
+	# assert the known components are present instead of freezing the number.
+	var required_components: Array[StringName] = [
+		&"Priority", &"AttackPreference", &"StockpileContent", &"StorageContent",
+		&"RecipeList", &"CreatureContent", &"LaborContent", &"ConveyorContent",
+	]
+	for component_name: StringName in required_components:
+		if not names.has(component_name):
+			failed += 1
 	var scroll: Node = components.get_parent()
 	print("CASE scroll_wraps_components ", scroll is ScrollContainer)
 	if not (scroll is ScrollContainer):
