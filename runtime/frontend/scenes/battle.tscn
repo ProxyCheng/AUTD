@@ -21,6 +21,8 @@
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/card_tool_workshop.tscn" id="20_ctool"]
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/card_conveyor.tscn" id="21_cconv"]
 
+[ext_resource type="Theme" path="res://runtime/frontend/ui/foundry_theme.tres" id="22_theme"]
+
 [node name="level" type="Node3D" unique_id=129698533]
 script = ExtResource("1_cwvjj")
 level_data = ExtResource("2_cwvjj")
@@ -52,6 +54,7 @@ unique_name_in_owner = true
 script = ExtResource("9_trbff")
 
 [node name="ui" type="Control" parent="modes/roaming"]
+theme = ExtResource("22_theme")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -67,19 +70,20 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -196.0
-offset_top = -96.0
+offset_left = -168.0
+offset_top = -76.0
 offset_right = -20.0
 offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "Build"
 
 [node name="building" type="Node" parent="modes" unique_id=348069599]
 script = ExtResource("9_sfvfk")
 
 [node name="ui" type="Control" parent="modes/building" unique_id=994196821]
+theme = ExtResource("22_theme")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -100,16 +104,18 @@ text = "Back"
 
 [node name="cards" type="HBoxContainer" parent="modes/building/ui" unique_id=62124675]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -100.0
-offset_top = -120.0
-grow_horizontal = 0
+offset_top = -140.0
+offset_bottom = -20.0
+grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 0
+theme_override_constants/separation = 6
+alignment = 1
 
 [node name="card_crossbow" parent="modes/building/ui/cards" unique_id=173864770 instance=ExtResource("7_ktigr")]
 layout_mode = 2
