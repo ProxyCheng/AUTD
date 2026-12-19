@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cn6yu2o0dhj58"]
 
-[ext_resource type="PackedScene" uid="uid://bh57mj3n00an6" path="res://runtime/frontend/models/entities/slime/slime.fbx" id="1_42tpr"]
+[ext_resource type="PackedScene" uid="uid://djwsorcjqsdjb" path="res://runtime/frontend/models/entities/slime/slime_faceted.blend" id="1_42tpr"]
 [ext_resource type="Script" uid="uid://jqxphxgkyjee" path="res://runtime/frontend/models/entities/slime/slime_model.gd" id="1_n05xc"]
 [ext_resource type="AnimationLibrary" uid="uid://bsb11oumob4ja" path="res://runtime/frontend/models/entities/slime/slime_idle.fbx" id="2_40psm"]
 [ext_resource type="AnimationLibrary" uid="uid://c5f2k8knplluf" path="res://runtime/frontend/models/entities/slime/slime_walk.fbx" id="3_n05xc"]
@@ -16,7 +16,7 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0
 
 [node name="animation" type="AnimationPlayer" parent="." unique_id=1960675121]
 unique_name_in_owner = true
-root_node = NodePath("../model")
+root_node = NodePath("../model/Rig")
 libraries/slime_die = ExtResource("3_wmrhl")
 libraries/slime_dizzy = ExtResource("4_765ud")
 libraries/slime_hit = ExtResource("4_7hcpw")
