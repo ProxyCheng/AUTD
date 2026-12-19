@@ -17,7 +17,7 @@
     "mcp": {
         "blender": {
             "type": "local",
-            "command": ["C:\\Users\\32242\\.local\\bin\\uvx", "blender-mcp"],
+            "command": ["C:\\Users\\32242\\.local\\bin\\uvx", "mcp-for-blender"],
             "enabled": true
         },
         "godot-mcp": {
