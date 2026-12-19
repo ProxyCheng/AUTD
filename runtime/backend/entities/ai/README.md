@@ -1,7 +1,7 @@
 # LimboAI 行为树 —— 速查与查证
 
 > AGENTS.md §5.3 放**铁律**(必须遵守);本文件放**查得到的细节**(节点清单、`.tres` 写法、怎么查证、怎么验证)。
-> 节点数据由 Godot 4.8.dev(自编译)+ LimboAI v1.8 GDExtension 的 ClassDB **实测导出**,不是凭记忆写的。
+> 节点数据由 Godot 4.9.dev(自编译)+ LimboAI v1.9 GDExtension 的 ClassDB **实测导出**,不是凭记忆写的。
 > **换插件版本后必须按 §5 重新导出核对** —— 记忆会错(例:`BTRepeat` 只有 `forever`,没有 `times`/`abort_on_failure`)。
 
 ## 1. 铁律

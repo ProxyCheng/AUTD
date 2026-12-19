@@ -185,7 +185,7 @@ func tick(in_delta: float):                      # void → 不写 -> void
 - **type 字符串即注册表主键**:backend 脚本路径、frontend 模型路径、`get_type_key()` 全部由它推出,新增类型见 §8。
 
 ### 5.3 行为树(LimboAI)
-- 实体 AI 用 **LimboAI 行为树**(v1.8 GDExtension):叶子任务写在 `runtime/backend/entities/ai/tasks/<type>_task.gd`(`class_name <Type>Task`,按需 `extends BTAction/BTCondition/BTDecorator`);行为树以 `.tres` 存 `runtime/backend/entities/ai/`。BTTask 是 **Resource**,子节点用 `add_child`;状态常量用 `BT.Status.SUCCESS/FAILURE/RUNNING`;取实体/黑板用 `get_agent()` / `get_blackboard()`。
+- 实体 AI 用 **LimboAI 行为树**(v1.9 GDExtension):叶子任务写在 `runtime/backend/entities/ai/tasks/<type>_task.gd`(`class_name <Type>Task`,按需 `extends BTAction/BTCondition/BTDecorator`);行为树以 `.tres` 存 `runtime/backend/entities/ai/`。BTTask 是 **Resource**,子节点用 `add_child`;状态常量用 `BT.Status.SUCCESS/FAILURE/RUNNING`;取实体/黑板用 `get_agent()` / `get_blackboard()`。
 - **用节点表达控制流,不要用数据协议模拟它**(铁律):"某步失败就继续"用 `BTSelector`;"某步可做可不做"用 `BTAlwaysSucceed` **装饰器**;"反复重跑"用 `BTRepeat`;"卡住就放弃"用 `BTTimeLimit`/`BTRunLimit`。反面教材(已修,勿重犯):①让叶子返回 SUCCESS 只为让整棵树结束,靠"树死掉 → 重建"达成循环(现为 `idle.tres` 的 `BTRepeat(forever = true)`);②用 `@export optional` 把叶子的 FAILURE 翻成 SUCCESS,使同一叶子对不同调用方承担两套矛盾契约(现为 `man_building.tres` 里被 `BTAlwaysSucceed` 装饰的那段)。判据:**同一条逻辑换个调用方就要换语义 ⇒ 它该是树上的结构,不是叶子上的开关**。
 - **装饰器必须装饰,不许当裸叶子挂在组合节点下**(铁律):`BTAlwaysSucceed`/`BTAlwaysFail`/`BTInvert`/`BTRepeat*`/`BTTimeLimit`/`BTRunLimit`/`BTDelay`/`BTForEach`/`BTCooldown`/`BTProbability` 都是"改写其唯一子节点结果"的装饰器,必须有子节点;写 `BTSelector[序列, BTAlwaysSucceed]` 是错的(Selector 在扮演装饰器,还留下一个唯一作用是返回 true 的占位节点),应写 `BTAlwaysSucceed(序列)`。天生不带子节点、当"调用/占位"用的只有 `BTSubtree`(它是"调用另一棵树",继承 `BTNewScope`)与 `BTComment`。
 - **`BT.Status` 的数值**:`FRESH = 0` / `RUNNING = 1` / `FAILURE = 2` / `SUCCESS = 3`(写断言、读日志、打印状态时别猜)。

@@ -280,6 +280,7 @@ joypads/ignore_joypad_on_unfocused_application=true
 [limbo_ai]
 
 behavior_tree/behavior_tree_default_dir="res://runtime/backend/entities/ai"
+behavior_tree/user_task_dirs=PackedStringArray("res://runtime/backend/entities/ai/tasks")
 
 [physics]
 
