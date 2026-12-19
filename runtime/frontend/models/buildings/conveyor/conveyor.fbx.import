@@ -41,6 +41,23 @@ materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
 _subresources={
+"materials": {
+"conveyor_cleats": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://runtime/frontend/models/palette/iron.tres",
+"use_external/path": "res://runtime/frontend/models/palette/iron.tres"
+},
+"mat15.001": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://runtime/frontend/models/palette/brass.tres",
+"use_external/path": "res://runtime/frontend/models/palette/brass.tres"
+},
+"mat17.001": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://runtime/frontend/models/palette/charcoal.tres",
+"use_external/path": "res://runtime/frontend/models/palette/charcoal.tres"
+}
+},
 "nodes": {
 "PATH:AnimationPlayer": {
 "optimizer/enabled": false

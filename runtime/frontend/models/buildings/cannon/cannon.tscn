@@ -1,19 +1,12 @@
 [gd_scene format=3 uid="uid://cp46m5cmqhiy2"]
 
 [ext_resource type="PackedScene" uid="uid://bi8wnpe8nsaov" path="res://runtime/frontend/models/buildings/cannon/cannon.fbx" id="1_72ky0"]
-[ext_resource type="Texture2D" uid="uid://b2y0poufws2xu" path="res://runtime/frontend/models/buildings/crossbow/TowerDefenceLikePallet.png" id="2_odvvv"]
 [ext_resource type="Script" uid="uid://cpgxo8f4w23m0" path="res://runtime/frontend/models/buildings/cannon/cannon_model.gd" id="2_ud6gl"]
-[ext_resource type="Material" uid="uid://blx0njrffhnns" path="res://runtime/frontend/models/buildings/crossbow/crossbow.tres" id="3_emysx"]
 [ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="4_0eg85"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wjapt"]
-albedo_texture = ExtResource("2_odvvv")
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_763vu"]
-albedo_texture = ExtResource("2_odvvv")
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wtrx2"]
-albedo_texture = ExtResource("2_odvvv")
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/oak.tres" id="mat_oak"]
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/iron.tres" id="mat_iron"]
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/brass.tres" id="mat_brass"]
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/charcoal.tres" id="mat_charcoal"]
 
 [sub_resource type="Curve" id="Curve_ud6gl"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15, 0.8), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
@@ -71,36 +64,34 @@ size = Vector2(0.28, 0.28)
 script = ExtResource("2_ud6gl")
 
 [node name="base" parent="." index="0" unique_id=827947134]
+material_override = ExtResource("mat_oak")
 transform = Transform3D(40, 0, 0, 0, -1.7484556e-06, 40, 0, -40, -1.7484556e-06, 0, 0, 0)
-material_override = SubResource("StandardMaterial3D_wjapt")
-surface_material_override/0 = ExtResource("3_emysx")
 
 [node name="cog_left" parent="base" index="0" unique_id=705625859]
+material_override = ExtResource("mat_brass")
 unique_name_in_owner = true
-surface_material_override/0 = ExtResource("3_emysx")
 
 [node name="cog_right" parent="base" index="1" unique_id=1340917244]
+material_override = ExtResource("mat_brass")
 unique_name_in_owner = true
-surface_material_override/0 = ExtResource("3_emysx")
 
 [node name="cog_top" parent="base" index="2" unique_id=1682057193]
+material_override = ExtResource("mat_iron")
 unique_name_in_owner = true
-surface_material_override/0 = ExtResource("3_emysx")
 
 [node name="deck" parent="base/cog_top" index="0" unique_id=1327228263]
-material_override = SubResource("StandardMaterial3D_763vu")
+material_override = ExtResource("mat_oak")
 
 [node name="bracket" parent="base/cog_top/deck" index="0" unique_id=1807591959]
-material_override = ExtResource("3_emysx")
+material_override = ExtResource("mat_brass")
 
 [node name="body" parent="base/cog_top/deck/bracket" index="0" unique_id=1235732029]
+material_override = ExtResource("mat_charcoal")
 unique_name_in_owner = true
-material_override = SubResource("StandardMaterial3D_wtrx2")
 
 [node name="fuse" parent="base/cog_top/deck/bracket/body" index="0" unique_id=1957395534]
+material_override = ExtResource("mat_brass")
 unique_name_in_owner = true
-surface_material_override/0 = ExtResource("3_emysx")
-surface_material_override/1 = ExtResource("3_emysx")
 
 [node name="fume" type="GPUParticles3D" parent="base/cog_top/deck/bracket/body/fuse" index="0" unique_id=407167848]
 unique_name_in_owner = true

@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "oak"
+albedo_color = Color(0.6706, 0.3765, 0.2000, 1)
+roughness = 0.95
+metallic_specular = 0.18
