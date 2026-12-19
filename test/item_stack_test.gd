@@ -22,7 +22,35 @@ func _make_hand_bag_with_axe() -> Bag:
 	return bag
 
 func _init():
+	_run.call_deferred()
+
+func _test_tree_inventory() -> int:
+	var scene: PackedScene = load("res://runtime/frontend/models/buildings/tree_workshop/tree_workshop.tscn")
+	var tree: TreeWorkshopModel = scene.instantiate()
+	root.add_child(tree)
+	var logs := Bag.new()
+	logs.item_type = "log"
+	logs.max_count = 30
 	var failed: int = 0
+	tree.bind_bag(logs)
+	for amount: int in [0, 1, 9, 10, 15, 30, 7, 0, 3]:
+		if amount > logs.count:
+			logs.add_count(amount - logs.count)
+		elif amount < logs.count:
+			logs.remove_count(logs.count - amount)
+		if tree.content_stack.visible_count() != amount:
+			push_error("Expected %d visible logs, got %d" % [amount, tree.content_stack.visible_count()])
+			failed += 1
+	tree.bind_bag(null)
+	logs.add_count(1)
+	if tree.content_stack.visible_count() != 0:
+		failed += 1
+	tree.free()
+	logs.free()
+	return failed
+
+func _run():
+	var failed: int = _test_tree_inventory()
 
 	# —— 前提:有状态入库后 bag.item_type 仍为空,类型只存在于载体上 ——
 	var hand: Bag = _make_hand_bag_with_axe()
@@ -51,5 +79,6 @@ func _init():
 		failed += 1
 
 	stack.free()
+	hand.free()
 	print("RESULT failed=", failed)
 	quit(failed)
