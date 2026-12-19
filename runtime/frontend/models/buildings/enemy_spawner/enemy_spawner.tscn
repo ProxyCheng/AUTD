@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ddc1irtach2ha"]
 
-[ext_resource type="PackedScene" uid="uid://5g4e51yxueqy" path="res://runtime/frontend/models/buildings/enemy_spawner/enemy_spawner.blend" id="1_xid18"]
+[ext_resource type="PackedScene" uid="uid://b6sr841b3ea6o" path="res://runtime/frontend/models/buildings/enemy_spawner/enemy_spawner_faceted.blend" id="1_xid18"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_s13a6"]
 

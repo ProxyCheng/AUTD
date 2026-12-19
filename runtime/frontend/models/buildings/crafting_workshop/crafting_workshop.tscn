@@ -1,15 +1,15 @@
 [gd_scene load_steps=4 format=3 uid="uid://cjmbwyr6bezh8"]
 
 [ext_resource type="Script" uid="uid://cyt86opqyoeso" path="res://runtime/frontend/models/buildings/crafting_workshop/crafting_workshop_model.gd" id="1_model"]
-[ext_resource type="PackedScene" uid="uid://bt81ysxkmbj5v" path="res://runtime/frontend/models/buildings/crafting_workshop/foundry.blend" id="2_art"]
+[ext_resource type="PackedScene" uid="uid://ccy0itbgw65hb" path="res://runtime/frontend/models/buildings/crafting_workshop/crafting_workshop_faceted.blend" id="2_art"]
 [ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="3_stack"]
 
 [node name="crafting_workshop" type="Node3D"]
 script = ExtResource("1_model")
 
 [node name="crafting_workshop" parent="." instance=ExtResource("2_art")]
-transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -0.08, 0, -0.1)
+transform = Transform3D(0.76, 0, 0, 0, 0.76, 0, 0, 0, 0.76, -0.092, 0, -0.08)
 
 [node name="content_stack" type="Node3D" parent="."]
-transform = Transform3D(0.2195, 0, 0, 0, 0.2195, 0, 0, 0, 0.2195, 0.3, 0, 0.25)
+transform = Transform3D(0.197, 0, 0, 0, 0.197, 0, 0, 0, 0.197, 0.391, 0, 0.23)
 script = ExtResource("3_stack")

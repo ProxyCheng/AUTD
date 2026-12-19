@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3 uid="uid://bh9g7mn7vrc4x"]
 
 [ext_resource type="Script" uid="uid://36oq8m4o2pg0" path="res://runtime/frontend/models/buildings/stone_mine/stone_mine_model.gd" id="1_model"]
-[ext_resource type="PackedScene" uid="uid://bapqep6xanp0s" path="res://runtime/frontend/models/buildings/stone_mine/stone_mine.blend" id="2_art"]
+[ext_resource type="PackedScene" uid="uid://w880jxt0x120" path="res://runtime/frontend/models/buildings/stone_mine/stone_mine_faceted.blend" id="2_art"]
 [ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="3_stack"]
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_debris"]
@@ -33,8 +33,9 @@ script = ExtResource("1_model")
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0, 0)
 
 [node name="content_stack" type="Node3D" parent="."]
-transform = Transform3D(0.759, 0, 0, 0, 0.759, 0, 0, 0, 0.759, 0.16, 0, 0.28)
+transform = Transform3D(0.43, 0, 0, 0, 0.43, 0, 0, 0, 0.43, 0.18, 0, 0.359)
 script = ExtResource("3_stack")
+count_mode = 1
 
 [node name="debris" type="GPUParticles3D" parent="."]
 unique_name_in_owner = true
