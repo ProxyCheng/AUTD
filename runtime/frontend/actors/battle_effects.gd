@@ -72,7 +72,7 @@ func placement(in_position: Vector3):
 		# Follow the square foundation instead of a circular damage radius.
 		var rim := ray * (0.43 / maxf(absf(ray.x), absf(ray.z)))
 		var velocity := ray * 0.65 + Vector3.UP * _random.randf_range(0.5, 1.1)
-		_emit(in_position + rim + Vector3.UP * 0.04, velocity, Vector3(0.21, 0.13, 0.21),
+		_emit(in_position + rim + Vector3.UP * 0.04, velocity, Vector3(0.15, 0.10, 0.15),
 			CLAY if i % 3 else LIGHT, 0.34, -5.0, true)
 
 func _ray(in_index: int, in_total: int) -> Vector3:

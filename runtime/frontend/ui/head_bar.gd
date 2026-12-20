@@ -53,7 +53,9 @@ func _process(_in_delta: float):
 		return
 	_update_visual(value)
 	max_value = 100.0
-	self.value = clampf(value, 0.0, 1.0) * 100.0
+	# Keep a positive quantity visible when it would round down to zero pixels.
+	var minimum := minf(1.0, 3.0 / maxf(size.x, 1.0)) if value > 0.0 else 0.0
+	self.value = clampf(value, minimum, 1.0) * max_value
 	if not allow_auto_position:
 		# 置于 HeadBarGroup(竖排组)内:值/显隐由本条按 _value() 结算,
 		# 定位交给组,自身不再要求 host/model(host/model 由组持有)。

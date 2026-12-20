@@ -51,7 +51,7 @@ func _value() -> float:
 	# 仅 Workshop 类建筑有"配方工作进度"语义;非 Workshop 隐藏。
 	if not building or building is not Workshop:
 		return -1.0
-	return building.progress
+	return building.progress if building.progress > 0.0 else -1.0
 
 # 惰性建一次并复用(每建筑一条,不能每帧 new);ShaderMaterial 也复用,只改 uniform。
 func _ensure_sparkle():

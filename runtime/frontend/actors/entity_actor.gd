@@ -99,17 +99,15 @@ func _build_selection_ring():
 	var ring := MeshInstance3D.new()
 	ring.name = "SelectionRing"
 	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = outer * 0.75
+	ring_mesh.inner_radius = outer * 0.84
 	ring_mesh.outer_radius = outer
 	ring_mesh.rings = 16
 	ring_mesh.ring_segments = 32
 	ring.mesh = ring_mesh
 	var mat := StandardMaterial3D.new()
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.25, 0.85, 1.0, 0.7)
-	mat.emission_enabled = true
-	mat.emission = Color(0.25, 0.85, 1.0)
-	mat.emission_energy_multiplier = 1.5
+	mat.albedo_color = Color(1.0, 0.86, 0.46, 0.96)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ring.material_override = mat
 	# TorusMesh 默认已在 XZ 平面(绕 Y 轴的平躺环),直接平铺地面即可,勿再绕 X 旋转(会立起来)。
 	# 略抬 y 防与地面 z-fight。

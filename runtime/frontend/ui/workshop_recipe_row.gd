@@ -157,7 +157,7 @@ func _refresh_visual():
 		if section:
 			section.modulate = Color(1.0, 1.0, 1.0, content_alpha)
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.35, 0.5, 0.95, 0.35) if _is_active else Color(0.2, 0.2, 0.2, 0.25)
+	panel_style.bg_color = Color(0.17, 0.37, 0.37, 0.9) if _is_active else Color(0.05, 0.11, 0.15, 0.55)
 	panel_style.set_corner_radius_all(3)
 	add_theme_stylebox_override("panel", panel_style)
 
@@ -264,10 +264,12 @@ func _add_arrow_with_time(in_workload: float):
 	a.add_theme_color_override("font_color", Color(0.85, 0.9, 0.98, 1))
 	arrow.add_child(a)
 	var t := Label.new()
-	t.text = "%d⏱" % int(round(in_workload))
+	t.text = String.num(in_workload, 1).trim_suffix(".0")
+	t.tooltip_text = "Work per item"
+	t.mouse_filter = Control.MOUSE_FILTER_PASS
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 10)
-	t.add_theme_color_override("font_color", Color(0.6, 0.68, 0.8, 1))
+	t.add_theme_font_size_override("font_size", 12)
+	t.add_theme_color_override("font_color", Color(1.0, 0.84, 0.51, 1))
 	arrow.add_child(t)
 	_items().add_child(arrow)
 	_time_label = t

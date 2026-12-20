@@ -11,20 +11,20 @@ script = ExtResource("1_uwtes")
 
 [node name="head_bars" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
-offset_right = 46.0
+offset_right = 28.0
 offset_bottom = 5.0
-theme_override_constants/separation = 0
+theme_override_constants/separation = 2
 script = ExtResource("5_bars")
 
 [node name="health_bar" type="ProgressBar" parent="head_bars"]
 unique_name_in_owner = true
-offset_right = 46.0
+offset_right = 28.0
 offset_bottom = 5.0
 script = ExtResource("2_hpbar")
 
 [node name="durability_bar" type="ProgressBar" parent="head_bars"]
 unique_name_in_owner = true
-offset_right = 46.0
+offset_right = 28.0
 offset_bottom = 5.0
 script = ExtResource("4_toolbar")
 

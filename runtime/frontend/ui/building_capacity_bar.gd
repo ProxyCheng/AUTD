@@ -18,4 +18,5 @@ func configure(in_building: Building):
 func _value() -> float:
 	if not building:
 		return -1.0
-	return building.occupancy_fill()
+	var fill := building.occupancy_fill()
+	return fill if fill > 0.0 else -1.0

@@ -12,7 +12,7 @@ script = ExtResource("1_gxxwq")
 unique_name_in_owner = true
 offset_right = 46.0
 offset_bottom = 5.0
-theme_override_constants/separation = 0
+theme_override_constants/separation = 2
 script = ExtResource("3_workgrp")
 
 [node name="capacity_bar" type="ProgressBar" parent="work_progress" unique_id=-838178284]
