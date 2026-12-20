@@ -1,6 +1,7 @@
 extends Node3D
 class_name BuildingActor
 
+var _placement: Tween = null
 var building: Building = null
 var type: String = ""
 var building_model: Node3D = null
@@ -157,7 +158,22 @@ func _build_range_indicator(in_range_half: float):
 	add_child(indicator)
 	_range_indicator = indicator
 
+func play_placement():
+	_reset_placement()
+	position.y = 0.16
+	_placement = create_tween()
+	_placement.tween_property(self, "position:y", 0.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_placement.tween_property(self, "position:y", 0.035, 0.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_placement.tween_property(self, "position:y", 0.0, 0.075).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+func _reset_placement():
+	if _placement:
+		_placement.kill()
+		_placement = null
+		position.y = 0.0
+
 func bind(in_building: Building):
+	_reset_placement()
 	if building:
 		building.state_changed.disconnect(_on_building_state_changed)
 		building.progress_changed.disconnect(_on_building_progress_changed)

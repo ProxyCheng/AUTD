@@ -53,7 +53,11 @@ func on_tap(in_screen_position: Vector2):
 	if not map.can_place_building(axis, building_data):
 		AudioManager.sfx(&"ui_error")
 		return
-	map.place_building(axis, _make_placement_data())
+	var placed := map.place_building(axis, _make_placement_data())
+	var actor: BuildingActor = owner.get_building_actor(placed)
+	if actor:
+		%effects.placement(actor.global_position)
+		actor.play_placement()
 	AudioManager.sfx_at(&"build_place", Vector3(axis.x, 0, axis.y))
 
 # 每次放置都复制一份 BuildingData:本模式把同一实例复用到同一张卡片的每次放置,而
