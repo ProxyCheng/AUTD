@@ -14,6 +14,8 @@ extends BTAction
 # 实例,锚点若只存实例字段,每次回到空闲都会以当前位置为锚,工人会随机游走越走越远;
 # 只有工人真的换了地方(离锚点超过 ANCHOR_KEEP_RANGE)才重取锚点。
 
+const TARGET_ATTEMPTS: int = 8
+const EDGE_CLEARANCE: float = 0.2
 const BB_ANCHOR: StringName = &"wander_anchor"
 # 锚点保留阈值:离锚点超过它才认为工人换了地方(取约两倍游荡半径,避免在锚点附近误判)。
 const ANCHOR_KEEP_RANGE: float = 6.0
@@ -72,10 +74,18 @@ func _tick(in_delta: float) -> int:
 
 func _pick_target():
 	var agent := get_agent() as Entity
-	var offset := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0))
-	if offset.length() > 1.0:
-		offset = offset.normalized()
-	_target = _anchor + offset * randf_range(0.0, radius)
 	if not agent:
 		return
+	# Cell coordinates are centers. Resample to avoid piling up along the coast.
+	var bounds := Rect2()
+	if is_instance_valid(Level.current) and Level.current.map.data:
+		var margin := Vector2.ONE * EDGE_CLEARANCE
+		bounds = Rect2(margin - Vector2.ONE * 0.5, Vector2(Level.current.map.data.size) - margin * 2.0)
+	_target = _anchor
+	for attempt: int in TARGET_ATTEMPTS:
+		var offset := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)).limit_length()
+		var candidate := _anchor + offset * randf_range(0.0, radius)
+		if not bounds.has_area() or bounds.has_point(candidate):
+			_target = candidate
+			break
 	agent.direction = (_target - agent.position).normalized()
