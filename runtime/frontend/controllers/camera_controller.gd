@@ -14,7 +14,10 @@ var smooth_movement: bool = true
 var smooth_factor: float = 0.1
 
 @export
-var zoom_speed: float = 2.0
+var zoom_speed: float = 0.45
+
+const MIN_HEIGHT: float = 2.1
+const BASE_ASPECT: float = 16.0 / 9.0
 
 # —— 触屏手势 ——
 # 单指/鼠标拖动超过该像素阈值才判为"拖动相机";否则松手算作点击(tap)。
@@ -29,6 +32,7 @@ var pinch_zoom_speed: float = 0.02
 @export
 var twist_rotate_speed: float = 1.0
 
+var _base_fov: float = 0.0
 var target_position: Vector3
 var target_yaw: float
 var yaw: float
@@ -56,7 +60,18 @@ signal viewing_axis_changed(new_axis: Dictionary[Vector2i, bool], old_axis: Dict
 # 点击世界(未拖动的单指触摸 / 鼠标左键):由 LevelActor 转发给当前 Mode。
 signal tapped(screen_position: Vector2)
 
+# Expand vertically on narrower screens without moving the camera's ground focus.
+func _on_size_changed():
+	var view := get_viewport().get_visible_rect().size
+	if view.x <= 0.0 or view.y <= 0.0:
+		return
+	var factor := maxf(1.0, BASE_ASPECT / view.aspect())
+	fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_base_fov) * 0.5) * factor))
+
 func _ready():
+	_base_fov = fov
+	get_viewport().size_changed.connect(_on_size_changed)
+	_on_size_changed()
 	target_position = global_position
 	target_yaw = rotation.y
 	yaw = rotation.y
@@ -111,7 +126,7 @@ func _process(in_delta: float):
 	var rotation_input = _get_rotation_input()
 	_handle_movement(movement_input, in_delta)
 	_handle_rotation(rotation_input, in_delta)
-	_handle_zoom(in_delta)
+	_handle_zoom()
 	_update_viewing_axis()
 
 func _get_movement_input() -> Vector3:
@@ -163,15 +178,22 @@ func _handle_rotation(in_rotation_input: float, in_delta: float):
 	else:
 		rotate_y(rotation_amount)
 
-func _handle_zoom(in_delta: float):
-	if zoom_input == 0:
+func _handle_zoom():
+	if is_zero_approx(zoom_input):
 		return
-	var zoom_vector = -global_transform.basis.z * zoom_input * zoom_speed * in_delta
-	if smooth_movement:
-		target_position += zoom_vector
-	else:
-		global_position += zoom_vector
+	# Wheel notches are discrete events, independent of frame duration.
+	_zoom_along_view(zoom_input * zoom_speed)
 	zoom_input = 0.0
+
+func _zoom_along_view(in_distance: float):
+	var start := target_position if smooth_movement else global_position
+	var axis := global_transform.basis.z
+	if axis.y <= 0.0:
+		return
+	var distance := minf(in_distance, (start.y - MIN_HEIGHT) / axis.y)
+	target_position = start - axis * distance
+	if not smooth_movement:
+		global_position = target_position
 
 # -------------------------------------------------------------------------- #
 # Touch / mouse gestures
@@ -241,10 +263,7 @@ func _update_two_finger():
 	var angle: float = (b - a).angle()
 	if _pinch_distance > 0.0:
 		var zoom_delta: float = distance - _pinch_distance
-		var zoom_vector: Vector3 = -global_transform.basis.z * zoom_delta * pinch_zoom_speed
-		target_position += zoom_vector
-		if not smooth_movement:
-			global_position += zoom_vector
+		_zoom_along_view(zoom_delta * pinch_zoom_speed)
 	var angle_delta: float = wrapf(angle - _pinch_angle, -PI, PI)
 	if not is_zero_approx(angle_delta):
 		target_yaw -= angle_delta * twist_rotate_speed

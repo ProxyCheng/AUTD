@@ -164,6 +164,8 @@ func set_mode(in_mode_id: StringName):
 
 func _ready():
 	assert(level_data)
+	if get_viewport().msaa_3d == Viewport.MSAA_DISABLED:
+		get_viewport().msaa_3d = Viewport.MSAA_2X
 	# 子节点 %audio 的 _ready 先于本节点执行,故此处赋值时播放器已就绪(§5.1)。
 	AudioManager.current = %audio
 	%effects.rate = speed

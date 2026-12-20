@@ -98,12 +98,12 @@ script = ExtResource("4_lpaid")
 
 [node name="camera" type="Camera3D" parent="." unique_id=1394570981]
 unique_name_in_owner = true
-position = Vector3(3.04, 6.9, 9.28)
-rotation_degrees = Vector3(-54, -17, 0)
+position = Vector3(3.78, 6.15, 9.79)
+rotation_degrees = Vector3(-49, -14, 0)
 current = true
-fov = 53.6
+fov = 47.0
 script = ExtResource("5_1kist")
-zoom_speed = 10.0
+zoom_speed = 0.45
 
 [node name="light" type="DirectionalLight3D" parent="." unique_id=1002172854]
 rotation_degrees = Vector3(-52, -32, 0)
@@ -113,7 +113,7 @@ light_angular_distance = 1.7
 shadow_enabled = true
 shadow_bias = 0.026
 shadow_normal_bias = 0.65
-directional_shadow_max_distance = 32.0
+directional_shadow_max_distance = 22.0
 script = ExtResource("6_lpaid")
 
 [node name="battle_hud" parent="." instance=ExtResource("hud")]
