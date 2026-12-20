@@ -45,6 +45,8 @@ func bind(in_entity: Entity):
 		entity.state_changed.disconnect(_on_entity_state_changed)
 	entity = in_entity
 	if not entity:
+		if model is LaborModel:
+			model.set_state("idle")
 		if head_bars:
 			head_bars.bind_source(null)
 		_bind_carried()
@@ -57,10 +59,12 @@ func bind(in_entity: Entity):
 	# 与 §5.7 音频"重绑时对齐状态、防补播"同一思路。
 	if model and model.has_method(&"on_rebind"):
 		model.on_rebind()
-	_on_entity_position_changed()
+	_on_entity_position_changed(true)
 	_on_entity_direction_changed()
 	if entity.state != state:
 		_on_entity_state_changed()
+	elif model is LaborModel:
+		model.set_state(state)
 	entity.position_changed.connect(_on_entity_position_changed)
 	entity.direction_changed.connect(_on_entity_direction_changed)
 	entity.state_changed.connect(_on_entity_state_changed)
@@ -116,10 +120,13 @@ func ray_hit_distance(in_origin: Vector3, in_direction: Vector3) -> float:
 func pick_target() -> Object:
 	return entity
 
-func _on_entity_position_changed():
+func _on_entity_position_changed(in_rebinding: bool = false):
 	if not entity:
 		return
-	position = Vector3(entity.position.x, 0, entity.position.y)
+	var next := Vector3(entity.position.x, 0, entity.position.y)
+	if not in_rebinding and state == "walk" and model is LaborModel:
+		model.advance_step(position.distance_to(next))
+	position = next
 	_sync_flight()
 
 func _on_entity_direction_changed():
@@ -158,6 +165,8 @@ func _on_entity_type_changed():
 		model.scale = Vector3.ONE * MODEL_SCALE
 		_refresh_model_metrics()
 		_bind_tool_mount()
+		if model is LaborModel:
+			model.pose_changed.connect(_on_pose_changed)
 
 # 刷新模型度量:本地合并 AABB(头顶携带物定位用)与头顶高度(血条用)。
 # 变换链在 actor 本地空间求框(不含 actor 自身 yaw 朝向),故结果随朝向稳定:
@@ -190,7 +199,11 @@ func _on_entity_state_changed():
 
 func _process(in_delta: float):
 	_tick_footstep(in_delta)
+
+func _on_pose_changed():
 	_sync_tool_transform()
+	if model is LaborModel:
+		_carried_stack.position = HeadBar.chain_to(model.cargo_mount(), self).origin
 
 # 脚步音:仅地面行走单位且 actor 可见时出声(离屏/飞行物不播);非行走状态清零计时。
 func _tick_footstep(in_delta: float):
@@ -239,10 +252,12 @@ func _sync_carried():
 	if _head_bag.count_of(_head_bag.item_type) <= 0 or _head_bag.item_type.is_empty():
 		_hide_carried()
 		return
-	# 头顶锚点 = 模型本地合并 AABB 的顶面中心(actor 局部坐标,随 yaw 一起转);
-	# 携带物垛底面贴住该锚点 + 抬升间隙。
-	var top_center: Vector3 = _model_local_box.get_center()
-	_carried_stack.position = Vector3(top_center.x, _model_local_box.end.y + CARRY_HEAD_GAP, top_center.z)
+	# Keep cargo level while its base follows the worker's helmet.
+	if model is LaborModel:
+		_carried_stack.position = HeadBar.chain_to(model.cargo_mount(), self).origin
+	else:
+		var center := _model_local_box.get_center()
+		_carried_stack.position = Vector3(center.x, _model_local_box.end.y + CARRY_HEAD_GAP, center.z)
 	_carried_stack.scale = Vector3.ONE * _carried_scale_for(_head_bag.item_type)
 	if not _carried_stack.visible:
 		_carried_stack.show()
@@ -261,13 +276,16 @@ func _carried_target_length() -> float:
 func _carried_scale_for(in_item_type: String) -> float:
 	if not _carried_stack:
 		return 1.0
-	return _carried_stack.scale_for(in_item_type, _carried_target_length())
+	var length_scale := _carried_stack.scale_for(in_item_type, _carried_target_length())
+	var width := ItemStack.native_box(in_item_type).size.x
+	var span := width * (1.0 + (_carried_stack.per_row - 1) * _carried_stack.row_spacing)
+	if span <= 0.0 or _model_local_box.size.x <= 0.0:
+		return length_scale
+	return minf(length_scale, _model_local_box.size.x / span)
 
 # —— 手持工具(Labor.hand_bag) ——
 
-# 手持工具挂点:模型无手部骨骼(labor 的 fbx 是静态网格),故把工具挂在**身体右缘之外**
-# 近似"手持"。挂点必须由模型包围盒外推得出 —— 用身高比例给固定偏移会把工具埋进身体里
-# (实测模型 x∈[-0.15,0.12],固定偏移落在 0.07 → 整根被遮住)。间隙按身高比例换算。
+# Fallback for models without a grip marker.
 const TOOL_HOLD_GAP_RATIO: float = 0.06
 # 工具显示长度(横躺长轴),约模型身高四成,下限保证足够醒目。
 const TOOL_LENGTH_RATIO: float = 0.4
@@ -276,14 +294,11 @@ const TOOL_MIN_LENGTH: float = 0.12
 # 绑定的手上仓(Labor.hand_bag,容量 1,工具是里面唯一那件);工具那格由 ItemStack.bind 跟随。
 var _hand_bag: Bag = null
 
-# 工具挂点:模型可提供 tool_mount()(返回会随劳作动画晃动的节点,如 LaborModel 的 $labor);
-# 没有该方法时退回 actor 根(工具不随身体动画,但也不会出错)。
+# The actor owns the stack even while the model animates its grip.
 var _tool_mount: Node3D = null
 # 工具在"挂点本地空间"下的固定姿态:由 _sync_tool 算一次,每帧由 _sync_tool_transform 套用。
 var _tool_local_transform: Transform3D = Transform3D.IDENTITY
 
-# 绑定工具挂点(模型就绪后调用)。工具本体**不** reparent 进模型 —— 模型换绑/回收时会连带
-# 释放子节点,而工具要跨重绑存活;改为每帧把挂点变换换算到工具上(见 _sync_tool_transform)。
 func _bind_tool_mount():
 	_tool_mount = self
 	if model and model.has_method(&"tool_mount"):
@@ -308,7 +323,6 @@ func _bind_tool():
 	_sync_tool()
 
 # 算出工具在挂点本地空间的固定姿态(挂点自带模型缩放,故长度要除掉该缩放);无工具则隐藏。
-# 挂点变换每帧由 _sync_tool_transform 套用 —— 这样劳作时身体晃、工具跟着晃。
 func _sync_tool():
 	if not _tool_stack:
 		return
@@ -333,12 +347,12 @@ func _sync_tool():
 			(Basis.from_euler(Vector3(-PI * 0.5, 0.0, 0.0))
 					* Basis.from_euler(Vector3(0.0, 0.0, -PI * 0.5))).scaled(Vector3.ONE * node_scale),
 			Vector3.ZERO)
-	# 落位:身体右缘 + 间隙 —— 工具已竖直,中心不再需要偏出半个长度;整件工具都在身体之外,不会被遮住
-	var center: Vector3 = _model_local_box.get_center()
-	local.origin = chain.affine_inverse() * Vector3(
-			_model_local_box.end.x + model_height * TOOL_HOLD_GAP_RATIO,
-			center.y,
-			center.z)
+	# Grip the shaft below its midpoint. ItemStack centers every tool on local Z.
+	if _tool_mount != self:
+		local.origin = Vector3.UP * maxf(model_height * TOOL_LENGTH_RATIO, TOOL_MIN_LENGTH) * 0.1 / _tool_mount_scale()
+	else:
+		var center := _model_local_box.get_center()
+		local.origin = Vector3(_model_local_box.end.x + model_height * TOOL_HOLD_GAP_RATIO, center.y, center.z)
 	_tool_local_transform = local
 	_tool_stack.transform = chain * local
 	_tool_stack.show()
@@ -360,7 +374,7 @@ func _tool_scale_for(in_tool_type: String) -> float:
 func _tool_mount_scale() -> float:
 	return maxf(HeadBar.chain_to(_tool_mount if _tool_mount else self, self).basis.get_scale().x, 0.0001)
 
-# 每帧把挂点(随劳作动画晃动的身体节点)的当前变换套到工具上 —— 身体晃,工具跟着晃。
+# The model emits pose_changed after moving both attachment points.
 func _sync_tool_transform():
 	if not _tool_stack or not _tool_stack.visible:
 		return
@@ -447,8 +461,11 @@ func _worker_bag_anchor(in_bag: Bag, in_item_type: String) -> Transform3D:
 		expected_scale = _carried_scale_for(in_item_type)
 	if not stack:
 		return global_transform
-	var anchor: Transform3D = stack.next_slot_transform(in_item_type)
+	var anchor: Transform3D = stack.global_transform
 	# 只换缩放、保留朝向。垛自身缩放正常非零,但万一为 0,orthonormalized() 会出 NaN。
 	var rotation: Basis = anchor.basis.orthonormalized() if Trs.is_pose_valid(anchor) else Basis.IDENTITY
+	# An empty stack may still have the scale of its previous item type.
+	var slot := stack.slot_local_position(in_item_type, stack.next_slot_index(in_item_type))
 	anchor.basis = rotation.scaled(Vector3.ONE * expected_scale)
+	anchor.origin = stack.global_position + anchor.basis * slot
 	return anchor

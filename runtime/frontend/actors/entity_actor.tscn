@@ -31,9 +31,10 @@ script = ExtResource("4_toolbar")
 [node name="carried" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("3_stack")
-per_row = 1
-layer_count = 5
-layer_spacing = 1.3
+staggered = true
+per_row = 3
+layer_count = 2
+layer_spacing = 1.0
 
 [node name="tool" type="Node3D" parent="."]
 unique_name_in_owner = true

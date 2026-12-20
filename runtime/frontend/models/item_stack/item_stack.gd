@@ -60,7 +60,12 @@ var bind_type: String = ""
 		if in_type != _item_type:
 			_set_item_type(in_type)
 
-# 满堆可见道具上限 = per_row × layer_count(表现预算;更大容量时每支代表一批)
+# Alternate full rows with inset rows. Fill from the center to keep partial loads balanced.
+@export var staggered: bool = false:
+	set(in_staggered):
+		staggered = in_staggered
+		_rebuild()
+
 @export var per_row: int = 3:
 	set(in_value):
 		per_row = in_value
@@ -145,6 +150,8 @@ func _preview_material() -> StandardMaterial3D:
 
 # 满堆可见上限
 func capacity() -> int:
+	if staggered and per_row > 1:
+		return per_row * layer_count - (layer_count >> 1)
 	return per_row * layer_count
 
 # 道具原始长轴(本地、未缩放)。业务层可据此把"期望长度"换算成挂载节点的 scale:
@@ -201,6 +208,17 @@ func slot_local_position_for(in_box: AABB, in_index: int) -> Vector3:
 	# 网格可能不沿长轴居中(arrow 本地 z 从 0 起伸),按中心平移让垛居中于原点
 	var center_z: float = in_box.position.z + in_box.size.z * 0.5
 	var x: float = (float(row) - float(per_row - 1) * 0.5) * row_x
+	if staggered and per > 1:
+		var pair := per * 2 - 1
+		var slot := in_index % pair
+		var inset := slot >= per
+		layer = 2 * floori(float(in_index) / pair) + int(inset)
+		var width := per - int(inset)
+		var order := slot % per
+		# Odd rows start at zero, even rows start half a slot left.
+		var step := order + width % 2
+		var distance := float(step >> 1) + (0.5 if width % 2 == 0 else 0.0)
+		x = distance * row_x * (-1.0 if step % 2 == 0 else 1.0)
 	var y: float = -in_box.position.y + float(layer) * layer_y
 	return Vector3(x, y, -center_z)
 
@@ -226,11 +244,14 @@ func slot_transform(in_item_type: String, in_index: int) -> Transform3D:
 # 索引取"垛上该类型的下一格":垛正展示这个类型时用当前显示数(它已含 count_delta 这类偏移);
 # 展示的是别的类型(多类型仓换货)时,那件到货后整垛会按新类型重建,索引就是该类型现有件数。
 func next_slot_transform(in_item_type: String = "") -> Transform3D:
+	return slot_transform(in_item_type if not in_item_type.is_empty() else _display_type(), next_slot_index(in_item_type))
+
+func next_slot_index(in_item_type: String = "") -> int:
 	var type: String = in_item_type if not in_item_type.is_empty() else _display_type()
 	var index: int = _shown_count
 	if type != _display_type() and is_instance_valid(bag):
 		index = bag.count_of(type)
-	return slot_transform(type, index)
+	return index
 
 # 设置物品种类:重建对应道具池(未进树则等 _ready 后由 build 入口确保)。
 func _set_item_type(in_type: String):

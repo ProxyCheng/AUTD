@@ -49,8 +49,46 @@ func _test_tree_inventory() -> int:
 	logs.free()
 	return failed
 
+func _test_worker_load() -> int:
+	var worker := Entity.create("labor") as Labor
+	root.add_child(worker)
+	var actor: EntityActor = load("res://runtime/frontend/actors/entity_actor.tscn").instantiate()
+	root.add_child(actor)
+	actor.bind(worker)
+	var cargo: ItemStack = actor.get_node("%carried")
+	var tool: ItemStack = actor.get_node("%tool")
+	var failed := 0
+	worker.head_bag.item_type = "log"
+	worker.head_bag.add_count(5)
+	if cargo.visible_count() != 5 or cargo.capacity() != 5:
+		failed += 1
+	var spacing := ItemStack.native_box("log").size.x * cargo.row_spacing
+	var offsets: Array[float] = [0.0, -1.0, 1.0, -0.5, 0.5]
+	for i: int in offsets.size():
+		var slot := cargo.slot_local_position("log", i)
+		if not is_equal_approx(slot.x, spacing * offsets[i]):
+			failed += 1
+	var rest := cargo.position
+	worker.state = "walk"
+	worker.position = Vector2(0.09, 0)
+	if cargo.position.is_equal_approx(rest):
+		failed += 1
+	worker.head_bag.remove_count(5)
+	worker.hand_bag.add_count_of("axe", 1)
+	worker.state = "work"
+	var grip := tool.transform
+	actor.model._process(0.1)
+	if tool.visible_count() != 1 or tool.transform.is_equal_approx(grip):
+		failed += 1
+	actor.bind(null)
+	if actor.model.is_processing() or cargo.visible or tool.visible:
+		failed += 1
+	actor.free()
+	worker.free()
+	return failed
+
 func _run():
-	var failed: int = _test_tree_inventory()
+	var failed: int = _test_tree_inventory() + _test_worker_load()
 
 	# —— 前提:有状态入库后 bag.item_type 仍为空,类型只存在于载体上 ——
 	var hand: Bag = _make_hand_bag_with_axe()

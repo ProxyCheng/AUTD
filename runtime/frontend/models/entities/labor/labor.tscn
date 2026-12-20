@@ -52,6 +52,14 @@ script = ExtResource("1_wppqg")
 [node name="labor" parent="." unique_id=1489506686 instance=ExtResource("1_i8auj")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
+[node name="grip" type="Marker3D" parent="labor"]
+unique_name_in_owner = true
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.335, 0.26, 0.08)
+
+[node name="helmet" type="Marker3D" parent="labor"]
+unique_name_in_owner = true
+position = Vector3(0, 1.055, 0)
+
 [node name="sweat" type="GPUParticles3D" parent="." unique_id=1432875421]
 unique_name_in_owner = true
 emitting = false
