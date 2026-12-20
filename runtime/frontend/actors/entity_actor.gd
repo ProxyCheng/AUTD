@@ -6,6 +6,8 @@ const CARRY_HEAD_GAP: float = 0.08
 # 实体模型统一缩放(美术源按米制,缩到格子视觉尺度)
 const MODEL_SCALE: float = 0.3
 
+signal impact(point: Vector3, fatal: bool, slime: bool)
+
 var entity: Entity = null
 var type: String = ""
 var model: Node3D = null
@@ -40,6 +42,8 @@ func bind(in_entity: Entity):
 	if _selection_ring:
 		_selection_ring.visible = false
 	if entity:
+		if entity is Creature:
+			entity.damage_taken.disconnect(_on_damage_taken)
 		entity.position_changed.disconnect(_on_entity_position_changed)
 		entity.direction_changed.disconnect(_on_entity_direction_changed)
 		entity.state_changed.disconnect(_on_entity_state_changed)
@@ -61,10 +65,12 @@ func bind(in_entity: Entity):
 		model.on_rebind()
 	_on_entity_position_changed(true)
 	_on_entity_direction_changed()
-	if entity.state != state:
-		_on_entity_state_changed()
-	elif model is LaborModel:
+	# Restore the pose without replaying the event that caused it.
+	state = entity.state
+	if model and model.has_method(&"set_state"):
 		model.set_state(state)
+	if entity is Creature:
+		entity.damage_taken.connect(_on_damage_taken)
 	entity.position_changed.connect(_on_entity_position_changed)
 	entity.direction_changed.connect(_on_entity_direction_changed)
 	entity.state_changed.connect(_on_entity_state_changed)
@@ -184,6 +190,10 @@ func _refresh_model_metrics():
 	if head_bars:
 		head_bars.setup(self, model)
 
+func _on_damage_taken(in_damage: Damage):
+	if in_damage.amount > 0.0:
+		impact.emit(global_position + Vector3.UP * model_height * 0.55, false, entity is Slime)
+
 func _on_entity_state_changed():
 	state = entity.state
 	if model and model.has_method(&"set_state"):
@@ -192,6 +202,7 @@ func _on_entity_state_changed():
 		"dizzy":
 			AudioManager.sfx_at(&"hit", global_position, randf_range(0.95, 1.05))
 		"die":
+			impact.emit(global_position + Vector3.UP * model_height * 0.4, true, entity is Slime)
 			if type == "enemy":
 				AudioManager.sfx_at(&"voice_enemy", global_position, randf_range(0.9, 1.05))
 			else:

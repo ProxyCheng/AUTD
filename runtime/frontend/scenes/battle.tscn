@@ -28,6 +28,8 @@
 
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/battle_hud.tscn" id="hud"]
 
+[ext_resource type="Script" path="res://runtime/frontend/actors/battle_effects.gd" id="effects"]
+
 [sub_resource type="Environment" id="IslandDay"]
 background_mode = 1
 background_color = Color(0.29, 0.67, 0.73, 1)
@@ -85,6 +87,10 @@ mesh = SubResource("SeaPlane")
 
 [node name="daylight" type="WorldEnvironment" parent="."]
 environment = SubResource("IslandDay")
+
+[node name="effects" type="MultiMeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("effects")
 
 [node name="room" type="Node3D" parent="." unique_id=2040883764]
 unique_name_in_owner = true

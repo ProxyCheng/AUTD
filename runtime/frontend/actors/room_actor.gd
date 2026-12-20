@@ -96,6 +96,11 @@ func _play_removal_fx(in_entity_id: int):
 		var fx: Node3D = fx_scene.instantiate()
 		add_child(fx)
 		fx.global_position = position
+		if fx is CannonballBurst:
+			%effects.blast(position)
+			var level_actor := get_parent() as LevelActor
+			fx.set_rate(level_actor.speed)
+			level_actor.speed_changed.connect(fx.set_rate)
 	var sfx_id: StringName = REMOVAL_SFX_BY_TYPE.get(type, &"")
 	if sfx_id != &"":
 		AudioManager.sfx_at(sfx_id, position, randf_range(0.95, 1.05))
@@ -133,6 +138,12 @@ func _labor_of_bag(in_bag: Bag) -> Labor:
 		return null
 	return in_bag.get_parent() as Labor
 
+func _on_impact(in_point: Vector3, in_fatal: bool, in_slime: bool):
+	if in_fatal:
+		%effects.defeat(in_point, in_slime)
+	else:
+		%effects.hit(in_point)
+
 func _place_entity_actor(in_entity_id: int):
 	var entity: Entity = room.get_entity(in_entity_id)
 	if not entity:
@@ -147,6 +158,7 @@ func _place_entity_actor(in_entity_id: int):
 		entity_actor = entity_scene.instantiate()
 		add_child(entity_actor)
 		entity_actor.owner = owner
+		entity_actor.impact.connect(_on_impact)
 	entity_actor.bind(entity)
 	entity_actor.show()
 	# 恢复缓存选中:选中的工人走出可视区被回收、再次进入视野时,环要跟着回来。

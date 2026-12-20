@@ -7,17 +7,18 @@ emission_shape = 1
 emission_sphere_radius = 0.15
 direction = Vector3(0, 1, 0)
 spread = 75.0
-initial_velocity_min = 3.5
-initial_velocity_max = 7.0
+initial_velocity_min = 1.8
+initial_velocity_max = 4.3
 angular_velocity_min = -540.0
 angular_velocity_max = 540.0
 gravity = Vector3(0, -14, 0)
 scale_min = 0.8
-scale_max = 2.0
-color = Color(0.18, 0.17, 0.16, 1)
+scale_max = 1.35
+color = Color(0.92, 0.74, 0.55, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2id7n"]
-albedo_color = Color(0.18, 0.17, 0.16, 1)
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.47, 0.36, 0.32, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_7xs5o"]
 material = SubResource("StandardMaterial3D_2id7n")
@@ -31,9 +32,9 @@ shading_mode = 0
 albedo_color = Color(1, 0.55, 0.2, 0.85)
 
 [sub_resource type="TorusMesh" id="TorusMesh_i07sr"]
-inner_radius = 0.88
-outer_radius = 1.12
-rings = 96
+inner_radius = 0.96
+outer_radius = 1.04
+rings = 40
 ring_segments = 12
 
 [node name="CannonballBurst" type="Node3D" unique_id=490668503]
@@ -43,7 +44,8 @@ script = ExtResource("1_ryox0")
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
 emitting = false
-amount = 48
+amount = 24
+lifetime = 0.48
 one_shot = true
 explosiveness = 1.0
 local_coords = true

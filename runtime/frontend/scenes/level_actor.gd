@@ -166,6 +166,8 @@ func _ready():
 	assert(level_data)
 	# 子节点 %audio 的 _ready 先于本节点执行,故此处赋值时播放器已就绪(§5.1)。
 	AudioManager.current = %audio
+	%effects.rate = speed
+	speed_changed.connect(_on_effect_rate_changed)
 	bind(Level.new())
 	Level.current = level
 	level.load_data(level_data)
@@ -183,6 +185,9 @@ func _ready():
 func _start_audio():
 	AudioManager.music(&"bgm")
 	AudioManager.ambience(&"ambience")
+
+func _on_effect_rate_changed(in_rate: float):
+	%effects.rate = in_rate
 
 func _on_speed_requested(in_speed: float):
 	speed = in_speed
