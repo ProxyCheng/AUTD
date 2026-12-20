@@ -14,6 +14,9 @@
 
 [ext_resource type="Theme" path="res://runtime/frontend/ui/foundry_theme.tres" id="12_theme"]
 
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/delete.svg" id="icon_delete"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/close.svg" id="icon_close"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
 bg_color = Color(1, 1, 1, 0.08)
 corner_radius_top_left = 5
@@ -34,9 +37,6 @@ corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
-bg_color = Color(1, 1, 1, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_del"]
 bg_color = Color(0.6, 0.15, 0.18, 0.85)
@@ -97,6 +97,7 @@ offset_bottom = 36.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 0.83, 0.47, 1)
 theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
 text = "Building"
 vertical_alignment = 1
 
@@ -115,8 +116,9 @@ theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
-text = "×"
+icon = ExtResource("icon_close")
+icon_alignment = 1
+tooltip_text = "Close"
 
 [node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 1
@@ -172,5 +174,5 @@ theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_del")
 theme_override_styles/hover = SubResource("StyleBoxFlat_del_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_del_pressed")
-theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+icon = ExtResource("icon_delete")
 text = "Delete"

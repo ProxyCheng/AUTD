@@ -19,15 +19,13 @@ var _placement_direction: Vector2i = Vector2i.UP
 
 func _ready():
 	$ui.hide()
-	$ui/back_button.pressed.connect(_on_back_pressed)
-	$ui/cards/card_crossbow.clicked.connect(func(): _on_card_clicked("crossbow"))
-	$ui/cards/card_stockpile.clicked.connect(func(): _on_card_clicked("stockpile"))
-	$ui/cards/card_tree_workshop.clicked.connect(func(): _on_card_clicked("tree_workshop"))
-	$ui/cards/card_stone_mine.clicked.connect(func(): _on_card_clicked("stone_mine"))
-	$ui/cards/card_crafting_workshop.clicked.connect(func(): _on_card_clicked("crafting_workshop"))
-	$ui/cards/card_tool_workshop.clicked.connect(func(): _on_card_clicked("tool_workshop"))
-	$ui/cards/card_cannon.clicked.connect(func(): _on_card_clicked("cannon"))
-	$ui/cards/card_conveyor.clicked.connect(func(): _on_card_clicked("conveyor"))
+	%back_button.pressed.connect(_on_back_pressed)
+	for card: BuildingCard in %cards.get_children():
+		card.clicked.connect(_on_card_clicked.bind(String(card.name).trim_prefix("card_")))
+
+func _highlight_card(in_type: String):
+	for card: BuildingCard in %cards.get_children():
+		card.set_selected(card.name == "card_%s" % in_type)
 
 func enter():
 	%map.set_grid_visible(true)
@@ -112,6 +110,7 @@ func _apply_preview_shape(in_axis: Vector2i):
 	building_model.set_input_side(Vector3(input_direction.x, 0.0, input_direction.y))
 
 func leave():
+	_highlight_card("")
 	%map.set_grid_visible(false)
 	if _preview_holder:
 		building_data = null
@@ -135,6 +134,7 @@ func _on_card_clicked(in_building_type: String):
 		return
 	building_data = BuildingData.new()
 	building_data.type = in_building_type
+	_highlight_card(in_building_type)
 	_clear_preview()
 	var building_path: String = "res://runtime/frontend/models/buildings/%s/%s.tscn" % [building_data.type, building_data.type]
 	var building_scene: PackedScene = load(building_path)
