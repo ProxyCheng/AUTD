@@ -56,14 +56,32 @@ void fragment() {
 	float wave = 0.024 * sin(dot(sea, vec2(5.4, 3.7)) + TIME * 1.2)
 		+ 0.018 * sin(dot(sea, vec2(2.1, -7.9)) - TIME);
 	vec3 shallow = vec3(0.12, 0.67, 0.62);
-	vec3 deep = vec3(0.04, 0.32, 0.44);
-	vec3 water = mix(shallow, deep, smoothstep(0.0, 2.7, shore + wave * 3.0));
-	float crest = abs(shore - 0.16 - wave);
-	float foam = 1.0 - smoothstep(0.015, 0.04, crest);
+	vec3 deep = vec3(0.028, 0.29, 0.43);
+	vec3 water = mix(shallow, deep, smoothstep(0.62, 3.3, shore + wave * 3.0));
 	float ripple = sin(sea.y * 23.0 + sea.x * 4.0 + wave * 15.0 + TIME);
-	water += vec3(0.035, 0.055, 0.05) * smoothstep(0.88, 1.0, ripple) * smoothstep(-0.01, 0.03, wave);
-	ALBEDO = mix(water, vec3(0.65, 0.94, 0.88), foam * 0.74);
+	water += vec3(0.035, 0.055, 0.05) * smoothstep(0.8, 1.0, ripple) * smoothstep(0.008, 0.037, wave);
+	ALBEDO = water;
 }"
+
+[sub_resource type="Shader" id="Breakers"]
+code = "shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+varying vec2 point;
+void vertex() {
+	point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+void fragment() {
+	float swell = sin(dot(point, vec2(3.2, 2.1)) + TIME * 1.25);
+	float chop = sin(dot(point, vec2(-7.7, 6.8)) - TIME * 1.6);
+	float edge = UV.y - 0.27 - 0.11 * swell - 0.045 * chop;
+	float crest = 1.0 - smoothstep(0.032, 0.103, abs(edge));
+	float wash = 1.0 - smoothstep(0.0, 0.6, UV.y);
+	ALBEDO = vec3(0.74, 0.98, 0.91);
+	ALPHA = wash * 0.28 + crest * (0.45 + 0.19 * chop);
+}"
+
+[sub_resource type="ShaderMaterial" id="Foam"]
+shader = SubResource("Breakers")
 
 [sub_resource type="ShaderMaterial" id="Water"]
 shader = SubResource("Lagoon")
@@ -79,6 +97,10 @@ level_data = ExtResource("2_cwvjj")
 [node name="map" type="Node3D" parent="." unique_id=686692789]
 unique_name_in_owner = true
 script = ExtResource("3_1kist")
+foam_material = SubResource("Foam")
+
+[node name="coast" type="MeshInstance3D" parent="map"]
+unique_name_in_owner = true
 
 [node name="sea" type="MeshInstance3D" parent="map"]
 unique_name_in_owner = true
@@ -98,7 +120,7 @@ script = ExtResource("4_lpaid")
 
 [node name="camera" type="Camera3D" parent="." unique_id=1394570981]
 unique_name_in_owner = true
-position = Vector3(3.78, 6.15, 9.79)
+position = Vector3(3.62, 6.48, 9.43)
 rotation_degrees = Vector3(-49, -14, 0)
 current = true
 fov = 47.0
