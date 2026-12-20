@@ -1,0 +1,217 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://runtime/frontend/ui/battle_hud.gd" id="logic"]
+[ext_resource type="Theme" path="res://runtime/frontend/ui/foundry_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/log.svg" id="log"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/stone.svg" id="stone"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/arrow.svg" id="arrow"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/cannonball.svg" id="cannonball"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/axe.svg" id="axe"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/pickaxe.svg" id="pickaxe"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/workers.svg" id="workers"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/enemies.svg" id="enemies"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/pause.svg" id="pause"]
+
+[node name="BattleHud" type="Control"]
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 68.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("logic")
+
+[node name="stock" type="PanelContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_right = 0.0
+offset_left = 16.0
+offset_right = 526.0
+offset_top = 14.0
+offset_bottom = 66.0
+
+[node name="row" type="HBoxContainer" parent="stock"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="log_icon" type="TextureRect" parent="stock/row"]
+layout_mode = 2
+texture = ExtResource("log")
+stretch_mode = 5
+tooltip_text = "Logs in storage"
+
+[node name="log" type="Label" parent="stock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="stone_icon" type="TextureRect" parent="stock/row"]
+layout_mode = 2
+texture = ExtResource("stone")
+stretch_mode = 5
+tooltip_text = "Stone in storage"
+
+[node name="stone" type="Label" parent="stock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="arrow_icon" type="TextureRect" parent="stock/row"]
+layout_mode = 2
+texture = ExtResource("arrow")
+stretch_mode = 5
+tooltip_text = "Arrows in storage"
+
+[node name="arrow" type="Label" parent="stock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="cannonball_icon" type="TextureRect" parent="stock/row"]
+layout_mode = 2
+texture = ExtResource("cannonball")
+stretch_mode = 5
+tooltip_text = "Cannonballs in storage"
+
+[node name="cannonball" type="Label" parent="stock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="axe_icon" type="TextureRect" parent="stock/row"]
+layout_mode = 2
+texture = ExtResource("axe")
+stretch_mode = 5
+tooltip_text = "Axes in storage"
+
+[node name="axe" type="Label" parent="stock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="pickaxe_icon" type="TextureRect" parent="stock/row"]
+layout_mode = 2
+texture = ExtResource("pickaxe")
+stretch_mode = 5
+tooltip_text = "Pickaxes in storage"
+
+[node name="pickaxe" type="Label" parent="stock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="watch" type="PanelContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_right = 250.0
+offset_top = 14.0
+offset_bottom = 66.0
+
+[node name="row" type="HBoxContainer" parent="watch"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="workers_icon" type="TextureRect" parent="watch/row"]
+layout_mode = 2
+texture = ExtResource("workers")
+stretch_mode = 5
+tooltip_text = "Workers"
+
+[node name="workers" type="Label" parent="watch/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="enemies_icon" type="TextureRect" parent="watch/row"]
+layout_mode = 2
+texture = ExtResource("enemies")
+stretch_mode = 5
+tooltip_text = "Enemies"
+
+[node name="enemies" type="Label" parent="watch/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="divider" type="VSeparator" parent="watch/row"]
+layout_mode = 2
+
+[node name="next_spawn" type="Label" parent="watch/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 0.81, 0.43, 1)
+text = "Next  --"
+horizontal_alignment = 1
+
+[node name="clock" type="PanelContainer" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -262.0
+offset_right = -16.0
+offset_top = 14.0
+offset_bottom = 66.0
+
+[node name="row" type="HBoxContainer" parent="clock"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="pause" type="Button" parent="clock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 40)
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 17
+icon = ExtResource("pause")
+icon_alignment = 1
+tooltip_text = "Pause simulation"
+
+[node name="normal" type="Button" parent="clock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 40)
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 17
+text = "1x"
+tooltip_text = "Normal speed"
+
+[node name="fast" type="Button" parent="clock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 40)
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 17
+text = "2x"
+tooltip_text = "Double speed"
+
+[node name="faster" type="Button" parent="clock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 40)
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 17
+text = "3x"
+tooltip_text = "Triple speed"

@@ -5,7 +5,14 @@ extends Node
 var level_data: LevelData
 
 @export
-var speed: float = 1
+var speed: float = 1.0:
+	set(in_speed):
+		if is_equal_approx(speed, in_speed):
+			return
+		speed = in_speed
+		speed_changed.emit(speed)
+
+signal speed_changed(rate: float)
 
 var level: Level = null
 var mode: Mode = null
@@ -162,6 +169,10 @@ func _ready():
 	bind(Level.new())
 	Level.current = level
 	level.load_data(level_data)
+	%battle_hud.bind(level)
+	%battle_hud.speed_requested.connect(_on_speed_requested)
+	speed_changed.connect(%battle_hud.set_speed)
+	%battle_hud.set_speed(speed)
 	_start_audio()
 	get_camera().tapped.connect(_on_camera_tapped)
 
@@ -173,8 +184,13 @@ func _start_audio():
 	AudioManager.music(&"bgm")
 	AudioManager.ambience(&"ambience")
 
+func _on_speed_requested(in_speed: float):
+	speed = in_speed
+
 func _process(in_delta: float):
-	level.tick(in_delta * speed)
+	# A zero-duration tick can still advance tasks and issue orders.
+	if speed > 0.0:
+		level.tick(in_delta * speed)
 	if mode:
 		mode.tick(in_delta)
 	else:

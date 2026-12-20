@@ -26,6 +26,8 @@ const TRANSFER_LINGER: float = 5.0
 
 # 搬运开始(源侧此刻就扣货,见 ItemTransfer)。表现层据此起一段飞行表现并跟着 progress 走。
 signal transfer_started(transfer: ItemTransfer)
+# Covers changes in both membership and contents of registered storage.
+signal inventory_changed()
 
 # { bag_id: Bag } 已注册 bag
 var bags: Dictionary = {}
@@ -53,6 +55,7 @@ func register_bag(in_bag: Bag):
 	_count_callbacks.set(in_bag.id, callback)
 	in_bag.count_changed.connect(callback)
 	changed_bags.set(in_bag.id, true)
+	inventory_changed.emit()
 
 func unregister_bag(in_bag_id: int):
 	# 先取消涉该 bag 的在途任务与在途搬运(可能同步触发 _on_task_finished),再清账本
@@ -67,6 +70,8 @@ func unregister_bag(in_bag_id: int):
 	bags.erase(in_bag_id)
 	changed_bags.erase(in_bag_id)
 	_inbound_reserved.erase(in_bag_id)
+	if bag:
+		inventory_changed.emit()
 
 # 每帧:先推进在途搬运(与供需变化无关,故必须在下面的早退之前),再结算计数变化重估供需。
 func tick(in_delta: float):
@@ -152,6 +157,7 @@ func _on_bag_count_changed(in_bag_id: int):
 	if not bags.has(in_bag_id):
 		return  # 已注销的 bag 的游离回调,忽略
 	changed_bags.set(in_bag_id, true)
+	inventory_changed.emit()
 
 # —— 供需匹配 ——
 
