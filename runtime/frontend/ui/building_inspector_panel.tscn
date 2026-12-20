@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/storage_component.tscn" id="10_storage"]
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/conveyor_content_component.tscn" id="11_conveyor"]
 
+[ext_resource type="PackedScene" path="res://runtime/frontend/ui/operation_component.tscn" id="operation"]
+
 [ext_resource type="Theme" path="res://runtime/frontend/ui/foundry_theme.tres" id="12_theme"]
 
 [ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/delete.svg" id="icon_delete"]
@@ -139,6 +141,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 8
+
+[node name="operation_status" parent="Scroll/Components" instance=ExtResource("operation")]
 
 [node name="Priority" parent="Scroll/Components" instance=ExtResource("9_priority")]
 

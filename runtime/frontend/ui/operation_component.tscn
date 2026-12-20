@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://runtime/frontend/ui/operation_component.gd" id="script"]
+
+[node name="OperationComponent" type="VBoxContainer"]
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="operation" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="cycle" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 10)
+max_value = 1.0
+step = 0.001
+show_percentage = false

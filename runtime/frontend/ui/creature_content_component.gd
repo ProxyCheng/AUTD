@@ -17,6 +17,9 @@ const STATUS_TEXT: Dictionary = {
 	"die": "Down",
 }
 
+const WORKER_ICON: Texture2D = preload("res://runtime/frontend/ui/icons/workers.svg")
+const ENEMY_ICON: Texture2D = preload("res://runtime/frontend/ui/icons/enemies.svg")
+
 var _status_label: Label = null
 var _health_bar: ProgressBar = null
 var _health_label: Label = null
@@ -55,6 +58,7 @@ func refresh():
 	if not is_instance_valid(creature):
 		return
 	if _status_label:
+		%portrait.texture = ENEMY_ICON if creature is Enemy else WORKER_ICON
 		_status_label.text = STATUS_TEXT.get(creature.state, creature.state)
 	# max_health 可能为 0(数据未配),按 1 兜底避免除零;health 可能为负(致命伤),
 	# 经 clamp 落到条底,不把条画反。
@@ -66,4 +70,4 @@ func refresh():
 			# 与头顶血条同色:敌对红 / 友方绿
 			_health_fill.bg_color = EntityHealthBar.color_for(creature)
 	if _health_label:
-		_health_label.text = "%d / %d" % [roundi(creature.health), roundi(creature.max_health)]
+		_health_label.text = "HP   %d / %d" % [roundi(creature.health), roundi(creature.max_health)]
