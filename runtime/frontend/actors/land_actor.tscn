@@ -2,17 +2,31 @@
 
 [ext_resource type="Script" uid="uid://bxi65fso7ouwx" path="res://runtime/frontend/actors/land_actor.gd" id="1_jl28x"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wo203"]
-resource_local_to_scene = true
+[sub_resource type="Shader" id="Grid"]
+code = "shader_type spatial;
+render_mode unshaded, blend_mix, shadows_disabled;
+void fragment() {
+	vec2 d = min(UV, 1.0 - UV) / max(fwidth(UV), vec2(0.00001));
+	ALBEDO = vec3(1.0, 0.94, 0.62);
+	ALPHA = 0.53 * (1.0 - smoothstep(0.2, 1.1, min(d.x, d.y)));
+}"
 
-[sub_resource type="QuadMesh" id="QuadMesh_rfr0x"]
-resource_local_to_scene = true
-material = SubResource("StandardMaterial3D_wo203")
+[sub_resource type="ShaderMaterial" id="Lines"]
+shader = SubResource("Grid")
+
+[sub_resource type="PlaneMesh" id="GridPlane"]
+material = SubResource("Lines")
+size = Vector2(1, 1)
 
 [node name="floor_actor" type="Node3D" unique_id=1956536666]
 script = ExtResource("1_jl28x")
 
 [node name="displayer" type="MeshInstance3D" parent="." unique_id=550762350]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0)
-mesh = SubResource("QuadMesh_rfr0x")
+
+[node name="grid" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+position = Vector3(0, 0.008, 0)
+cast_shadow = 0
+mesh = SubResource("GridPlane")

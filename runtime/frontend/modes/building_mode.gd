@@ -30,6 +30,7 @@ func _ready():
 	$ui/cards/card_conveyor.clicked.connect(func(): _on_card_clicked("conveyor"))
 
 func enter():
+	%map.set_grid_visible(true)
 	$ui.show()
 
 func tick(_in_delta: float):
@@ -111,6 +112,7 @@ func _apply_preview_shape(in_axis: Vector2i):
 	building_model.set_input_side(Vector3(input_direction.x, 0.0, input_direction.y))
 
 func leave():
+	%map.set_grid_visible(false)
 	if _preview_holder:
 		building_data = null
 		_clear_preview()
