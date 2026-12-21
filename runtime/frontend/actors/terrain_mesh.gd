@@ -12,7 +12,8 @@ const ROCK: Color = Color("958475")
 
 # Shared by terrain actors. Keys pack the variant and the shore flag and road exits.
 static var _meshes: Dictionary[int, ArrayMesh] = {}
-static var _mat: StandardMaterial3D = null
+const WIND: ShaderMaterial = preload("res://runtime/frontend/actors/island_wind.tres")
+var _flex: float = 0.0
 var _surface: SurfaceTool = SurfaceTool.new()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -27,13 +28,8 @@ static func tile(in_axis: Vector2i, in_road: int, in_edges: int, in_occupied: bo
 	return _meshes[key]
 
 func _begin():
-	if not _mat:
-		_mat = StandardMaterial3D.new()
-		_mat.vertex_color_use_as_albedo = true
-		_mat.metallic_specular = 0.12
-		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_surface.set_material(_mat)
+	_surface.set_material(WIND)
 
 func _build(in_variant: int, in_road: int, in_edges: int, in_occupied: bool) -> ArrayMesh:
 	_rng.seed = in_variant + 701
@@ -61,6 +57,7 @@ func _tri(in_a: Vector3, in_b: Vector3, in_c: Vector3, in_color: Color):
 	var normal := (in_c - in_a).cross(in_b - in_a).normalized()
 	_surface.set_color(in_color.srgb_to_linear())
 	_surface.set_normal(normal)
+	_surface.set_uv(Vector2(_flex, 0))
 	_surface.add_vertex(in_a)
 	_surface.add_vertex(in_b)
 	_surface.add_vertex(in_c)
@@ -173,6 +170,7 @@ func _mound(in_p: Vector3, in_radius: float, in_height: float, in_color: Color):
 
 func _pine(in_p: Vector3, in_height: float):
 	_mound(in_p + Vector3.DOWN * 0.04, 0.085, in_height * 0.55, Color("925334"))
+	_flex = 0.035
 	for tier: int in 3:
 		var center := in_p + Vector3.UP * in_height * (0.23 + tier * 0.21)
 		var tip := center + Vector3.UP * in_height * (0.45 - tier * 0.035)
@@ -183,6 +181,7 @@ func _pine(in_p: Vector3, in_height: float):
 			var b := Vector3.RIGHT.rotated(Vector3.UP, tier - TAU * (i + 1) / 7.0) * radius
 			_tri(tip, center + a, center + b, _shade(color, 0.1))
 			_tri(center, center + b, center + a, color.darkened(0.3))
+	_flex = 0.0
 
 func _bush(in_p: Vector3, in_radius: float):
 	var p := in_p - Vector3.UP * 0.018
@@ -259,6 +258,7 @@ func _scatter(in_border: bool):
 		_tuft(p + Vector3(-0.13, 0, 0.11), 0.84)
 
 func _flowers(in_p: Vector3):
+	_flex = 0.19
 	var petal := Color("fff4cc") if _rng.randf() < 0.58 else Color("ffbe36")
 	for i: int in _rng.randi_range(2, 4):
 		var foot := in_p + Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * _rng.randf_range(0.058, 0.11)
@@ -271,11 +271,14 @@ func _flowers(in_p: Vector3):
 			_tri(bud, bud + (a + b) * 0.026 + Vector3.UP * 0.016, bud + b * 0.035, petal)
 		_tri(bud + Vector3(-0.016, 0.009, -0.01), bud + Vector3(0.016, 0.009, -0.01),
 			bud + Vector3(0, 0.009, 0.018), Color("f18829"))
+	_flex = 0.0
 
 func _tuft(in_p: Vector3, in_scale: float):
+	_flex = 0.27
 	for i: int in 5:
 		var blade := Vector3.RIGHT.rotated(Vector3.UP, 1.7 * i)
 		var across := blade.cross(Vector3.UP) * 0.03 * in_scale
 		var base := in_p + blade * 0.023 * in_scale
 		var tip := base + (blade * 0.061 + Vector3.UP * _rng.randf_range(0.07, 0.17)) * in_scale
 		_tri(base - across, tip, base + across, _shade(Color("699931") if i % 2 else Color("bbd551"), 0.1))
+	_flex = 0.0

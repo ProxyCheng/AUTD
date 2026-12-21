@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[sub_resource type="Shader" id="wind"]
+code = "shader_type spatial;
+render_mode cull_disabled;
+void vertex() {
+	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float phase = dot(p.xz, vec2(1.4, 0.8)) - TIME * 2.1;
+	float gust = sin(phase) + 0.34 * sin(phase * 2.38 + 0.9);
+	VERTEX.xz += vec2(0.86, 0.42) * UV.x * max(0.0, VERTEX.y) * gust;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.94;
+	SPECULAR = 0.12;
+}"
+
+[resource]
+shader = SubResource("wind")

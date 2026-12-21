@@ -63,6 +63,7 @@ func _on_cells_changed(in_axis: Dictionary):
 	if map.data.size != _coast_size:
 		_coast_size = map.data.size
 		var half_extent := Vector2(_coast_size) * 0.5
+		%gulls.set_extent(half_extent)
 		%sea.position = Vector3(half_extent.x - 0.5, LandActor.TERRAIN.WATER_HEIGHT, half_extent.y - 0.5)
 		%sea.set_instance_shader_parameter(&"half_extent", half_extent)
 		%coast.mesh = LandActor.TERRAIN.coast(_coast_size, foam_material)

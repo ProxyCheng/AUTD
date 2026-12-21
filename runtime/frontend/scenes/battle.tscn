@@ -30,6 +30,8 @@
 
 [ext_resource type="Script" path="res://runtime/frontend/actors/battle_effects.gd" id="effects"]
 
+[ext_resource type="Script" path="res://runtime/frontend/actors/coastal_flock.gd" id="gulls"]
+
 [sub_resource type="Environment" id="IslandDay"]
 background_mode = 1
 background_color = Color(0.29, 0.67, 0.73, 1)
@@ -60,6 +62,13 @@ void fragment() {
 	vec3 water = mix(shallow, deep, smoothstep(0.62, 3.3, shore + wave * 3.0));
 	float ripple = sin(sea.y * 23.0 + sea.x * 4.0 + wave * 15.0 + TIME);
 	water += vec3(0.035, 0.055, 0.05) * smoothstep(0.8, 1.0, ripple) * smoothstep(0.008, 0.037, wave);
+	vec2 q = sea * vec2(1.8, 3.7);
+	vec2 cell = floor(q);
+	float seed = fract(sin(dot(cell, vec2(31.7, 75.1))) * 7412.43);
+	float gleam = smoothstep(0.91, 1.0, sin(TIME * 2.4 + seed * 63.0));
+	vec2 d = abs(fract(q) - vec2(0.5 + 0.2 * sin(seed * 8.0), 0.5 + wave * 3.0));
+	float star = min(d.x * 4.0 + d.y * 23.0, d.x * 32.0 + d.y * 3.2);
+	water += vec3(0.72, 0.83, 0.78) * (1.0 - smoothstep(0.42, 1.0, star)) * gleam * step(0.67, seed);
 	ALBEDO = water;
 }"
 
@@ -101,6 +110,10 @@ foam_material = SubResource("Foam")
 
 [node name="coast" type="MeshInstance3D" parent="map"]
 unique_name_in_owner = true
+
+[node name="gulls" type="Node3D" parent="map"]
+unique_name_in_owner = true
+script = ExtResource("gulls")
 
 [node name="sea" type="MeshInstance3D" parent="map"]
 unique_name_in_owner = true
