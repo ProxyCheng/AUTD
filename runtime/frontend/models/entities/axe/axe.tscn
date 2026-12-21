@@ -1,10 +1,69 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://runtime/frontend/models/tools/axe/axe.fbx" id="1_art"]
 [ext_resource type="Script" path="res://runtime/frontend/models/entities/axe/axe_model.gd" id="2_model"]
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/oak.tres" id="oak"]
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/brass.tres" id="brass"]
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/iron.tres" id="iron"]
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/steel.tres" id="steel"]
+[ext_resource type="Material" path="res://runtime/frontend/models/palette/charcoal.tres" id="charcoal"]
 
-[node name="Axe" type="Node3D"]
+[sub_resource type="BoxMesh" id="haft"]
+material = ExtResource("oak")
+size = Vector3(0.023, 0.024, 0.312)
+
+[sub_resource type="BoxMesh" id="heel"]
+material = ExtResource("brass")
+size = Vector3(0.029, 0.03, 0.028)
+
+[sub_resource type="BoxMesh" id="collar"]
+material = ExtResource("brass")
+size = Vector3(0.032, 0.032, 0.026)
+
+[sub_resource type="BoxMesh" id="poll"]
+material = ExtResource("iron")
+size = Vector3(0.066, 0.034, 0.047)
+
+[sub_resource type="BoxMesh" id="blade"]
+material = ExtResource("steel")
+size = Vector3(0.052, 0.029, 0.074)
+
+[sub_resource type="BoxMesh" id="edge"]
+material = ExtResource("charcoal")
+size = Vector3(0.012, 0.021, 0.089)
+
+[sub_resource type="BoxMesh" id="pin"]
+material = ExtResource("brass")
+size = Vector3(0.026, 0.062, 0.026)
+
+[node name="axe" type="Node3D"]
 script = ExtResource("2_model")
 
-[node name="axe" parent="." instance=ExtResource("1_art")]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+[node name="haft" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.156)
+mesh = SubResource("haft")
+
+[node name="heel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.014)
+mesh = SubResource("heel")
+
+[node name="collar" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.233)
+mesh = SubResource("collar")
+
+[node name="poll" type="MeshInstance3D" parent="."]
+position = Vector3(0.016, 0, 0.284)
+mesh = SubResource("poll")
+
+[node name="blade" type="MeshInstance3D" parent="."]
+position = Vector3(-0.039, 0, 0.278)
+rotation = Vector3(0, -0.12, 0)
+mesh = SubResource("blade")
+
+[node name="edge" type="MeshInstance3D" parent="."]
+position = Vector3(-0.065, 0, 0.275)
+rotation = Vector3(0, -0.12, 0)
+mesh = SubResource("edge")
+
+[node name="pin" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.282)
+mesh = SubResource("pin")
