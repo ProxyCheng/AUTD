@@ -198,6 +198,7 @@ func _process(in_delta: float):
 	# A zero-duration tick can still advance tasks and issue orders.
 	if speed > 0.0:
 		level.tick(in_delta * speed)
+		ConveyorModel.advance_surface(in_delta * speed)
 	if mode:
 		mode.tick(in_delta)
 	else:

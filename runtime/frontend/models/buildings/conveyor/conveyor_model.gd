@@ -1,83 +1,28 @@
+@tool
 class_name ConveyorModel
 extends Node3D
 
-# conveyor presentation model (dumb presentation script, no backend logic).
-#
-# belt surface motion is driven by a skeletal loop animation: 12 cleats are merged into a
-# single skinned mesh, one cleat per bone (see ConveyorRig / cleats in conveyor.blend), and
-# the ConveyorRig|Run animation is played by the active piece's AnimationPlayer.
-#
-# loop mechanism: one animation cycle travels exactly "one cleat spacing", so after a full
-# cycle every cleat lands exactly where the next one was; the 12 cleats are fully identical
-# => their pose sets coincide => seamless loop, and the keyframe count is only 1/12 of the
-# "travel a whole loop" approach. So this animation must play looping as a whole and cannot
-# be played as a one-shot action.
-#
-# scale: the root node of conveyor.tscn scales the art uniformly to one cell of length (the
-# belt surface is 1 cell long and 0.6 cell wide), so the belt surface's world linear speed must
-# be multiplied by the root node scale. Here it is derived from this node's own scale, avoiding
-# a disconnect from a second hardcoded scale in the scene.
-#
-# orientation: the root node is also rotated +90 degrees around Y, aligning the belt travel
-# direction (model +X) with the model front (-Z), matching the convention of
-# BuildingActor.look_at -- so data.direction is the output direction.
-#
-# payload: the belt carries up to Conveyor.CAPACITY items at once, spaced along the belt. The
-# model owns one ItemStack per item (hold_stack_0..N, see conveyor.tscn); BuildingActor feeds
-# the whole transit list through set_transit each time the backend's transit_changed fires, and
-# this script poses each stack at its own progress. The item count is the backend's
-# (Conveyor.CAPACITY) -- the model only iterates over the stacks it actually has.
-#
-# action phases: the backend Conveyor runs two item-handover actions, and both animate the item
-# with position/orientation/scale transitioning together (see Trs.arc_lerp):
-#   * "delivering": the FRONT item is "handed" from the belt exit to the downstream drop point
-#     -- a real building, or a belt whose transfer points do not coincide with this one, in
-#     which case the anchor is that belt's centre (get_belt_pose) and the item resumes
-#     travelling from there;
-#   * "picking": the NEWEST item is brought from the source pile onto the belt entrance.
-# Every other item keeps sliding at its own progress while an action runs, so the belt never
-# stalls as a whole. The drop/source pose is solved by BuildingActor and passed in via
-# set_delivery_anchor / set_pick_anchor, since this model does not know the neighbouring
-# building (dumb presentation, see section 5.5).
-#
-# node convention (see conveyor.tscn): three art pieces are instanced as children -- the
-# straight belt and the two 90-degree turns -- each carrying its own AnimationPlayer with the
-# ConveyorRig|Run loop. Only the active piece is visible and animated; the piece is picked
-# from the backend's derived input side (see set_input_side).
+# Each path shares one mesh across the whole map. The slats scroll in
+# progress space so a turn and a straight segment both take one cell tick.
+const TRACK: ShaderMaterial = preload("res://runtime/frontend/models/buildings/conveyor/track.tres")
+const DEFAULT_SPEED: float = 1.0 / Conveyor.CELL_TRAVEL_SECONDS
+const TURN_STEPS: int = 12
+const OAK: Color = Color("ab6033")
+const BRASS: Color = Color("ffc04c")
+const IRON: Color = Color("5c606e")
+const CHARCOAL: Color = Color("393844")
 
-const ANIM_NAME: StringName = &"ConveyorRig|Run"
-
-# duration of one animation cycle (seconds): 24 frames @24fps on the Blender side.
-const CYCLE_SECONDS: float = 1.0
-
-# distance the belt surface travels in "model local space" in one cycle (m): the spacing
-# after the 12 cleats evenly divide the loop.
-const CYCLE_DISTANCE: float = 0.342124
-
-# baseline belt surface linear speed of the animation in model local space (m/s), i.e. the
-# speed when speed_scale = 1.
-const ANIM_BASE_SPEED: float = CYCLE_DISTANCE / CYCLE_SECONDS
-
-# default belt surface linear speed (m/s, world space) = 1 cell = 1 unit / backend
-# Conveyor.CELL_TRAVEL_SECONDS, i.e. the reciprocal of that constant. Changing the belt
-# speed in the backend means changing this too.
-const DEFAULT_SPEED: float = 0.5
-
-# the three art pieces instanced by conveyor.tscn; only the active one is visible and
-# animated. Each FBX carries its own AnimationPlayer, so the active player is resolved per
-# variant instead of by a unique name.
-@onready var _variants: Array[Node3D] = [$straight, $turn_posz, $turn_negz]
-var _players: Array[AnimationPlayer] = []
-# which piece is showing. The actor drives it from the backend's derived input side.
+static var _meshes: Dictionary[int, ArrayMesh] = {} # { path variant: shared track }
+static var _travel: float = 0.0
 var _variant: int = VARIANT_STRAIGHT
 
 # one ItemStack per item slot (hold_stack_0..N in conveyor.tscn). The model poses each active
 # one at its own progress; the rest are hidden. _stack_types caches what each stack currently
 # shows so a type only rebuilds its props when it really changes (rebuilding every frame would
 # churn the item meshes).
-@onready var _stack_0: ItemStack = $hold_stack_0
-@onready var _stack_1: ItemStack = $hold_stack_1
-@onready var _stack_2: ItemStack = $hold_stack_2
+@onready var _stack_0: ItemStack = %hold_stack_0
+@onready var _stack_1: ItemStack = %hold_stack_1
+@onready var _stack_2: ItemStack = %hold_stack_2
 var _stacks: Array[ItemStack] = []
 var _stack_types: Array[String] = []
 
@@ -86,14 +31,9 @@ var _stack_types: Array[String] = []
 var _items: Array[Dictionary] = []
 
 # -- payload geometry (model local space) --
-# the belt surface travels along +X in model local space (see the root node scale/rotation
-# in conveyor.tscn), so the entrance is on the -X side and the exit on the +X side. The
-# values come from the **true ends** of the measured belt surface AABB and must not be inset
-# by hand: the ends of two adjacent belts land on the same cell edge in world space, so "A's
-# end" and "B's start" only coincide when each uses its own true endpoint -- inset by half an
-# item length and the item jumps forward by a whole item length when crossing belts.
-const BELT_INPUT_X: float = -0.963258
-const BELT_OUTPUT_X: float = 0.986742
+# The scene rotates local +X toward -Z. Use exact cell edges on every path.
+const BELT_INPUT_X: float = -0.975
+const BELT_OUTPUT_X: float = 0.975
 const BELT_TOP_Y: float = 0.1877
 
 # -- model variants --
@@ -111,14 +51,6 @@ enum { VARIANT_STRAIGHT, VARIANT_TURN_POS_Z, VARIANT_TURN_NEG_Z }
 const TURN_CENTRE_X: float = 0.975
 const TURN_RADIUS: float = 0.975
 const TURN_ARC: float = PI * 0.5
-# arc length one animation cycle covers on a turn (= one cleat spacing along the arc). The bend
-# maps x to arc length, so it is the straight spacing times radians-per-unit times radius.
-const TURN_CYCLE_DISTANCE: float = CYCLE_DISTANCE * (TURN_ARC / (BELT_OUTPUT_X - BELT_INPUT_X)) * TURN_RADIUS
-# the turn path is shorter than a cell (a quarter of a circle of radius half a cell), so its
-# belt surface must run slower than a straight belt for the same backend CELL_TRAVEL_SECONDS.
-# Speed is scaled by the path length in cells, which keeps the cleats and the carried item in
-# step on both pieces.
-const TURN_PATH_CELLS: float = TURN_RADIUS * TURN_ARC / (BELT_OUTPUT_X - BELT_INPUT_X)
 
 # The item is drawn lying ACROSS the belt: its long axis (the prop's local +Z, the model's +Z)
 # is perpendicular to travel, so two independent world extents must fit --
@@ -152,17 +84,13 @@ var _pick_progress: float = 0.0
 var _pick_anchor: Transform3D = Transform3D.IDENTITY
 var _has_pick_anchor: bool = false
 
+# Called once per simulation step, including in the standalone loop scene.
+# A shared material keeps neighboring tiles in phase after actor recycling.
+static func advance_surface(in_delta: float):
+	_travel = fposmod(_travel + in_delta * DEFAULT_SPEED, 1.0)
+	TRACK.set_shader_parameter(&"travel", _travel)
+
 func _ready():
-	# every piece loops as a whole (the end and start pose sets join, see "loop mechanism" in
-	# the file header), so LOOP_LINEAR on each.
-	for i in _variants.size():
-		var player: AnimationPlayer = _variants[i].get_node_or_null("AnimationPlayer")
-		_players.append(player)
-		if player == null:
-			continue
-		var animation: Animation = player.get_animation(ANIM_NAME)
-		if animation:
-			animation.loop_mode = Animation.LOOP_LINEAR
 	_stacks = [_stack_0, _stack_1, _stack_2]
 	_stack_types.resize(_stacks.size())
 	_stack_types.fill("")
@@ -187,48 +115,65 @@ func set_input_side(in_world_side: Vector3):
 	_variant = wanted
 	_apply_variant()
 
-# switch the visible piece, stop the idle ones and re-seat the payload on the new path.
 func _apply_variant():
-	for i in _variants.size():
-		_variants[i].visible = i == _variant
-	for i in _players.size():
-		if _players[i] != null and i != _variant:
-			_players[i].stop()
-	set_speed(_belt_speed())
+	if not _meshes.has(_variant):
+		_meshes[_variant] = _make_track()
+	%track.mesh = _meshes[_variant]
 	_repose()
 
-# the belt surface speed the backend implies: one cell of travel per Conveyor.CELL_TRAVEL_SECONDS
-# (that is DEFAULT_SPEED), scaled by this piece's path length in cells -- a turn is shorter
-# than a cell, so its surface runs slower and stays in step with the item.
-func _belt_speed() -> float:
-	return DEFAULT_SPEED * (1.0 if _variant == VARIANT_STRAIGHT else TURN_PATH_CELLS)
+# Sweep rectangular sections over the same position and yaw as the cargo.
+# The local frame is (progress, height above ground, lateral offset).
+func _make_track() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(TRACK)
+	surface.set_smooth_group(-1)
+	_strip(surface, CHARCOAL, 0.0, 1.0, -0.69, 0.69, 0.0, BELT_TOP_Y, true)
+	for side: float in [-1.0, 1.0]:
+		var rail := side * 0.663
+		_strip(surface, OAK, 0.0, 1.0, rail - 0.078, rail + 0.078, 0.025, 0.224)
+		_strip(surface, IRON, 0.0, 1.0, rail - 0.042, rail + 0.042, 0.224, 0.241)
+		for p: float in [0.16, 0.84]:
+			_strip(surface, CHARCOAL, p - 0.055, p + 0.055, rail - 0.09, rail + 0.09, 0.0, 0.255)
+			_strip(surface, BRASS, p - 0.038, p + 0.038, rail - 0.065, rail + 0.065, 0.255, 0.284)
+	surface.generate_normals()
+	surface.index()
+	return surface.commit()
 
-# set the belt surface linear speed (m/s, world space): converted to playback rate using the
-# world-space baseline speed; passing 0 pauses it (cleats stop in place).
-# Called by the building Actor after a has_method probe (optional presentation interface,
-# same as the state contract of section 5.4).
-func set_speed(in_speed: float):
-	var player: AnimationPlayer = _active_player()
-	if player == null:
-		return
-	player.speed_scale = in_speed / _world_base_speed()
-	if is_zero_approx(in_speed):
-		player.pause()
-	elif not player.is_playing():
-		player.play(ANIM_NAME)
+func _strip(in_surface: SurfaceTool, in_color: Color, in_start: float, in_end: float,
+		in_left: float, in_right: float, in_bottom: float, in_top: float, in_deck: bool = false):
+	var steps := 1 if _variant == VARIANT_STRAIGHT else ceili((in_end - in_start) * TURN_STEPS)
+	var previous := PackedVector3Array()
+	var last := in_start
+	in_surface.set_color(in_color.srgb_to_linear())
+	for i: int in range(steps + 1):
+		var p := lerpf(in_start, in_end, float(i) / steps)
+		var origin := _belt_position(p) - Vector3.UP * BELT_TOP_Y
+		var lateral := Vector3.BACK.rotated(Vector3.UP, _belt_yaw(p))
+		var a := origin + lateral * in_left
+		var b := origin + lateral * in_right
+		var corners := PackedVector3Array([
+			a + Vector3.UP * in_top, b + Vector3.UP * in_top,
+			b + Vector3.UP * in_bottom, a + Vector3.UP * in_bottom])
+		if i == 0:
+			_quad(in_surface, corners[0], corners[1], corners[2], corners[3])
+		else:
+			for j: int in 4:
+				var k := (j + 1) % 4
+				_quad(in_surface, previous[j], corners[j], corners[k], previous[k],
+					last, p, in_deck and j == 0)
+		previous = corners
+		last = p
+	_quad(in_surface, previous[3], previous[2], previous[1], previous[0])
 
-func _active_player() -> AnimationPlayer:
-	if _variant < 0 or _variant >= _players.size():
-		return null
-	return _players[_variant]
-
-# world-space baseline belt surface speed: the animation's own-space speed x root node scale
-# (this scene scales the art to 1 cell). A turn's cycle covers less arc than a straight belt's
-# cycle covers length, so the baseline follows the active piece.
-func _world_base_speed() -> float:
-	if _variant == VARIANT_STRAIGHT:
-		return ANIM_BASE_SPEED * absf(scale.x)
-	return (TURN_CYCLE_DISTANCE / CYCLE_SECONDS) * absf(scale.x)
+func _quad(in_surface: SurfaceTool, in_a: Vector3, in_b: Vector3, in_c: Vector3,
+		in_d: Vector3, in_start: float = 0.0, in_end: float = 0.0, in_deck: bool = false):
+	var vertices := [in_a, in_b, in_c, in_d]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		var u := in_end if i == 1 or i == 2 else in_start
+		var v := 0.0 if i < 2 else 1.0
+		in_surface.set_uv(Vector2(u, v if in_deck else -1.0))
+		in_surface.add_vertex(vertices[i])
 
 # feed the whole in-transit list, index 0 = front (oldest). Each entry is
 # { type: String, progress: float, phase: String } (BuildingActor builds it from the backend's

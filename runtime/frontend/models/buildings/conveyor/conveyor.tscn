@@ -1,37 +1,32 @@
 [gd_scene format=3 uid="uid://fn3he6pr6d64"]
 
-[ext_resource type="PackedScene" uid="uid://begcm7idpybnv" path="res://runtime/frontend/models/buildings/conveyor/conveyor.fbx" id="1_art"]
 [ext_resource type="Script" uid="uid://coxhmwj0v8ux3" path="res://runtime/frontend/models/buildings/conveyor/conveyor_model.gd" id="2_model"]
 [ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="3_stack"]
-[ext_resource type="PackedScene" uid="uid://6s5pa873qfhs" path="res://runtime/frontend/models/buildings/conveyor/conveyor_turn_posz.fbx" id="4_turn_posz"]
-[ext_resource type="PackedScene" uid="uid://mlmqelip0hqf" path="res://runtime/frontend/models/buildings/conveyor/conveyor_turn_negz.fbx" id="5_turn_negz"]
 
 [node name="conveyor" type="Node3D" unique_id=711641699]
 transform = Transform3D(0, 0, 0.5128205, 0, 0.5128205, 0, -0.5128205, 0, 0, 0, 0, 0)
 script = ExtResource("2_model")
 
-[node name="straight" parent="." unique_id=1940854663 instance=ExtResource("1_art")]
-
-[node name="turn_posz" parent="." unique_id=959621640 instance=ExtResource("4_turn_posz")]
-visible = false
-
-[node name="turn_negz" parent="." unique_id=50167991 instance=ExtResource("5_turn_negz")]
-visible = false
+[node name="track" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
 
 [node name="hold_stack_0" type="Node3D" parent="." unique_id=1021106301]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.963258, 0.1877, 0)
+unique_name_in_owner = true
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.975, 0.1877, 0)
 script = ExtResource("3_stack")
 per_row = 1
 layer_count = 1
 
 [node name="hold_stack_1" type="Node3D" parent="." unique_id=1021106302]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.963258, 0.1877, 0)
+unique_name_in_owner = true
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.975, 0.1877, 0)
 script = ExtResource("3_stack")
 per_row = 1
 layer_count = 1
 
 [node name="hold_stack_2" type="Node3D" parent="." unique_id=1021106303]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.963258, 0.1877, 0)
+unique_name_in_owner = true
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.975, 0.1877, 0)
 script = ExtResource("3_stack")
 per_row = 1
 layer_count = 1

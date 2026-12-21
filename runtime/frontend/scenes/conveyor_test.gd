@@ -185,6 +185,7 @@ func _model_at(in_axis: Vector2i) -> Node3D:
 
 func _process(_delta: float):
 	_level.tick(STEP_DT)
+	ConveyorModel.advance_surface(STEP_DT)
 	_update_hud()
 
 # report the counts "in stock / on belts / working / delivering / picking / blocked", plus the

@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[sub_resource type="Shader" id="track"]
+code = "shader_type spatial;
+
+uniform float travel = 0.0;
+
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.84;
+	// UV.x follows the centreline. Only the moving deck has positive UV.y.
+	if (UV.y >= 0.0) {
+		float across = abs(UV.y * 2.0 - 1.0);
+		float path = UV.x - travel;
+		float plank = fract(path * 6.0);
+		float aa = clamp(fwidth(path) * 3.0, 0.005, 0.24);
+		float gap = smoothstep(0.39 - aa, 0.39 + aa, abs(plank - 0.5));
+		float rim = 1.0 - smoothstep(0.03, 0.06 + aa, abs(plank - 0.21));
+		vec3 slat = vec3(0.084, 0.099, 0.134) + rim * 0.032;
+		ALBEDO = mix(slat, vec3(0.029, 0.027, 0.043), gap);
+		// Keep the arrow on a single slat and leave room for bright cargo.
+		float chevron = abs(fract(path + across * 0.14) - 0.445);
+		float edge = clamp(fwidth(path), 0.002, 0.08);
+		float paint = (1.0 - smoothstep(0.021 - edge, 0.021 + edge, chevron))
+			* (1.0 - smoothstep(0.37, 0.41, across));
+		ALBEDO = mix(ALBEDO, vec3(0.65, 0.365, 0.084), paint);
+	}
+}"
+
+[resource]
+shader = SubResource("track")

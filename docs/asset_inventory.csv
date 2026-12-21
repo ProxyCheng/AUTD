@@ -53,12 +53,6 @@ runtime/frontend/audio/sfx/work_craft_2.ogg,e97002e600461d5c784800e04e94069a877d
 runtime/frontend/audio/sfx/work_mine_0.ogg,3346d1a9c624d31cdb6d4a67f2b0b405110880eb,pack-only,0074413 and Kenney pack licenses
 runtime/frontend/audio/sfx/work_mine_1.ogg,b5475fad4aedab16084e08e11c6d5a6f6f336b78,pack-only,0074413 and Kenney pack licenses
 runtime/frontend/audio/sfx/work_mine_2.ogg,5bd4f3582815fe023c5ab347f03f66cedab3c46b,pack-only,0074413 and Kenney pack licenses
-runtime/frontend/models/buildings/conveyor/conveyor.blend,723e84db55c48b1651d33cb07ec5e5a3ba5de4e6,confirm-origin,9a46aca and conveyor source scenes
-runtime/frontend/models/buildings/conveyor/conveyor.fbx,d8bcdac306324ad69f21e1b91cdff59f52ffedc1,confirm-origin,9a46aca and conveyor source scenes
-runtime/frontend/models/buildings/conveyor/conveyor_turn_negz.blend,6e7752bafbb1f09534f2541b1431ae41f1ea7de8,confirm-origin,9a46aca and conveyor source scenes
-runtime/frontend/models/buildings/conveyor/conveyor_turn_negz.fbx,460476815ecb2cc19ae73f4b982622828bbf8276,confirm-origin,9a46aca and conveyor source scenes
-runtime/frontend/models/buildings/conveyor/conveyor_turn_posz.blend,b4af437a29c9e5bc894ab3f21961db81d4945392,confirm-origin,9a46aca and conveyor source scenes
-runtime/frontend/models/buildings/conveyor/conveyor_turn_posz.fbx,47635968957cc7409b05c6d8d7f5bcfad0bdde4e,confirm-origin,9a46aca and conveyor source scenes
 runtime/frontend/models/buildings/crafting_workshop/crafting_workshop_faceted.blend,f0238fee058395e5704d21d6096a17dc5c6d6d4c,project-source,faceted Blender mesh
 runtime/frontend/models/buildings/enemy_spawner/enemy_spawner_faceted.blend,7ff04cef744d18c1a2a8dd5e5cb2faf4c30606ae,project-source,faceted Blender mesh
 runtime/frontend/models/buildings/main_base/main_base_faceted.blend,9e1b0042fbc3c38a1ae9f548e633b75a291bbe00,project-source,faceted Blender mesh
