@@ -201,19 +201,15 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="back_button" type="Button" parent="modes/building/ui"]
+[node name="footprint" type="Control" parent="modes/building/ui"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 0
-offset_left = 20.0
-offset_top = 82.0
-offset_right = 148.0
-offset_bottom = 132.0
-theme_override_font_sizes/font_size = 22
-icon = ExtResource("icon_back")
-text = "Back"
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
-[node name="cards" type="HBoxContainer" parent="modes/building/ui" unique_id=62124675]
+[node name="tray" type="PanelContainer" parent="modes/building/ui"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 7
@@ -221,36 +217,102 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -128.0
-offset_bottom = -20.0
+offset_top = -148.0
+offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 0
-theme_override_constants/separation = 9
+
+[node name="layout" type="VBoxContainer" parent="modes/building/ui/tray"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="heading" type="HBoxContainer" parent="modes/building/ui/tray/layout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="hammer" type="TextureRect" parent="modes/building/ui/tray/layout/heading"]
+layout_mode = 2
+custom_minimum_size = Vector2(29, 29)
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("icon_build")
+
+[node name="build_title" type="Label" parent="modes/building/ui/tray/layout/heading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.8, 0.4, 1)
+text = "Build"
+
+[node name="divider" type="VSeparator" parent="modes/building/ui/tray/layout/heading"]
+layout_mode = 2
+
+[node name="build_hint" type="Label" parent="modes/building/ui/tray/layout/heading"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.86, 0.93, 0.96, 1)
+text = "Choose a building"
+
+[node name="placement_status" type="Label" parent="modes/building/ui/tray/layout/heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+
+[node name="rotate_left" type="Button" parent="modes/building/ui/tray/layout/heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+theme_type_variation = &"Blueprint"
+text = "Left"
+tooltip_text = "Rotate left"
+
+[node name="rotate_right" type="Button" parent="modes/building/ui/tray/layout/heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+theme_type_variation = &"Blueprint"
+text = "Right"
+tooltip_text = "Rotate right"
+
+[node name="back_button" type="Button" parent="modes/building/ui/tray/layout/heading"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(82, 34)
+icon = ExtResource("icon_back")
+text = "Back"
+tooltip_text = "Leave build mode (Esc)"
+
+[node name="cards" type="HBoxContainer" parent="modes/building/ui/tray/layout" unique_id=62124675]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="card_crossbow" parent="modes/building/ui/cards" unique_id=173864770 instance=ExtResource("7_ktigr")]
+[node name="card_crossbow" parent="modes/building/ui/tray/layout/cards" unique_id=173864770 instance=ExtResource("7_ktigr")]
 layout_mode = 2
 
-[node name="card_stockpile" parent="modes/building/ui/cards" unique_id=1007150483 instance=ExtResource("8_ktigr")]
+[node name="card_cannon" parent="modes/building/ui/tray/layout/cards" unique_id=2008288346 instance=ExtResource("14_vrdxo")]
 layout_mode = 2
 
-[node name="card_tree_workshop" parent="modes/building/ui/cards" unique_id=1109757853 instance=ExtResource("9_ctree")]
+[node name="card_tree_workshop" parent="modes/building/ui/tray/layout/cards" unique_id=1109757853 instance=ExtResource("9_ctree")]
 layout_mode = 2
 
-[node name="card_stone_mine" parent="modes/building/ui/cards" unique_id=1457414240 instance=ExtResource("10_cmine")]
+[node name="card_stone_mine" parent="modes/building/ui/tray/layout/cards" unique_id=1457414240 instance=ExtResource("10_cmine")]
 layout_mode = 2
 
-[node name="card_crafting_workshop" parent="modes/building/ui/cards" unique_id=517539230 instance=ExtResource("11_ccraft")]
+[node name="card_crafting_workshop" parent="modes/building/ui/tray/layout/cards" unique_id=517539230 instance=ExtResource("11_ccraft")]
 layout_mode = 2
 
-[node name="card_cannon" parent="modes/building/ui/cards" unique_id=2008288346 instance=ExtResource("14_vrdxo")]
+[node name="card_tool_workshop" parent="modes/building/ui/tray/layout/cards" instance=ExtResource("20_ctool")]
 layout_mode = 2
 
-[node name="card_tool_workshop" parent="modes/building/ui/cards" instance=ExtResource("20_ctool")]
+[node name="card_stockpile" parent="modes/building/ui/tray/layout/cards" unique_id=1007150483 instance=ExtResource("8_ktigr")]
 layout_mode = 2
 
-[node name="card_conveyor" parent="modes/building/ui/cards" instance=ExtResource("21_cconv")]
+[node name="card_conveyor" parent="modes/building/ui/tray/layout/cards" instance=ExtResource("21_cconv")]
 layout_mode = 2
 
 [node name="inspect" type="Node" parent="modes" unique_id=1113869200]

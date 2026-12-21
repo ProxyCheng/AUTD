@@ -87,24 +87,21 @@ corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
-[sub_resource type="StyleBoxFlat" id="Paper"]
-bg_color = Color(1, 0.929, 0.741, 1)
-border_color = Color(0.58, 0.349, 0.18, 1)
-border_width_left = 3
-content_margin_left = 6.0
-border_width_right = 3
-content_margin_right = 6.0
-border_width_top = 3
+[sub_resource type="StyleBoxFlat" id="Tile"]
+bg_color = Color(0.155, 0.273, 0.32, 1)
+border_color = Color(0.255, 0.385, 0.42, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 content_margin_top = 6.0
-border_width_bottom = 5
-content_margin_bottom = 10.0
-corner_radius_top_left = 13
-corner_radius_top_right = 13
-corner_radius_bottom_left = 13
-corner_radius_bottom_right = 13
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
-shadow_color = Color(0.09, 0.14, 0.17, 0.32)
+content_margin_bottom = 5.0
+content_margin_left = 5.0
+content_margin_right = 5.0
 
 [sub_resource type="StyleBoxFlat" id="Bright"]
 bg_color = Color(1, 0.973, 0.867, 1)
@@ -125,43 +122,37 @@ shadow_size = 4
 shadow_offset = Vector2(0, 3)
 shadow_color = Color(0.09, 0.14, 0.17, 0.32)
 
-[sub_resource type="StyleBoxFlat" id="Leaf"]
-bg_color = Color(0.161, 0.333, 0.278, 1)
-border_color = Color(0.984, 0.769, 0.345, 1)
-border_width_left = 3
-content_margin_left = 6.0
-border_width_right = 3
-content_margin_right = 6.0
-border_width_top = 3
+[sub_resource type="StyleBoxFlat" id="TileHover"]
+bg_color = Color(0.19, 0.35, 0.39, 1)
+border_color = Color(0.48, 0.8, 0.78, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 content_margin_top = 6.0
-border_width_bottom = 5
-content_margin_bottom = 10.0
-corner_radius_top_left = 13
-corner_radius_top_right = 13
-corner_radius_bottom_left = 13
-corner_radius_bottom_right = 13
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
-shadow_color = Color(0.09, 0.14, 0.17, 0.32)
+content_margin_bottom = 5.0
+content_margin_left = 5.0
+content_margin_right = 5.0
 
-[sub_resource type="StyleBoxFlat" id="LeafLight"]
-bg_color = Color(0.208, 0.42, 0.341, 1)
-border_color = Color(1, 0.886, 0.569, 1)
-border_width_left = 3
-content_margin_left = 6.0
-border_width_right = 3
-content_margin_right = 6.0
-border_width_top = 3
+[sub_resource type="StyleBoxFlat" id="TileSelected"]
+bg_color = Color(1, 0.733, 0.291, 1)
+border_color = Color(1, 0.89, 0.60, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 content_margin_top = 6.0
-border_width_bottom = 5
-content_margin_bottom = 10.0
-corner_radius_top_left = 13
-corner_radius_top_right = 13
-corner_radius_bottom_left = 13
-corner_radius_bottom_right = 13
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
-shadow_color = Color(0.09, 0.14, 0.17, 0.32)
+content_margin_bottom = 5.0
+content_margin_left = 5.0
+content_margin_right = 5.0
 
 [sub_resource type="StyleBoxFlat" id="Honey"]
 bg_color = Color(1, 0.765, 0.349, 1)
@@ -210,24 +201,24 @@ PopupMenu/colors/font_color = Color(1, 0.96, 0.86, 1)
 PopupMenu/constants/v_separation = 8
 
 Blueprint/base_type = &"Button"
-Blueprint/styles/normal = SubResource("Paper")
-Blueprint/colors/font_color = Color(0.224, 0.176, 0.157, 1)
-Blueprint/styles/hover = SubResource("Bright")
-Blueprint/colors/font_hover_color = Color(0.224, 0.176, 0.157, 1)
-Blueprint/styles/pressed = SubResource("Honey")
-Blueprint/colors/font_pressed_color = Color(0.224, 0.176, 0.157, 1)
-Blueprint/styles/hover_pressed = SubResource("Honey")
-Blueprint/colors/font_hover_pressed_color = Color(0.224, 0.176, 0.157, 1)
+Blueprint/styles/normal = SubResource("Tile")
+Blueprint/colors/font_color = Color(1, 0.96, 0.86, 1)
+Blueprint/styles/hover = SubResource("TileHover")
+Blueprint/colors/font_hover_color = Color(1, 0.96, 0.86, 1)
+Blueprint/styles/pressed = SubResource("TileSelected")
+Blueprint/colors/font_pressed_color = Color(0.16, 0.15, 0.14, 1)
+Blueprint/styles/hover_pressed = SubResource("TileSelected")
+Blueprint/colors/font_hover_pressed_color = Color(0.16, 0.15, 0.14, 1)
 
 ChosenBlueprint/base_type = &"Button"
-ChosenBlueprint/styles/normal = SubResource("Leaf")
-ChosenBlueprint/colors/font_color = Color(1, 0.965, 0.851, 1)
-ChosenBlueprint/styles/hover = SubResource("LeafLight")
-ChosenBlueprint/colors/font_hover_color = Color(1, 0.965, 0.851, 1)
-ChosenBlueprint/styles/pressed = SubResource("Honey")
-ChosenBlueprint/colors/font_pressed_color = Color(0.224, 0.176, 0.157, 1)
-ChosenBlueprint/styles/hover_pressed = SubResource("Honey")
-ChosenBlueprint/colors/font_hover_pressed_color = Color(0.224, 0.176, 0.157, 1)
+ChosenBlueprint/styles/normal = SubResource("TileSelected")
+ChosenBlueprint/colors/font_color = Color(0.16, 0.15, 0.14, 1)
+ChosenBlueprint/styles/hover = SubResource("TileSelected")
+ChosenBlueprint/colors/font_hover_color = Color(0.16, 0.15, 0.14, 1)
+ChosenBlueprint/styles/pressed = SubResource("TileSelected")
+ChosenBlueprint/colors/font_pressed_color = Color(0.16, 0.15, 0.14, 1)
+ChosenBlueprint/styles/hover_pressed = SubResource("TileSelected")
+ChosenBlueprint/colors/font_hover_pressed_color = Color(0.16, 0.15, 0.14, 1)
 
 BuildAction/base_type = &"Button"
 BuildAction/styles/normal = SubResource("Honey")
