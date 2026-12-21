@@ -17,8 +17,6 @@ extends TurretModel
 const FUSE_TURN_DEGREES: float = 32.0
 # 开火瞬间炮管形变幅度:沿炮管轴缩短、截面变粗(近似体积守恒),随后弹回。
 const RECOIL_SQUASH: float = 0.12
-# 炮管形变回弹时长(秒),与 backend Cannon.FIRE_TIME 一致(开火态持续时长)。
-const RECOIL_TIME: float = 0.2
 
 # —— 装填动画参数(纯表现,可直接调)——
 # (整段时长不在这里:由 backend 的 load_progress 驱动,见 _apply_loading。)
@@ -32,8 +30,6 @@ const LOAD_BALL_ARC_RATIO: float = 0.55
 # 装填炮弹表现节点用的场景(与 backend 弹丸同款);尺寸在运行时对齐备弹垛。
 const LOAD_BALL_SCENE: String = "res://runtime/frontend/models/entities/cannonball/cannonball.tscn"
 
-# 炮管形变进度:1=刚开火(形变最大),0=已复原;负值表示当前未在形变。
-var _recoil_t: float = -1.0
 
 # 进入装填时炮筒的 body.rotation.x,作为回摆终点(装填结束后交还瞄准驱动)。
 var _load_start_pitch: float = 0.0
@@ -85,10 +81,18 @@ func _on_loading():
 	_load_ball_from_ready = false
 	_show_load_ball(false)
 
+func bind_bag(in_bag: Bag):
+	super(in_bag)
+	_load_ball_from_ready = false
+	if _state == "loading" and is_instance_valid(in_bag):
+		_apply_loading(_load_progress)
+	elif not is_instance_valid(in_bag):
+		_show_load_ball(false)
+
 func _on_firing():
 	# 引信烧到底(重绑进入开火态时也自洽,不依赖 progress 是否变化过)
 	%fuse.rotation_degrees.x = FUSE_TURN_DEGREES
-	_recoil_t = 1.0
+	_apply_barrel_squash(1.0)
 	_show_load_ball(false)
 
 func _on_resting():
@@ -97,27 +101,16 @@ func _on_resting():
 
 # 蓄力进度驱动引信烧短。开火/装填阶段的引信由状态钩子管理,这里不跟(避免"回卷")。
 func _on_progress(in_progress: float):
-	if _state == "loading" or _state == "firing":
-		return
-	%fuse.rotation_degrees.x = in_progress * FUSE_TURN_DEGREES
+	if _state == "firing":
+		_apply_barrel_squash(in_progress * in_progress)
+	elif _state != "loading":
+		%fuse.rotation_degrees.x = in_progress * FUSE_TURN_DEGREES
 
-func _process(in_delta: float):
-	_tick_recoil(in_delta)
-	# 装填期间炮筒由装填动画独占:整段按 backend load_progress 采样(见 _apply_loading)。
+func set_load_progress(in_progress: float):
+	super(in_progress)
 	if _state == "loading":
 		_apply_loading(_load_progress)
 
-# —— 开火形变 ——
-
-func _tick_recoil(in_delta: float):
-	if _recoil_t < 0.0:
-		return
-	_recoil_t = maxf(_recoil_t - in_delta / RECOIL_TIME, 0.0)
-	_apply_barrel_squash(_recoil_t)
-	if _recoil_t <= 0.0:
-		_recoil_t = -1.0
-
-# 炮管形变:炮管轴 = body 局部 Y,故缩短 Y、加粗 XZ(近似体积守恒,读作把炮弹挤出去)。
 func _apply_barrel_squash(in_amount: float):
 	%body.scale = Vector3(
 		1.0 + RECOIL_SQUASH * in_amount,
@@ -125,7 +118,6 @@ func _apply_barrel_squash(in_amount: float):
 		1.0 + RECOIL_SQUASH * in_amount)
 
 func _reset_barrel():
-	_recoil_t = -1.0
 	%body.scale = Vector3.ONE
 
 # —— 装填动画 ——
@@ -174,11 +166,7 @@ func _tick_load_ball(in_k: float):
 # 炮口入膛点(世界坐标):炮筒 Mesh 的局部 AABB 沿炮管轴(-Y)最外端中心;
 # body 已被装填动画摆到竖直,故该点即当前炮口顶端。
 func _muzzle_world() -> Vector3:
-	var mesh := %body as MeshInstance3D
-	if not mesh:
-		return %body.global_position
-	var box: AABB = mesh.get_aabb()
-	return mesh.to_global(Vector3(0.0, box.position.y, 0.0))
+	return %muzzle.global_position
 
 func _show_load_ball(in_visible: bool):
 	if _load_ball:

@@ -1,82 +1,365 @@
 [gd_scene format=3 uid="uid://cwiovncyujs5t"]
 
-[ext_resource type="PackedScene" uid="uid://b4sw60fyhhpvb" path="res://runtime/frontend/models/buildings/crossbow/crossbow.fbx" id="1_a8mo0"]
 [ext_resource type="Script" uid="uid://b4jlnt14epl7v" path="res://runtime/frontend/models/buildings/crossbow/crossbow_model.gd" id="2_1fxwq"]
-[ext_resource type="PackedScene" uid="uid://d3qi50fwfkhl3" path="res://runtime/frontend/models/entities/arrow/arrow_faceted.blend" id="3_jhk12"]
-[ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="4_stack"]
-[ext_resource type="Material" path="res://runtime/frontend/models/palette/oak.tres" id="mat_oak"]
-[ext_resource type="Material" path="res://runtime/frontend/models/palette/iron.tres" id="mat_iron"]
-[ext_resource type="Material" path="res://runtime/frontend/models/palette/brass.tres" id="mat_brass"]
+[ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="stack"]
+[ext_resource type="PackedScene" path="res://runtime/frontend/models/entities/arrow/arrow.tscn" id="bolt"]
 
-[node name="crossbow" unique_id=1923286615 instance=ExtResource("1_a8mo0")]
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.5373, 0.5882, 0.6392, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="trim"]
+albedo_color = Color(0.0784, 0.5843, 0.6196, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="light"]
+albedo_color = Color(0.3294, 0.7882, 0.7608, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="navy"]
+albedo_color = Color(0.1412, 0.2118, 0.2902, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="brass"]
+albedo_color = Color(1, 0.7294, 0.2627, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="oak"]
+albedo_color = Color(0.6431, 0.3137, 0.1725, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="honey"]
+albedo_color = Color(0.9255, 0.5843, 0.2627, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.2588, 0.3333, 0.4431, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="rope"]
+albedo_color = Color(1, 0.898, 0.6314, 1)
+roughness = 0.85
+
+
+[sub_resource type="CylinderMesh" id="part_0"]
+material = SubResource("stone")
+top_radius = 0.445
+bottom_radius = 0.49
+height = 0.14
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_1"]
+material = SubResource("trim")
+top_radius = 0.397
+bottom_radius = 0.434
+height = 0.14
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_2"]
+material = SubResource("light")
+top_radius = 0.44
+bottom_radius = 0.44
+height = 0.054
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_3"]
+material = SubResource("navy")
+top_radius = 0.335
+bottom_radius = 0.335
+height = 0.07
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_4"]
+material = SubResource("brass")
+top_radius = 0.092
+bottom_radius = 0.092
+height = 0.058
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="part_5"]
+material = SubResource("oak")
+size = Vector3(0.022, 0.028, 0.118)
+
+[sub_resource type="CylinderMesh" id="part_6"]
+material = SubResource("oak")
+top_radius = 0.455
+bottom_radius = 0.455
+height = 0.085
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_7"]
+material = SubResource("honey")
+top_radius = 0.45
+bottom_radius = 0.45
+height = 0.035
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="part_8"]
+material = SubResource("navy")
+size = Vector3(0.43, 0.4, 0.07)
+
+[sub_resource type="BoxMesh" id="part_9"]
+material = SubResource("trim")
+size = Vector3(0.085, 0.26, 0.21)
+
+[sub_resource type="CylinderMesh" id="part_10"]
+material = SubResource("brass")
+top_radius = 0.082
+bottom_radius = 0.082
+height = 0.04
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_11"]
+material = SubResource("iron")
+top_radius = 0.039
+bottom_radius = 0.039
+height = 0.018
+radial_segments = 6
+rings = 0
+
+[sub_resource type="BoxMesh" id="part_12"]
+material = SubResource("oak")
+size = Vector3(0.164, 0.764, 0.114)
+
+[sub_resource type="BoxMesh" id="part_13"]
+material = SubResource("brass")
+size = Vector3(0.11, 0.75, 0.016)
+
+[sub_resource type="BoxMesh" id="part_14"]
+material = SubResource("navy")
+size = Vector3(0.045, 0.74, 0.008)
+
+[sub_resource type="BoxMesh" id="part_15"]
+material = SubResource("trim")
+size = Vector3(0.232, 0.14, 0.16)
+
+[sub_resource type="BoxMesh" id="part_16"]
+material = SubResource("trim")
+size = Vector3(0.32, 0.102, 0.085)
+
+[sub_resource type="BoxMesh" id="part_17"]
+material = SubResource("navy")
+size = Vector3(0.17, 0.077, 0.066)
+
+[sub_resource type="BoxMesh" id="part_18"]
+material = SubResource("brass")
+size = Vector3(0.072, 0.096, 0.095)
+
+[sub_resource type="BoxMesh" id="part_19"]
+material = SubResource("rope")
+size = Vector3(0.014, 1, 0.014)
+
+[sub_resource type="CylinderMesh" id="part_20"]
+material = SubResource("navy")
+top_radius = 0.078
+bottom_radius = 0.078
+height = 0.27
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="part_21"]
+material = SubResource("brass")
+size = Vector3(0.23, 0.042, 0.16)
+
+[node name="crossbow" type="Node3D"]
 script = ExtResource("2_1fxwq")
 
-[node name="base" parent="." index="0" unique_id=1804872611]
-material_override = ExtResource("mat_oak")
-transform = Transform3D(40, 0, 0, 0, -1.7484556e-06, 40, 0, -40, -1.7484556e-06, 0, 0, 0)
+[node name="base" type="Node3D" parent="."]
+rotation_degrees = Vector3(-90, 0, 0)
 
-[node name="cog_left" parent="base" index="0" unique_id=1220091935]
-material_override = ExtResource("mat_brass")
+[node name="foot" type="MeshInstance3D" parent="base"]
+position = Vector3(0, 0, 0.07)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_0")
+
+[node name="plinth" type="MeshInstance3D" parent="base"]
+position = Vector3(0, 0, 0.187)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_1")
+
+[node name="rim" type="MeshInstance3D" parent="base"]
+position = Vector3(0, 0, 0.264)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_2")
+
+[node name="bearing" type="MeshInstance3D" parent="base"]
+position = Vector3(0, 0, 0.32)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_3")
+
+[node name="cog_left" type="Node3D" parent="base"]
+unique_name_in_owner = true
+position = Vector3(-0.424, 0, 0.182)
+
+[node name="boss" type="MeshInstance3D" parent="base/cog_left"]
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_4")
+
+[node name="key" type="MeshInstance3D" parent="base/cog_left"]
+position = Vector3(-0.03, 0, 0)
+mesh = SubResource("part_5")
+
+[node name="cog_right" type="Node3D" parent="base"]
+unique_name_in_owner = true
+position = Vector3(0.424, 0, 0.182)
+
+[node name="boss" type="MeshInstance3D" parent="base/cog_right"]
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_4")
+
+[node name="key" type="MeshInstance3D" parent="base/cog_right"]
+position = Vector3(0.03, 0, 0)
+mesh = SubResource("part_5")
+
+[node name="cog_top" type="Node3D" parent="base"]
 unique_name_in_owner = true
 
-[node name="cog_right" parent="base" index="1" unique_id=1831430775]
-material_override = ExtResource("mat_brass")
-unique_name_in_owner = true
+[node name="deck" type="Node3D" parent="base/cog_top"]
 
-[node name="cog_top" parent="base" index="2" unique_id=685148222]
-material_override = ExtResource("mat_iron")
-unique_name_in_owner = true
+[node name="bracket" type="Node3D" parent="base/cog_top/deck"]
 
-[node name="AmmoStack" type="Node3D" parent="base/cog_top" index="0" unique_id=1721235444]
+[node name="platform" type="MeshInstance3D" parent="base/cog_top/deck"]
+position = Vector3(0, 0, 0.38)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_6")
+
+[node name="cap" type="MeshInstance3D" parent="base/cog_top/deck"]
+position = Vector3(0, 0, 0.43)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_7")
+
+[node name="saddle" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(0, -0.085, 0.475)
+mesh = SubResource("part_8")
+
+[node name="port" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(-0.194, -0.13, 0.563)
+rotation_degrees = Vector3(-12, 0, 0)
+mesh = SubResource("part_9")
+
+[node name="port_pin" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(-0.239, -0.16, 0.62)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_10")
+
+[node name="port_bolt" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(-0.267, -0.16, 0.62)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_11")
+
+[node name="starboard" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(0.194, -0.13, 0.563)
+rotation_degrees = Vector3(-12, 0, 0)
+mesh = SubResource("part_9")
+
+[node name="starboard_pin" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(0.239, -0.16, 0.62)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_10")
+
+[node name="starboard_bolt" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(0.267, -0.16, 0.62)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_11")
+
+[node name="body" type="Node3D" parent="base/cog_top/deck/bracket"]
 unique_name_in_owner = true
-transform = Transform3D(-0.0048, -4.1962936e-10, -1.8342581e-17, 0, -2.0981468e-10, 0.0048, -4.1962936e-10, 0.0048, 2.0981468e-10, 0.005492572, 0.0057604364, 0.001833518)
-script = ExtResource("4_stack")
+position = Vector3(0, -0.16, 0.62)
+
+[node name="stock" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, 0.035, 0)
+mesh = SubResource("part_12")
+
+[node name="rail" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, 0.035, 0.059)
+mesh = SubResource("part_13")
+
+[node name="groove" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, 0.035, 0.069)
+mesh = SubResource("part_14")
+
+[node name="nose" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.29, 0.002)
+mesh = SubResource("part_15")
+
+[node name="left_arm" type="Node3D" parent="base/cog_top/deck/bracket/body"]
+unique_name_in_owner = true
+position = Vector3(-0.078, -0.252, 0.035)
+
+[node name="limb" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/left_arm"]
+position = Vector3(-0.14, 0, 0)
+mesh = SubResource("part_16")
+
+[node name="blade" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/left_arm"]
+position = Vector3(-0.355, 0.04, 0)
+rotation_degrees = Vector3(0, 0, -29)
+mesh = SubResource("part_17")
+
+[node name="tip" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/left_arm"]
+position = Vector3(-0.425, 0.08, 0)
+rotation_degrees = Vector3(0, 0, -29)
+mesh = SubResource("part_18")
+
+[node name="left_tip" type="Marker3D" parent="base/cog_top/deck/bracket/body/left_arm"]
+unique_name_in_owner = true
+position = Vector3(-0.425, 0.08, 0.055)
+
+[node name="left_string" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+unique_name_in_owner = true
+mesh = SubResource("part_19")
+
+[node name="right_arm" type="Node3D" parent="base/cog_top/deck/bracket/body"]
+unique_name_in_owner = true
+position = Vector3(0.078, -0.252, 0.035)
+
+[node name="limb" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/right_arm"]
+position = Vector3(0.14, 0, 0)
+mesh = SubResource("part_16")
+
+[node name="blade" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/right_arm"]
+position = Vector3(0.355, 0.04, 0)
+rotation_degrees = Vector3(0, 0, 29)
+mesh = SubResource("part_17")
+
+[node name="tip" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/right_arm"]
+position = Vector3(0.425, 0.08, 0)
+rotation_degrees = Vector3(0, 0, 29)
+mesh = SubResource("part_18")
+
+[node name="right_tip" type="Marker3D" parent="base/cog_top/deck/bracket/body/right_arm"]
+unique_name_in_owner = true
+position = Vector3(0.425, 0.08, 0.055)
+
+[node name="right_string" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+unique_name_in_owner = true
+mesh = SubResource("part_19")
+
+[node name="wheel" type="Node3D" parent="base/cog_top/deck/bracket/body"]
+unique_name_in_owner = true
+position = Vector3(0, 0.34, -0.01)
+
+[node name="axle" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/wheel"]
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_20")
+
+[node name="winch" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/wheel"]
+mesh = SubResource("part_21")
+
+[node name="Arrow" instance=ExtResource("bolt") parent="base/cog_top/deck/bracket/body"]
+unique_name_in_owner = true
+position = Vector3(0, -0.44, 0.09)
+visible = false
+
+[node name="AmmoStack" type="Node3D" parent="base/cog_top"]
+unique_name_in_owner = true
+transform = Transform3D(-0.16, 0, 0, 0, 0, 0.16, 0, 0.16, 0, 0.23, 0.18, 0.455)
+script = ExtResource("stack")
 item_type = "arrow"
-
-[node name="body" parent="base/cog_top/deck/bracket" index="0" unique_id=1700663247]
-material_override = ExtResource("mat_oak")
-unique_name_in_owner = true
-
-[node name="wheel" parent="base/cog_top/deck/bracket/body" index="0" unique_id=285372651]
-material_override = ExtResource("mat_brass")
-unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.35736e-05, 0.0100404285, 0.00076212885)
-
-[node name="Skeleton3D" parent="base/cog_top/deck/bracket/body/bone" index="0" unique_id=473370140]
-bones/0/skin_scale = Vector3(1, 1, 1)
-bones/1/position = Vector3(5.9819623e-12, 0.006123154, -1.948961e-10)
-bones/1/rotation = Quaternion(-0.5663837, 0.25640953, 0.60077345, 0.5025285)
-bones/1/scale = Vector3(0.99999994, 1, 1)
-bones/1/skin_scale = Vector3(1, 1, 1)
-bones/2/position = Vector3(1.6092513e-10, 0.010878525, -4.299424e-11)
-bones/2/rotation = Quaternion(-0.84185284, -0.074746534, -0.101325125, 0.52481437)
-bones/2/scale = Vector3(1, 1, 0.9999999)
-bones/2/skin_scale = Vector3(1, 1, 1)
-bones/3/skin_scale = Vector3(1, 1, 1)
-bones/4/position = Vector3(5.9819623e-12, 0.006123154, -1.948961e-10)
-bones/4/rotation = Quaternion(-0.44079736, -0.42364606, 0.6983758, -0.3721464)
-bones/4/scale = Vector3(0.99999976, 0.99999976, 0.9999999)
-bones/4/skin_scale = Vector3(1, 1, 1)
-bones/5/position = Vector3(-8.679225e-10, 0.010767395, 2.9662178e-10)
-bones/5/rotation = Quaternion(0.67978454, 0.06752363, -0.5014217, 0.53095186)
-bones/5/scale = Vector3(0.9999998, 0.9999999, 0.9999998)
-bones/5/skin_scale = Vector3(1, 1, 1)
-bones/6/skin_scale = Vector3(1, 1, 1)
-
-[node name="ArrowPointA" type="Node3D" parent="base/cog_top/deck/bracket/body/bone/Skeleton3D/skin" index="0" unique_id=1437945185]
-unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, -0.017048232, 0.0076144133)
-
-[node name="ArrowPointB" type="Node3D" parent="base/cog_top/deck/bracket/body/bone/Skeleton3D/skin" index="1" unique_id=1485621634]
-unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, -0.0099302605, 0.0058771707)
-
-[node name="Arrow" parent="base/cog_top/deck/bracket/body/bone/Skeleton3D/skin" index="2" unique_id=673666988 instance=ExtResource("3_jhk12")]
-unique_name_in_owner = true
-transform = Transform3D(0.010000001, -7.1085834e-26, -6.4623485e-27, 2.5849394e-26, 0.0025881908, -0.00965926, 1.5773022e-25, 0.00965926, 0.0025881908, 0, -0.017048232, 0.007614415)
-
-[node name="muzzle" type="Node3D" parent="base/cog_top/deck/bracket/body" index="2" unique_id=980194214]
-transform = Transform3D(1, 0, -6.3540596e-24, 0, 1, 3.5527137e-15, 6.88083e-24, -3.5527137e-15, 1, 0, -0.0052668895, 0.0048724823)
-
-[node name="AnimationPlayer" parent="." index="1" unique_id=1106555953]
-unique_name_in_owner = true

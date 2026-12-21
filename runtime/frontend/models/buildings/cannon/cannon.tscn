@@ -1,12 +1,43 @@
 [gd_scene format=3 uid="uid://cp46m5cmqhiy2"]
 
-[ext_resource type="PackedScene" uid="uid://bi8wnpe8nsaov" path="res://runtime/frontend/models/buildings/cannon/cannon.fbx" id="1_72ky0"]
 [ext_resource type="Script" uid="uid://cpgxo8f4w23m0" path="res://runtime/frontend/models/buildings/cannon/cannon_model.gd" id="2_ud6gl"]
-[ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="4_0eg85"]
-[ext_resource type="Material" path="res://runtime/frontend/models/palette/oak.tres" id="mat_oak"]
-[ext_resource type="Material" path="res://runtime/frontend/models/palette/iron.tres" id="mat_iron"]
-[ext_resource type="Material" path="res://runtime/frontend/models/palette/brass.tres" id="mat_brass"]
-[ext_resource type="Material" path="res://runtime/frontend/models/palette/charcoal.tres" id="mat_charcoal"]
+[ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="stack"]
+
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.5373, 0.5882, 0.6392, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="trim"]
+albedo_color = Color(0.8667, 0.3059, 0.1922, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="light"]
+albedo_color = Color(1, 0.5529, 0.2627, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="navy"]
+albedo_color = Color(0.1412, 0.2118, 0.2902, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="brass"]
+albedo_color = Color(1, 0.7294, 0.2627, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="oak"]
+albedo_color = Color(0.6431, 0.3137, 0.1725, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="honey"]
+albedo_color = Color(0.9255, 0.5843, 0.2627, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.2588, 0.3333, 0.4431, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="ink"]
+albedo_color = Color(0.0627, 0.1059, 0.1686, 1)
+roughness = 0.85
 
 [sub_resource type="Curve" id="Curve_ud6gl"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15, 0.8), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
@@ -25,11 +56,11 @@ curve = SubResource("Curve_lwhr4")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_jmowk"]
 emission_shape = 1
-emission_sphere_radius = 0.0008
+emission_sphere_radius = 0.015
 direction = Vector3(0, 0, 1)
 spread = 40.0
-initial_velocity_min = 0.004
-initial_velocity_max = 0.01
+initial_velocity_min = 0.08
+initial_velocity_max = 0.16
 gravity = Vector3(0, 0, 0)
 scale_min = 0.8
 scale_max = 1.2
@@ -58,52 +89,362 @@ billboard_mode = 1
 
 [sub_resource type="QuadMesh" id="QuadMesh_flf1e"]
 material = SubResource("StandardMaterial3D_utf63")
-size = Vector2(0.28, 0.28)
+size = Vector2(0.085, 0.085)
 
-[node name="cannon" unique_id=1931128311 instance=ExtResource("1_72ky0")]
+
+[sub_resource type="CylinderMesh" id="part_0"]
+material = SubResource("stone")
+top_radius = 0.445
+bottom_radius = 0.49
+height = 0.14
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_1"]
+material = SubResource("trim")
+top_radius = 0.397
+bottom_radius = 0.434
+height = 0.14
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_2"]
+material = SubResource("light")
+top_radius = 0.44
+bottom_radius = 0.44
+height = 0.054
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_3"]
+material = SubResource("navy")
+top_radius = 0.335
+bottom_radius = 0.335
+height = 0.07
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_4"]
+material = SubResource("brass")
+top_radius = 0.092
+bottom_radius = 0.092
+height = 0.058
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="part_5"]
+material = SubResource("oak")
+size = Vector3(0.022, 0.028, 0.118)
+
+[sub_resource type="CylinderMesh" id="part_6"]
+material = SubResource("oak")
+top_radius = 0.455
+bottom_radius = 0.455
+height = 0.085
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_7"]
+material = SubResource("honey")
+top_radius = 0.45
+bottom_radius = 0.45
+height = 0.035
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="part_8"]
+material = SubResource("navy")
+size = Vector3(0.43, 0.4, 0.07)
+
+[sub_resource type="BoxMesh" id="part_9"]
+material = SubResource("trim")
+size = Vector3(0.085, 0.26, 0.21)
+
+[sub_resource type="CylinderMesh" id="part_10"]
+material = SubResource("brass")
+top_radius = 0.082
+bottom_radius = 0.082
+height = 0.04
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_11"]
+material = SubResource("iron")
+top_radius = 0.039
+bottom_radius = 0.039
+height = 0.018
+radial_segments = 6
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_12"]
+material = SubResource("iron")
+top_radius = 0.132
+bottom_radius = 0.18
+height = 0.23
+radial_segments = 12
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_13"]
+material = SubResource("navy")
+top_radius = 0.129
+bottom_radius = 0.176
+height = 0.36
+radial_segments = 12
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_14"]
+material = SubResource("brass")
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.065
+radial_segments = 12
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_15"]
+material = SubResource("trim")
+top_radius = 0.152
+bottom_radius = 0.152
+height = 0.038
+radial_segments = 12
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_16"]
+material = SubResource("iron")
+top_radius = 0.156
+bottom_radius = 0.19
+cap_bottom = false
+height = 0.108
+radial_segments = 12
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_17"]
+material = SubResource("brass")
+top_radius = 0.195
+bottom_radius = 0.195
+cap_bottom = false
+cap_top = false
+height = 0.04
+radial_segments = 12
+rings = 0
+
+[sub_resource type="CylinderMesh" id="bevel"]
+material = SubResource("brass")
+top_radius = 0.195
+bottom_radius = 0.139
+height = 0.009
+cap_top = false
+cap_bottom = false
+radial_segments = 12
+rings = 0
+
+[sub_resource type="CylinderMesh" id="lining"]
+material = SubResource("navy")
+top_radius = 0.139
+bottom_radius = 0.139
+height = 0.088
+flip_faces = true
+cap_top = false
+cap_bottom = false
+radial_segments = 12
+rings = 0
+
+[sub_resource type="CylinderMesh" id="part_18"]
+material = SubResource("ink")
+top_radius = 0.139
+bottom_radius = 0.139
+height = 0.009
+radial_segments = 12
+rings = 0
+
+[sub_resource type="BoxMesh" id="part_19"]
+material = SubResource("brass")
+size = Vector3(0.037, 0.048, 0.035)
+
+[sub_resource type="CylinderMesh" id="part_20"]
+material = SubResource("brass")
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.126
+radial_segments = 6
+rings = 0
+
+[sub_resource type="BoxMesh" id="part_21"]
+material = SubResource("trim")
+size = Vector3(0.058, 0.058, 0.055)
+
+[node name="cannon" type="Node3D"]
 script = ExtResource("2_ud6gl")
 
-[node name="base" parent="." index="0" unique_id=827947134]
-material_override = ExtResource("mat_oak")
-transform = Transform3D(40, 0, 0, 0, -1.7484556e-06, 40, 0, -40, -1.7484556e-06, 0, 0, 0)
+[node name="base" type="Node3D" parent="."]
+rotation_degrees = Vector3(-90, 0, 0)
 
-[node name="cog_left" parent="base" index="0" unique_id=705625859]
-material_override = ExtResource("mat_brass")
+[node name="foot" type="MeshInstance3D" parent="base"]
+position = Vector3(0, 0, 0.07)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_0")
+
+[node name="plinth" type="MeshInstance3D" parent="base"]
+position = Vector3(0, 0, 0.187)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_1")
+
+[node name="rim" type="MeshInstance3D" parent="base"]
+position = Vector3(0, 0, 0.264)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_2")
+
+[node name="bearing" type="MeshInstance3D" parent="base"]
+position = Vector3(0, 0, 0.32)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_3")
+
+[node name="cog_left" type="Node3D" parent="base"]
+unique_name_in_owner = true
+position = Vector3(-0.424, 0, 0.182)
+
+[node name="boss" type="MeshInstance3D" parent="base/cog_left"]
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_4")
+
+[node name="key" type="MeshInstance3D" parent="base/cog_left"]
+position = Vector3(-0.03, 0, 0)
+mesh = SubResource("part_5")
+
+[node name="cog_right" type="Node3D" parent="base"]
+unique_name_in_owner = true
+position = Vector3(0.424, 0, 0.182)
+
+[node name="boss" type="MeshInstance3D" parent="base/cog_right"]
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_4")
+
+[node name="key" type="MeshInstance3D" parent="base/cog_right"]
+position = Vector3(0.03, 0, 0)
+mesh = SubResource("part_5")
+
+[node name="cog_top" type="Node3D" parent="base"]
 unique_name_in_owner = true
 
-[node name="cog_right" parent="base" index="1" unique_id=1340917244]
-material_override = ExtResource("mat_brass")
+[node name="deck" type="Node3D" parent="base/cog_top"]
+
+[node name="bracket" type="Node3D" parent="base/cog_top/deck"]
+
+[node name="platform" type="MeshInstance3D" parent="base/cog_top/deck"]
+position = Vector3(0, 0, 0.38)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_6")
+
+[node name="cap" type="MeshInstance3D" parent="base/cog_top/deck"]
+position = Vector3(0, 0, 0.43)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_7")
+
+[node name="saddle" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(0, -0.085, 0.475)
+mesh = SubResource("part_8")
+
+[node name="port" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(-0.194, -0.13, 0.563)
+rotation_degrees = Vector3(-12, 0, 0)
+mesh = SubResource("part_9")
+
+[node name="port_pin" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(-0.239, -0.16, 0.62)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_10")
+
+[node name="port_bolt" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(-0.267, -0.16, 0.62)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_11")
+
+[node name="starboard" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(0.194, -0.13, 0.563)
+rotation_degrees = Vector3(-12, 0, 0)
+mesh = SubResource("part_9")
+
+[node name="starboard_pin" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(0.239, -0.16, 0.62)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_10")
+
+[node name="starboard_bolt" type="MeshInstance3D" parent="base/cog_top/deck/bracket"]
+position = Vector3(0.267, -0.16, 0.62)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("part_11")
+
+[node name="body" type="Node3D" parent="base/cog_top/deck/bracket"]
 unique_name_in_owner = true
+position = Vector3(0, -0.16, 0.62)
 
-[node name="cog_top" parent="base" index="2" unique_id=1682057193]
-material_override = ExtResource("mat_iron")
+[node name="breech" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, 0.115, 0.09)
+mesh = SubResource("part_12")
+
+[node name="tube" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.172, 0.09)
+mesh = SubResource("part_13")
+
+[node name="collar" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.018, 0.09)
+mesh = SubResource("part_14")
+
+[node name="band" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.29, 0.09)
+mesh = SubResource("part_15")
+
+[node name="bell" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.385, 0.09)
+mesh = SubResource("part_16")
+
+[node name="lip" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.422, 0.09)
+mesh = SubResource("part_17")
+
+[node name="bevel" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.4465, 0.09)
+mesh = SubResource("bevel")
+
+[node name="lining" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.407, 0.09)
+mesh = SubResource("lining")
+
+[node name="bore" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.367, 0.09)
+mesh = SubResource("part_18")
+
+[node name="sight" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body"]
+position = Vector3(0, -0.394, 0.28)
+mesh = SubResource("part_19")
+
+[node name="muzzle" type="Marker3D" parent="base/cog_top/deck/bracket/body"]
 unique_name_in_owner = true
+position = Vector3(0, -0.44, 0.09)
 
-[node name="deck" parent="base/cog_top" index="0" unique_id=1327228263]
-material_override = ExtResource("mat_oak")
-
-[node name="bracket" parent="base/cog_top/deck" index="0" unique_id=1807591959]
-material_override = ExtResource("mat_brass")
-
-[node name="body" parent="base/cog_top/deck/bracket" index="0" unique_id=1235732029]
-material_override = ExtResource("mat_charcoal")
+[node name="fuse" type="Node3D" parent="base/cog_top/deck/bracket/body"]
 unique_name_in_owner = true
+position = Vector3(0, 0.142, 0.216)
 
-[node name="fuse" parent="base/cog_top/deck/bracket/body" index="0" unique_id=1957395534]
-material_override = ExtResource("mat_brass")
-unique_name_in_owner = true
+[node name="wick" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/fuse"]
+position = Vector3(0, 0, 0.063)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("part_20")
 
-[node name="fume" type="GPUParticles3D" parent="base/cog_top/deck/bracket/body/fuse" index="0" unique_id=407167848]
+[node name="ember" type="MeshInstance3D" parent="base/cog_top/deck/bracket/body/fuse"]
+position = Vector3(0, 0, 0.135)
+mesh = SubResource("part_21")
+
+[node name="fume" type="GPUParticles3D" parent="base/cog_top/deck/bracket/body/fuse"]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.002377199, 0.003182307)
+position = Vector3(0, 0, 0.16)
 emitting = false
-amount = 22
-lifetime = 1.2
+amount = 12
+lifetime = 0.46
 process_material = SubResource("ParticleProcessMaterial_jmowk")
 draw_pass_1 = SubResource("QuadMesh_flf1e")
 
-[node name="AmmoStack" type="Node3D" parent="base/cog_top" index="1" unique_id=905007233]
+[node name="AmmoStack" type="Node3D" parent="base/cog_top"]
 unique_name_in_owner = true
-transform = Transform3D(-0.0048, -4.1962936e-10, -1.8342581e-17, 0, -2.0981468e-10, 0.0048, -4.1962936e-10, 0.0048, 2.0981468e-10, 0.005492572, 0.0057604364, 0.001833518)
-script = ExtResource("4_0eg85")
+transform = Transform3D(-0.16, 0, 0, 0, 0, 0.16, 0, 0.16, 0, 0.23, 0.18, 0.455)
+script = ExtResource("stack")
 item_type = "cannonball"

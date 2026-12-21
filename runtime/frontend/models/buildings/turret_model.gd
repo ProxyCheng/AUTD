@@ -12,7 +12,7 @@ extends Node3D
 # 炮的引信)与其动画时序仍归子类。
 #
 # 节点约定(两个模型场景都已在 .tscn 里标 unique_name_in_owner):
-#   base(FBX 内 rotX=-90°;场景覆写 scale=40) → cog_left / cog_right / cog_top
+#   The base rotates -90 degrees around X, mapping local Z to world up.
 #   cog_top → deck/bracket/body(俯仰),cog_top → AmmoStack(备弹垛,随炮塔水平转向)
 
 # 两侧齿轮相对炮塔水平转向的放大倍率(齿轮自转角 = 转向角 × 本值)。
