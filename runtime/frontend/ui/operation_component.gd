@@ -5,6 +5,7 @@ func supports(in_target: Object) -> bool:
 	return in_target is Workshop or in_target is Turret
 
 func _ready():
+	apply_bar_fill(%cycle, WorkProgressBar.COLOR_WORK)
 	if target:
 		refresh()
 

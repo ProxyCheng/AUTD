@@ -10,18 +10,18 @@ script = ExtResource("1_gxxwq")
 
 [node name="work_progress" type="VBoxContainer" parent="." unique_id=-838178285]
 unique_name_in_owner = true
-offset_right = 46.0
-offset_bottom = 5.0
+offset_right = 50.0
+offset_bottom = 10.0
 theme_override_constants/separation = 2
 script = ExtResource("3_workgrp")
 
 [node name="capacity_bar" type="ProgressBar" parent="work_progress" unique_id=-838178284]
 unique_name_in_owner = true
-offset_right = 46.0
-offset_bottom = 5.0
+offset_right = 50.0
+offset_bottom = 10.0
 script = ExtResource("2_capbar")
 
 [node name="work_bar" type="ProgressBar" parent="work_progress" unique_id=-838178286]
-offset_right = 46.0
-offset_bottom = 5.0
+offset_right = 50.0
+offset_bottom = 10.0
 script = ExtResource("4_workbar")

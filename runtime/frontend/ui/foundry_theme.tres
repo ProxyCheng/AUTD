@@ -74,7 +74,7 @@ corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
 [sub_resource type="StyleBoxFlat" id="Track"]
-bg_color = Color(0.04, 0.065, 0.11, 1)
+bg_color = Color(0.208, 0.302, 0.365, 1)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5

@@ -1,107 +1,101 @@
 class_name HeadBar
 extends ProgressBar
 
-# 头顶悬浮条通用基类(血条/容量条等):自绘样式 + billboard 投影定位 + 按需显隐,
-# 并把"求模型头顶高度"的 AABB 测量提为静态方法供宿主 actor 共用。
-#
-# 子类只覆写两处差异:
-#   _value()           返回 [0,1] 的显示占比;返回负值表示本帧不显示。
-#   _update_visual(v)  每帧可选外观刷新(如血条按阵营染色);默认空。
-# 子类还需:在几何就绪后调 setup(host, model) 挂锚点并测量高度;
-# 数据源变化时(如 bind 新对象)由子类配置各自的 configure() 并保证 _value() 能取到数据。
-#
-# 样式在 _ready 自建并复制 fill StyleBoxFlat,避免污染共享 SubResource。
-
-# 条底边相对头顶投影点的上移间隙(像素)
-const BAR_GAP_PX: float = 10.0
-# 头顶锚点相对模型顶面再往上的世界高度间隙(米)
+# A negative reading hides the bar. Keep the true ratio in Range and
+# reserve a visible pixel for tiny positive quantities only when drawing.
+const HEIGHT: float = 10.0
+const BAR_GAP_PX: float = 5.0
 const TOP_GAP_WORLD: float = 0.1
+const TRACK_ORIGIN: Vector2 = Vector2(11, 3)
+const FRAME: Color = Color("162d39")
+const WELL: Color = Color("415465")
 
-var host: Node3D = null        # 承载条的世界锚点(actor 根);其 global_position+up 定基准
-var model: Node3D = null       # 要测量头顶高度的模型(host 的子节点)
-var model_height: float = 0.0  # 模型头顶高度(相对 host 本地 y),由 AABB 结算
-
-# 是否自主做 billboard 定位。放入 HeadBarGroup(竖排组)的多条应设 false,
-# 由组统一定位每条自身跳过 position 计算;单条(血条/容量条)保持 true。
+var host: Node3D = null
+var model: Node3D = null
+var model_height: float = 0.0
 var allow_auto_position: bool = true
-
-var _fill_style: StyleBoxFlat = null
+var _ink: Color = Color.WHITE
 
 func setup(in_host: Node3D, in_model: Node3D):
 	host = in_host
 	model = in_model
 	_refresh_model_height()
 
-# 子类覆写:返回 [0,1] 显示占比;负值 = 本帧隐藏。
 func _value() -> float:
 	return -1.0
 
-# 子类可选覆写:每帧外观刷新(值变化时调用)。
-func _update_visual(_in_value: float):
+@warning_ignore("unused_parameter")
+func _update_visual(in_value: float):
 	pass
 
 func _ready():
 	show_percentage = false
-	# 头顶条是纯展示:不得吞掉世界触摸/点击(触屏上会挡住放置/选中)。
+	step = 0.0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ensure_styles()
+	custom_minimum_size.y = HEIGHT
+	var blank := StyleBoxEmpty.new()
+	add_theme_stylebox_override(&"background", blank)
+	add_theme_stylebox_override(&"fill", blank)
 
-func _process(_in_delta: float):
-	var value := _value()
-	if value < 0.0:
+@warning_ignore("unused_parameter")
+func _process(in_delta: float):
+	if not refresh_reading() or not allow_auto_position:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if not host or model_height <= 0.0 or not camera:
 		hide()
-		return
-	_update_visual(value)
-	max_value = 100.0
-	# Keep a positive quantity visible when it would round down to zero pixels.
-	var minimum := minf(1.0, 3.0 / maxf(size.x, 1.0)) if value > 0.0 else 0.0
-	self.value = clampf(value, minimum, 1.0) * max_value
-	if not allow_auto_position:
-		# 置于 HeadBarGroup(竖排组)内:值/显隐由本条按 _value() 结算,
-		# 定位交给组,自身不再要求 host/model(host/model 由组持有)。
-		show()
-		return
-	if model_height <= 0.0 or not host:
-		hide()
-		return
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if not camera:
 		return
 	var screen := project_screen(host, model_height, camera)
-	if screen.x < 0.0:
-		hide()
-		return
-	position = Vector2(screen.x - size.x * 0.5, screen.y - size.y - BAR_GAP_PX)
-	show()
+	visible = screen.x >= 0.0
+	position = (screen - Vector2(size.x * 0.5, size.y + BAR_GAP_PX)).round()
 
-# 头顶锚点投影到屏幕;锚点在世界空间沿 Y 抬升(见 _process 注释)。
-# 返回屏幕坐标;锚点在相机背后时返回 x = -1 表示不可见,调用方据此隐藏。
+func refresh_reading() -> bool:
+	var reading := _value()
+	visible = reading >= 0.0
+	if visible:
+		ratio = clampf(reading, 0.0, 1.0)
+		_update_visual(ratio)
+	return visible
+
+func set_fill_color(in_color: Color):
+	if _ink == in_color:
+		return
+	_ink = in_color
+	queue_redraw()
+
+func _track_width() -> float:
+	return maxf(size.x - TRACK_ORIGIN.x - 3.0, 1.0)
+
+func _fill_size(in_ratio: float) -> Vector2:
+	var width := _track_width()
+	var pixels := roundf(width * in_ratio)
+	if in_ratio > 0.0 and in_ratio < 1.0:
+		pixels = clampf(pixels, 1.0, maxf(1.0, width - 1.0))
+	return Vector2(pixels, 4.0)
+
+func _draw():
+	var width := _track_width()
+	draw_rect(Rect2(1, 2, size.x - 2, HEIGHT - 1), Color("14212c55"))
+	draw_rect(Rect2(0, 2, size.x, HEIGHT - 4), FRAME)
+	draw_rect(Rect2(1, 1, size.x - 2, HEIGHT - 2), FRAME)
+	draw_rect(Rect2(2, 0, size.x - 4, HEIGHT), FRAME)
+	draw_rect(Rect2(TRACK_ORIGIN, Vector2(width, 4)), WELL)
+	var fill := _fill_size(ratio)
+	if fill.x > 0.0:
+		draw_rect(Rect2(TRACK_ORIGIN, fill), _ink)
+		draw_rect(Rect2(TRACK_ORIGIN, Vector2(fill.x, 1)), Color(1, 1, 1, 0.32))
+	_draw_mark(_ink)
+
+@warning_ignore("unused_parameter")
+func _draw_mark(in_color: Color):
+	pass
+
 static func project_screen(in_host: Node3D, in_model_height: float,
 		in_camera: Camera3D) -> Vector2:
 	var anchor := in_host.global_position + Vector3.UP * (in_model_height + TOP_GAP_WORLD)
 	if in_camera.is_position_behind(anchor):
 		return Vector2(-1.0, 0.0)
 	return in_camera.unproject_position(anchor)
-
-# —— 样式(自建 bg/fill,fill 复制一份避免跨实例污染颜色) ——
-
-func _ensure_styles():
-	if _fill_style:
-		return
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.55)
-	bg.set_corner_radius_all(3)
-	add_theme_stylebox_override("background", bg)
-	_fill_style = StyleBoxFlat.new()
-	_fill_style.set_corner_radius_all(3)
-	add_theme_stylebox_override("fill", _fill_style)
-
-func set_fill_color(in_color: Color):
-	if _fill_style == null:
-		_ensure_styles()
-	_fill_style.bg_color = in_color
-
-# —— 模型头顶高度:AABB 结算(静态工具供宿主共用) ——
 
 func _refresh_model_height():
 	model_height = 0.0
@@ -112,11 +106,9 @@ func _refresh_model_height():
 		return
 	model_height = box.end.y
 
-# 求框用宿主作探针(与 entity_actor 本地空间约定一致);无宿主时退回模型自身。
 func self_host() -> Node3D:
 	return host if host else model
 
-# 求 in_node 子树在 in_probe 本地坐标系的合并 AABB(逐级父链变换累乘,含镜像/非等比缩放)。
 static func measure_box(in_node: Node3D, in_probe: Node3D) -> AABB:
 	var min_p := Vector3.INF
 	var max_p := -Vector3.INF
@@ -133,7 +125,7 @@ static func measure_box(in_node: Node3D, in_probe: Node3D) -> AABB:
 			aabb.position + Vector3(0, aabb.size.y, aabb.size.z),
 			aabb.end,
 		]
-		for corner in corners:
+		for corner: Vector3 in corners:
 			var p: Vector3 = to_probe * corner
 			min_p = min_p.min(p)
 			max_p = max_p.max(p)
@@ -141,7 +133,6 @@ static func measure_box(in_node: Node3D, in_probe: Node3D) -> AABB:
 		return AABB()
 	return AABB(min_p, max_p - min_p)
 
-# 把 in_node 本地坐标变换到 in_probe 本地坐标的 Transform3D(逐级父链累乘)。
 static func chain_to(in_node: Node3D, in_probe: Node3D) -> Transform3D:
 	var acc := Transform3D.IDENTITY
 	var current: Node3D = in_node
@@ -154,7 +145,7 @@ static func chain_to(in_node: Node3D, in_probe: Node3D) -> Transform3D:
 
 static func collect_visual_instances(in_node: Node) -> Array[VisualInstance3D]:
 	var visuals: Array[VisualInstance3D] = []
-	for child in in_node.get_children():
+	for child: Node in in_node.get_children():
 		if child is VisualInstance3D:
 			visuals.append(child as VisualInstance3D)
 		visuals.append_array(collect_visual_instances(child))

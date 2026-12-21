@@ -214,8 +214,6 @@ func _add_item(in_item_type: String, in_num: int):
 	bar.custom_minimum_size = Vector2(8, 44)
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bar.fill_mode = ProgressBar.FILL_BOTTOM_TO_TOP
-	bar.add_theme_stylebox_override("background", _make_style(Color(0, 0, 0, 0.4)))
-	# 物料竖条 = 该物料的库存/容量占比,与建筑头顶容量条同色
 	bar.add_theme_stylebox_override("fill", _make_style(BuildingCapacityBar.COLOR_CAPACITY))
 	bar_col.add_child(bar)
 	item.add_child(bar_col)

@@ -2,20 +2,6 @@
 
 [ext_resource type="Script" path="res://runtime/frontend/ui/labor_content_component.gd" id="1_lcc"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_load_bg"]
-bg_color = Color(0, 0, 0, 0.4)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_load_fill"]
-bg_color = Color(0.25, 0.55, 0.95, 0.95)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
 [node name="LaborContentComponent" type="VBoxContainer"]
 mouse_filter = 2
 theme_override_constants/separation = 6
@@ -36,8 +22,6 @@ custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 mouse_filter = 2
 show_percentage = false
-theme_override_styles/background = SubResource("StyleBoxFlat_load_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_load_fill")
 
 [node name="LoadLabel" type="Label" parent="."]
 unique_name_in_owner = true
