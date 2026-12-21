@@ -1,0 +1,96 @@
+path,git_blob,status,evidence
+icon.svg,c6bbb7d820dd72528b71ac28bab9f45ec7613e6d,confirm-origin,legacy image
+runtime/configs/godot-git-plugin-v3.2.1.zip,8af0a33045f868426d7176c1ba00fa86c09b0d5e,review-packaging,plugin archive
+runtime/frontend/actors/godot-ai-plugin.zip,14372ca09243437c0a7f8877c4f046ad9bea86d8,review-packaging,plugin archive
+runtime/frontend/audio/ambience/crickets.mp3,60cab22dc73b1de592a0ca6a6bf7151765d21336,candidate-match,CC0_SOURCES.txt and 0074413
+runtime/frontend/audio/ambience/forest.mp3,a64ad63b186376fd41a6d3f9f2fe125c62c84fc1,candidate-match,CC0_SOURCES.txt and 0074413
+runtime/frontend/audio/music/bgm.mp3,83c205f3fa1c9821dd5c722d91e9dbbcdcbcc035,confirm-terms,ORIGINAL_WORKS.txt and c34b6e7
+runtime/frontend/audio/music/medieval_fair.ogg,dfdb100d75e236346c2e382554ee1a41a3df0835,candidate-match,CC0_SOURCES.txt and 0074413
+runtime/frontend/audio/music/old_tower_inn.ogg,39fb57671e5d49cc9a34a99914600d2525659d63,candidate-match,CC0_SOURCES.txt and 0074413
+runtime/frontend/audio/sfx/build_place.ogg,70d13ee308b5df8d330bf427bd23e9e1da778683,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/build_remove.ogg,d0a32de2dfbe38e19e0297a047c7dfc77a7ab487,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/cannon_fire_0.ogg,d4432f48b6ff5b4a501045ef0b8068963ef5530d,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/cannon_fire_1.ogg,c7571219ca1de805962b755672b39b80c6a08cc5,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/cannon_fire_2.ogg,2a9612f2a8ec48d642a22fe588399399cabe917c,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/cannon_load_0.ogg,2b1bbe397a4159d1474a6438cb5b3e9ad0378f2b,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/cannon_load_1.ogg,4fa319d4d5e0b6efabdf51d027644466fb5f704c,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/cannon_load_2.ogg,01ac7e02d60c1733d6d3b0a70d9d4a38d471e613,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/cannonball_explode_0.ogg,55e70b52ca082c89326bac62a02505c0ba750260,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/cannonball_explode_1.ogg,8573e89e477b9a2041a8a496ae28d138a064ba8e,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/cannonball_explode_2.ogg,e7ceea06ba3c4c53075944b769b87350d1256f7f,file-mapping,Kenney_SFX_SOURCES.txt
+runtime/frontend/audio/sfx/crossbow_fire.ogg,86338431259517417132d9b1aaa28eb9a9f36d95,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/crossbow_load.ogg,4141dbf41af81a4e7013a09692f4ac9000d885eb,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/die_0.ogg,1c321ef698c367144d0d55b52d7a680a4b8e5958,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/die_1.ogg,d7fbb0fcbcad9f9eda0dc81db113bbb03f3ebae6,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/die_2.ogg,4748c691d2687d9ca74757aca424023eb7f5ecdf,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/footstep_0.ogg,5b5ec879a5ca457d18ad01a81af805409e35207f,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/footstep_1.ogg,56c3a844ccaa5df7dd137141b3eee15ae66fee91,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/footstep_2.ogg,aa0b4148594497b2f83e6cf89cebf0efc2c55444,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/footstep_3.ogg,fe9e119a60d8889328d997205ff1c2478503925d,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/footstep_4.ogg,0dcff840b0dcb07e27586672a0bcdebe0e8f0a38,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/hit_0.ogg,d8e0b890ae019533ec190dd2d1decce249ea556e,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/hit_1.ogg,33080462eeb8bc99025e669abfef610a6e630815,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/hit_2.ogg,9704fd215d8122bc36dc6cead55cfa620fae276e,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/ui_click.ogg,7ca77c7186126ce177640aad0c7ccc4c59bf4446,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/ui_close.ogg,b2545e717336d5fdb7a6f87d048eb950b7fca212,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/ui_error.ogg,c146db9a36b6809c5d05e02df34039d52627a72f,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/ui_hover.ogg,4ddd4f774f14450ae31033ce547b73853b04df54,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/ui_open.ogg,699b498488d18c97987680c723a7c289a2c9624a,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/ui_select.ogg,0f81a639ca63328d5c065b27d4000cbabc22065d,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/ui_toggle.ogg,3848ea8734b7b84a80ea72a5a3522706db3314a2,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/voice_enemy_0.ogg,d5e0cf3585abbe3e7c49c233011ea663de10d303,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/voice_enemy_1.ogg,da8d3b6eee71265e0bb6828c527a3ed337860db9,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/voice_enemy_2.ogg,5b42ed77fcf13d1ce2114c71234d0ac1267bbcce,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/voice_labor_0.ogg,1a03df195e69ccdef98cfcd2f87fa0aceffd4dad,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/voice_labor_1.ogg,3fa4ff4f03675bb08f47cbeb5d1b9632ff760877,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/voice_labor_2.ogg,be1ae3b740eadeb29f13d76a3960803e9ab8862f,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_chop_0.ogg,30fb995aab49d70e51b0c3a226fa45301ad4f760,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_chop_1.ogg,1ec513e8064c2f6148078daad7a7b4da65a49538,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_chop_2.ogg,17f4e310d406ebe5a732a2fad72e42465f64b1dc,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_craft_0.ogg,1c5143d308d587fdbb2fca4395d143f465d829a2,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_craft_1.ogg,1be507859bf30a8db94fd72e8dc23f21d5e39617,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_craft_2.ogg,e97002e600461d5c784800e04e94069a877d3265,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_mine_0.ogg,3346d1a9c624d31cdb6d4a67f2b0b405110880eb,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_mine_1.ogg,b5475fad4aedab16084e08e11c6d5a6f6f336b78,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/audio/sfx/work_mine_2.ogg,5bd4f3582815fe023c5ab347f03f66cedab3c46b,pack-only,0074413 and Kenney pack licenses
+runtime/frontend/models/buildings/conveyor/conveyor.blend,723e84db55c48b1651d33cb07ec5e5a3ba5de4e6,confirm-origin,9a46aca and conveyor source scenes
+runtime/frontend/models/buildings/conveyor/conveyor.fbx,d8bcdac306324ad69f21e1b91cdff59f52ffedc1,confirm-origin,9a46aca and conveyor source scenes
+runtime/frontend/models/buildings/conveyor/conveyor_turn_negz.blend,6e7752bafbb1f09534f2541b1431ae41f1ea7de8,confirm-origin,9a46aca and conveyor source scenes
+runtime/frontend/models/buildings/conveyor/conveyor_turn_negz.fbx,460476815ecb2cc19ae73f4b982622828bbf8276,confirm-origin,9a46aca and conveyor source scenes
+runtime/frontend/models/buildings/conveyor/conveyor_turn_posz.blend,b4af437a29c9e5bc894ab3f21961db81d4945392,confirm-origin,9a46aca and conveyor source scenes
+runtime/frontend/models/buildings/conveyor/conveyor_turn_posz.fbx,47635968957cc7409b05c6d8d7f5bcfad0bdde4e,confirm-origin,9a46aca and conveyor source scenes
+runtime/frontend/models/buildings/crafting_workshop/crafting_workshop_faceted.blend,f0238fee058395e5704d21d6096a17dc5c6d6d4c,project-source,faceted Blender mesh
+runtime/frontend/models/buildings/enemy_spawner/enemy_spawner_faceted.blend,7ff04cef744d18c1a2a8dd5e5cb2faf4c30606ae,project-source,faceted Blender mesh
+runtime/frontend/models/buildings/main_base/main_base_faceted.blend,9e1b0042fbc3c38a1ae9f548e633b75a291bbe00,project-source,faceted Blender mesh
+runtime/frontend/models/buildings/stockpile/stockpile_faceted.blend,9a7ee2762770d6013fd38f78b0a0f3ae1398f0d2,project-source,faceted Blender mesh
+runtime/frontend/models/buildings/stone_mine/stone_mine_faceted.blend,a81840705eb8b5be302f18b72f5e833ba29606ce,project-source,faceted Blender mesh
+runtime/frontend/models/buildings/tool_workshop/tool_workshop_faceted.blend,ca93138371160ce33863ea08bf15ddac6053c854,project-source,faceted Blender mesh
+runtime/frontend/models/buildings/tree_workshop/tree_workshop_faceted.blend,725bb23b644caa6c747ee8f829ca0239356aed2c,project-source,faceted Blender mesh
+runtime/frontend/models/entities/arrow/arrow_faceted.blend,e500aa8aa3d76281c601df6b440a403c5d514998,project-source,faceted Blender mesh
+runtime/frontend/models/entities/cannonball/cannonball_faceted.blend,d426df9f4a01688ecb768f08ee6d5b2dfcc7e085,project-source,faceted Blender mesh
+runtime/frontend/models/entities/labor/labor_faceted.blend,5df61e9df869480136b0f03cb3a795e1b2a0e730,project-source,faceted Blender mesh
+runtime/frontend/models/entities/log/log_faceted.blend,8f02b96a8862dc8e97028f41fb8ac4938e9a0af9,project-source,faceted Blender mesh
+runtime/frontend/models/entities/slime/slime_faceted.blend,899f782c14a4ac2d674d042fff6b5a22606eadfc,project-source,faceted Blender mesh
+runtime/frontend/models/entities/stone/stone_faceted.blend,0fe3b7c2e63789212d0f46c932c8487ec3f7e9b1,project-source,faceted Blender mesh
+runtime/frontend/textures/land_path.png,59ae095f03aedbe326617d732d895fb88f618ead,confirm-origin,legacy image
+runtime/frontend/ui/icons/arrow.svg,ffc511ad74b9ce229cf50592bf7179602c1d3666,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/axe.svg,5146f603c682a1b07439b758f5b58ab7258ff26b,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/back.svg,bab1067691cf024619aa9e1612eed96d8a0e366d,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/build.svg,b0d572badfd1f206e9bc292c94611e508080120d,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/cannon.svg,6f18ded9b9db25c504d4bf63868c55bb47ba94ab,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/cannonball.svg,5f97afde92a8c47705f210e06a41139a7e188811,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/close.svg,c680bc8554e1464bdcacc8c6b1a5d9726d8568eb,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/conveyor.svg,6efb4102f2f11263ce02e2be4cf960525ab7599e,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/crafting_workshop.svg,03335572e1ffdd2e8e18f5676816301010d26877,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/crossbow.svg,53b2f997004d15e443fac44e96f6464f80593636,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/delete.svg,c5fa17298c16f6f0c51c5b82094baab32fba6404,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/enemies.svg,428c98b7bde64e8c1cd42158a48ee906af315f9e,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/log.svg,ef8cc637a5a653a97070782d88ad562cd012ce31,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/pause.svg,b73ef763137cea8dc392031affae683f9bfc1883,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/pickaxe.svg,c6e2e3ada326d1a935c8a24c416c368ada997f1c,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/stockpile.svg,a3846762fcca0179b33a750cbb7249cc8f8c64a6,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/stone.svg,ab0bdb26445006eb63e479f77571cf1f45e7ee98,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/stone_mine.svg,a917de54da9ec63529c4262933d5eb89bcf001a2,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/tool_workshop.svg,f210fa9a6b9cdeb8ac3013016ba593b01c683e2e,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/tree_workshop.svg,14f0343979b40540df958b8ad75d41773ceeef42,project-source,0068165 and 6ef72b6
+runtime/frontend/ui/icons/workers.svg,d973a91492106ad96c5d54825b1d417e348386f4,project-source,0068165 and 6ef72b6
