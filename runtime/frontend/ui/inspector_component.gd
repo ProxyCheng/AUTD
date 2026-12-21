@@ -1,6 +1,30 @@
 class_name InspectorComponent
 extends Control
 
+# Inspector type keys map to the same artwork as the HUD and build cards.
+const ICONS: Dictionary = {
+	"hammer": preload("res://runtime/frontend/ui/icons/build.svg"),
+	"log": preload("res://runtime/frontend/ui/icons/log.svg"),
+	"stone": preload("res://runtime/frontend/ui/icons/stone.svg"),
+	"arrow": preload("res://runtime/frontend/ui/icons/arrow.svg"),
+	"cannonball": preload("res://runtime/frontend/ui/icons/cannonball.svg"),
+	"axe": preload("res://runtime/frontend/ui/icons/axe.svg"),
+	"pickaxe": preload("res://runtime/frontend/ui/icons/pickaxe.svg"),
+	"crossbow": preload("res://runtime/frontend/ui/icons/crossbow.svg"),
+	"cannon": preload("res://runtime/frontend/ui/icons/cannon.svg"),
+	"tree_workshop": preload("res://runtime/frontend/ui/icons/tree_workshop.svg"),
+	"stone_mine": preload("res://runtime/frontend/ui/icons/stone_mine.svg"),
+	"crafting_workshop": preload("res://runtime/frontend/ui/icons/crafting_workshop.svg"),
+	"tool_workshop": preload("res://runtime/frontend/ui/icons/tool_workshop.svg"),
+	"stockpile": preload("res://runtime/frontend/ui/icons/stockpile.svg"),
+	"conveyor": preload("res://runtime/frontend/ui/icons/conveyor.svg"),
+	"labor": preload("res://runtime/frontend/ui/icons/workers.svg"),
+	"slime": preload("res://runtime/frontend/ui/icons/enemies.svg"),
+}
+
+static func icon_for(in_type: String) -> Texture2D:
+	return ICONS.get(in_type)
+
 # 检视面板的可插拔组件基类:哑表现(AGENTS §1/§6) —— 只读 backend 可观察状态、
 # 经公开方法改状态;通过 supports() 声明自己服务的检视目标类型(Building 或 Entity);
 # 绑定后自行监听 backend 信号刷新(§5.4),不由面板级联 —— 面板只管绑定/解绑与标题。

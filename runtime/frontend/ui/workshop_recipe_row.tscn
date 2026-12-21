@@ -15,6 +15,7 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="Enabled" type="CheckBox" parent="Layout/Header"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_vertical = 4
@@ -22,52 +23,73 @@ tooltip_text = "Enable or disable this recipe"
 button_pressed = true
 
 [node name="Handle" type="Control" parent="Layout/Header"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(10, 14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
 [node name="Name" type="Label" parent="Layout/Header"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
+text_overrun_behavior = 3
 text = "Recipe"
 vertical_alignment = 1
 
 [node name="MoveUp" type="Button" parent="Layout/Header"]
-custom_minimum_size = Vector2(30, 24)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 12
+flat = true
+tooltip_text = "Move earlier"
 text = "▲"
 
 [node name="MoveDown" type="Button" parent="Layout/Header"]
-custom_minimum_size = Vector2(30, 24)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 12
+flat = true
+tooltip_text = "Move later"
 text = "▼"
 
 [node name="Items" type="HBoxContainer" parent="Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 
 [node name="ProgressRow" type="HBoxContainer" parent="Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="Work" type="Label" parent="Layout/ProgressRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.74, 0.82, 0.86, 1)
+tooltip_text = "Work per production cycle"
+
 [node name="Progress" type="ProgressBar" parent="Layout/ProgressRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 8)
+size_flags_vertical = 4
+custom_minimum_size = Vector2(0, 6)
 mouse_filter = 2
 show_percentage = false
 
 [node name="ProgressLabel" type="Label" parent="Layout/ProgressRow"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.68, 0.8, 1)
-theme_override_font_sizes/font_size = 10
-text = "进度 0%"
+theme_override_font_sizes/font_size = 11
+text = "Pending"
 vertical_alignment = 1

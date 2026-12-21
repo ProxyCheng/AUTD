@@ -41,13 +41,20 @@ corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_del"]
-bg_color = Color(0.6, 0.15, 0.18, 0.85)
+content_margin_left = 14.0
+bg_color = Color(0.32, 0.16, 0.19, 0.9)
+border_color = Color(0.78, 0.36, 0.34, 0.85)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_del_hover"]
+content_margin_left = 14.0
 bg_color = Color(0.75, 0.2, 0.24, 0.95)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
@@ -55,6 +62,7 @@ corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_del_pressed"]
+content_margin_left = 14.0
 bg_color = Color(0.45, 0.1, 0.13, 0.9)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
@@ -64,18 +72,16 @@ corner_radius_bottom_left = 5
 [node name="BuildingInspectorPanel" type="Control"]
 theme = ExtResource("12_theme")
 visible = false
-custom_minimum_size = Vector2(260, 0)
-anchors_preset = 6
+custom_minimum_size = Vector2(288, 0)
+anchors_preset = 1
 anchor_left = 1.0
-anchor_top = 0.5
 anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -268.0
-offset_top = -240.0
+offset_left = -296.0
+offset_top = 84.0
 offset_right = -8.0
-offset_bottom = 240.0
+offset_bottom = 564.0
 grow_horizontal = 0
-grow_vertical = 2
+grow_vertical = 1
 script = ExtResource("1_bip")
 
 [node name="Background" type="PanelContainer" parent="."]
@@ -87,15 +93,36 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="type_icon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 14.0
+offset_top = 9.0
+offset_right = 44.0
+offset_bottom = 39.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="divider" type="ColorRect" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 46.0
+offset_right = -12.0
+offset_bottom = 47.0
+color = Color(0.33, 0.46, 0.5, 0.55)
+mouse_filter = 2
+
 [node name="Title" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 16.0
-offset_top = 8.0
+offset_top = 10.0
 offset_right = -48.0
-offset_bottom = 36.0
+offset_bottom = 38.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 0.83, 0.47, 1)
 theme_override_font_sizes/font_size = 19
@@ -109,10 +136,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -36.0
-offset_top = 6.0
+offset_left = -40.0
+offset_top = 10.0
 offset_right = -10.0
-offset_bottom = 34.0
+offset_bottom = 38.0
 grow_horizontal = 0
 theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
@@ -123,12 +150,13 @@ icon_alignment = 1
 tooltip_text = "Close"
 
 [node name="Scroll" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = 44.0
+offset_top = 54.0
 offset_right = -12.0
 offset_bottom = -64.0
 grow_horizontal = 2
@@ -178,5 +206,8 @@ theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_del")
 theme_override_styles/hover = SubResource("StyleBoxFlat_del_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_del_pressed")
-icon = ExtResource("icon_delete")
 text = "Delete"
+alignment = 0
+icon = ExtResource("icon_delete")
+theme_override_constants/h_separation = 8
+tooltip_text = "Remove this building"

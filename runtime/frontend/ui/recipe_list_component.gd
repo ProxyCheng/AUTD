@@ -64,6 +64,7 @@ func refresh():
 		_refresh_deferred = true
 		return
 	_refresh_deferred = false
+	%Hint.text = "Recipes   /   Drag to reorder" if workshop.recipes.size() > 1 else "Recipe"
 	_list.populate(workshop)
 
 # 列表拖拽(含落位/回位动画)彻底结束 → 补做拖拽期间被推迟的刷新。

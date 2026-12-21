@@ -45,6 +45,8 @@ func configure(in_target: Object) -> bool:
 	_ensure_widgets()
 	_ensure_components()
 	_unbind_components()
+	if target != in_target:
+		%Scroll.scroll_vertical = 0
 	target = in_target
 	if target == null:
 		hide()
@@ -59,12 +61,17 @@ func configure(in_target: Object) -> bool:
 		return false
 	if _title_label:
 		_title_label.text = make_title(target)
+		var icon := InspectorComponent.icon_for(str(target.get(&"type")))
+		%type_icon.texture = icon
+		%type_icon.visible = icon != null
+		_title_label.offset_left = 52.0 if icon else 16.0
 	# 删除按钮仅建筑可用:实体(工人)检视不提供删除;部分建筑(如主基地)覆写
 	# is_removable() 为 false,同样不提供删除。
 	if _delete_button:
 		var building: Building = target as Building
 		_delete_button.visible = building != null and building.is_removable()
 	show()
+	_fit_content()
 	return true
 
 # 关闭检视(清空绑定,发 closed 信号,隐藏)。LevelActor/InspectMode 经此退出检视。
@@ -83,9 +90,21 @@ func make_title(in_target: Object) -> String:
 
 # —— 通用装配 ——
 
+func _fit_content():
+	if not visible or not is_inside_tree():
+		return
+	# Only the middle section scrolls. Keep the close button below the HUD.
+	var footer := 64.0 if %DeleteButton.visible else 16.0
+	%Scroll.offset_bottom = -footer
+	var needed: float = %Scroll.offset_top + %Components.get_combined_minimum_size().y + footer + 2.0
+	var available := get_viewport_rect().size.y - offset_top - 12.0
+	offset_bottom = offset_top + minf(needed, maxf(available, 160.0))
+
 func _ready():
 	_ensure_widgets()
 	_ensure_components()
+	%Components.minimum_size_changed.connect(_fit_content)
+	get_viewport().size_changed.connect(_fit_content)
 	# configure 可能早于 _ready(组件节点尚未就绪):这里补一次绑定
 	if target:
 		configure(target)

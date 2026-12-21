@@ -34,5 +34,6 @@ func refresh():
 	if turret and turret.state == "loading":
 		ratio = turret.load_progress
 	%operation.text = building.state.capitalize()
-	%cycle.visible = building.state in ["loading", "charging", "working"]
+	# Workshops already show the exact cycle on the active recipe.
+	%cycle.visible = turret != null and building.state in ["loading", "charging", "working"]
 	%cycle.value = ratio
