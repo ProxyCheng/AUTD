@@ -159,10 +159,14 @@ func set_mode(in_mode_id: StringName):
 			break
 	if mode:
 		mode.enter()
+	%battle_hud.get_node("%language").visible = mode is not InspectMode
 	mode_changed.emit()
 	# 仅"已有模式 → 切换"时发声:启动首个 set_mode 静默,inspect 另用开面板音。
 	if had_mode and in_mode_id != &"inspect":
 		AudioManager.sfx(&"ui_toggle")
+
+func _enter_tree():
+	BattleHud.setup_language()
 
 func _ready():
 	assert(level_data)

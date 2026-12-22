@@ -34,18 +34,25 @@ func _ready():
 	%rotate_left.pressed.connect(_rotate_placement.bind(false))
 	%rotate_right.pressed.connect(_rotate_placement.bind(true))
 	%footprint.draw.connect(_draw_footprint)
-	%rotate_left.text = _rotation_label("Left", &"rotate_building_left")
-	%rotate_right.text = _rotation_label("Right", &"rotate_building_right")
+	_refresh_rotation_labels()
 	for card: BuildingCard in %cards.get_children():
 		card.set_shortcut(card.get_index() + 1)
 		card.clicked.connect(_on_card_clicked.bind(String(card.name).trim_prefix("card_")))
+
+func _notification(in_what: int):
+	if in_what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh_rotation_labels()
+
+func _refresh_rotation_labels():
+	%rotate_left.text = _rotation_label("Left", &"rotate_building_left")
+	%rotate_right.text = _rotation_label("Right", &"rotate_building_right")
 
 func _rotation_label(in_label: String, in_action: StringName) -> String:
 	if not DisplayServer.is_touchscreen_available():
 		for event: InputEvent in InputMap.action_get_events(in_action):
 			if event is InputEventKey:
 				var code: Key = event.physical_keycode if event.physical_keycode else event.keycode
-				return "%s  [%s]" % [in_label, OS.get_keycode_string(code)]
+				return "%s  [%s]" % [tr(in_label), OS.get_keycode_string(code)]
 	return in_label
 
 func _highlight_card(in_type: String):

@@ -1,0 +1,430 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1 / 5   Crossbow"
+msgstr "1 / 5   架起弩塔"
+
+msgid "2 / 5   Cannon"
+msgstr "2 / 5   增援火炮"
+
+msgid "3 / 5   Sawmill"
+msgstr "3 / 5   采集原木"
+
+msgid "4 / 5   Stone Mine"
+msgstr "4 / 5   开采石料"
+
+msgid "5 / 5   Workshop"
+msgstr "5 / 5   制作弹药"
+
+msgid "The storm took our bridge. Hold the road for three waves until the ferry returns. Select Build."
+msgstr "风暴冲垮了桥。守住三波敌人，等渡船回来接我们。先点「建造」。"
+
+msgid "One down! More are coming. Select Build to add a cannon that hits groups."
+msgstr "干得好！后面还有一大群。点「建造」，架一门能打击成群敌人的火炮。"
+
+msgid "The ferry is still out at sea. Select Build to start making our own arrows."
+msgstr "海上还看不见渡船。得靠自己造箭了。点「建造」，先建一座伐木场。"
+
+msgid "Select Stone Mine. Miners will supply stone for arrows and cannonballs."
+msgstr "选择「采石场」。造箭和炮弹都需要石料。"
+
+msgid "Select Workshop. Workers turn logs and stone into arrows here."
+msgstr "选择「弹药工坊」。工人会在这里把原木和石料制成箭矢。"
+
+msgid "PAUSED"
+msgstr "已暂停"
+
+msgid "FERRY WATCH"
+msgstr "守望渡口"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Skip"
+msgstr "跳过"
+
+msgid "Assign the crew"
+msgstr "调派人手"
+
+msgid "Set building priority to 9. When jobs compete, free workers take higher priorities first."
+msgstr "把建筑优先级调到 9。多处缺人时，空闲工人会先接优先级高的任务。"
+
+msgid "Split the targets"
+msgstr "分配火力"
+
+msgid "Choose Strongest to hit the enemy with the most health. The crossbow can finish the leaders."
+msgstr "选「血量最高」，让火炮打击剩余生命最多的敌人，弩塔负责拦截最前面的敌人。"
+
+msgid "Return to the road"
+msgstr "返回战场"
+
+msgid "Close the panel to continue."
+msgstr "关闭面板，继续守卫渡口。"
+
+msgid "Ready for duty"
+msgstr "就位！"
+
+msgid "Select Back to leave build mode."
+msgstr "点「返回」，退出建造模式。"
+
+msgid "Crew orders"
+msgstr "下达命令"
+
+msgid "Select the cannon on the island to assign workers and choose targets."
+msgstr "点岛上刚建好的火炮，调整人员调度和攻击倾向。"
+
+msgid "Start the crew"
+msgstr "开工"
+
+msgid "Choose normal speed to let workers deliver supplies."
+msgstr "点 1x 恢复正常速度，让工人运送物资。"
+
+msgid "A sail on the horizon"
+msgstr "海面上出现了白帆"
+
+msgid "The ferry is in sight! Hold the road through the last wave."
+msgstr "看见渡船了！再守住最后一波，大家就能上船。"
+
+msgid "Supply line restored"
+msgstr "补给恢复"
+
+msgid "Select the workshop to reorder recipes. Move cannonballs first if the cannon runs low."
+msgstr "点弹药工坊可以调整配方顺序。缺炮弹时，把炮弹配方拖到最上面。"
+
+msgid "Cannon online!"
+msgstr "火炮开火了！"
+
+msgid "Watch the cannon"
+msgstr "观察火炮"
+
+msgid "The crew reloads between blasts. Each shot can hit several enemies."
+msgstr "工人会在两次射击之间装弹。一发炮弹能同时击中多个敌人。"
+
+msgid "Guard the castle"
+msgstr "守护城堡"
+
+msgid "Workers deliver arrows. Each enemy that slips through costs one life."
+msgstr "工人送箭，弩塔自动射击。每漏过一个敌人就会失去一点生命。"
+
+msgid "Select Build to finish the supply line."
+msgstr "点「建造」，补齐生产设施。"
+
+msgid "Select the highlighted building."
+msgstr "选择高亮的建筑。"
+
+msgid "Tap the gold tile or choose another open spot nearby."
+msgstr "点金色地块放置建筑，也可以选附近的空地。"
+
+msgid "Choose an open tile near the road."
+msgstr "在道路附近选择一块空地。"
+
+msgid "Build"
+msgstr "建造"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Crossbow"
+msgstr "弩塔"
+
+msgid "Cannon"
+msgstr "火炮"
+
+msgid "Sawmill"
+msgstr "伐木场"
+
+msgid "Stone Mine"
+msgstr "采石场"
+
+msgid "Workshop"
+msgstr "弹药工坊"
+
+msgid "Tool Shop"
+msgstr "工具坊"
+
+msgid "Stockpile"
+msgstr "料堆"
+
+msgid "Conveyor"
+msgstr "传送带"
+
+msgid "Left"
+msgstr "左转"
+
+msgid "Right"
+msgstr "右转"
+
+msgid "Rotate left"
+msgstr "向左旋转"
+
+msgid "Rotate right"
+msgstr "向右旋转"
+
+msgid "Choose a building"
+msgstr "选择建筑"
+
+msgid "Crossbow   /   Fires arrows at enemies"
+msgstr "弩塔   /   向敌人射箭"
+
+msgid "Cannon   /   Fires explosive cannonballs"
+msgstr "火炮   /   发射爆炸炮弹"
+
+msgid "Sawmill   /   Produces logs"
+msgstr "伐木场   /   采集原木"
+
+msgid "Stone Mine   /   Produces stone"
+msgstr "采石场   /   开采石料"
+
+msgid "Workshop   /   Makes arrows and cannonballs"
+msgstr "弹药工坊   /   制作箭矢和炮弹"
+
+msgid "Tool Shop   /   Makes axes, picks and hammers"
+msgstr "工具坊   /   制作斧、镐和锤"
+
+msgid "Stockpile   /   Stores one type of item"
+msgstr "料堆   /   储存一种物品"
+
+msgid "Conveyor   /   Moves items toward the arrow"
+msgstr "传送带   /   按箭头方向运送物品"
+
+msgid "Blocked"
+msgstr "受阻"
+
+msgid "Occupied"
+msgstr "已占用"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "Building priority"
+msgstr "建筑优先级"
+
+msgid "Target Preference"
+msgstr "攻击倾向"
+
+msgid "Nearest"
+msgstr "距离最近"
+
+msgid "Front"
+msgstr "最前方"
+
+msgid "Last"
+msgstr "最后方"
+
+msgid "Strongest"
+msgstr "血量最高"
+
+msgid "Building"
+msgstr "建筑"
+
+msgid "Worker"
+msgstr "工人"
+
+msgid "Slime"
+msgstr "史莱姆"
+
+msgid "Delete"
+msgstr "拆除"
+
+msgid "Remove this building"
+msgstr "拆除这座建筑"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Recipe"
+msgstr "配方"
+
+msgid "Recipes   /   Drag to reorder"
+msgstr "配方   /   拖动调整顺序"
+
+msgid "Enable or disable this recipe"
+msgstr "启用或停用此配方"
+
+msgid "Move earlier"
+msgstr "上移"
+
+msgid "Move later"
+msgstr "下移"
+
+msgid "Work per production cycle"
+msgstr "每轮生产所需工作量"
+
+msgid "%s work"
+msgstr "工作量 %s"
+
+msgid "%s\nPer cycle above, stock / capacity below"
+msgstr "%s\n上方为每轮数量，下方为库存和容量"
+
+msgid "In storage   %d"
+msgstr "库存   %d"
+
+msgid "No items in storage"
+msgstr "暂无库存"
+
+msgid "Pending"
+msgstr "等待中"
+
+msgid "Off"
+msgstr "已停用"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "empty"
+msgstr "空"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "Moving"
+msgstr "搬运中"
+
+msgid "Walking"
+msgstr "行走中"
+
+msgid "Picking up"
+msgstr "取货中"
+
+msgid "Delivering"
+msgstr "运送中"
+
+msgid "Working"
+msgstr "工作中"
+
+msgid "Stunned"
+msgstr "眩晕"
+
+msgid "Down"
+msgstr "倒下"
+
+msgid "Charging"
+msgstr "蓄力中"
+
+msgid "Firing"
+msgstr "射击中"
+
+msgid "Loading"
+msgstr "装填中"
+
+msgid "Fire"
+msgstr "射击"
+
+msgid "HP   %d / %d"
+msgstr "生命   %d / %d"
+
+msgid "  durability %d/%d"
+msgstr "  耐久 %d/%d"
+
+msgid "Log"
+msgstr "原木"
+
+msgid "Stone"
+msgstr "石料"
+
+msgid "Arrow"
+msgstr "箭矢"
+
+msgid "Cannonball"
+msgstr "炮弹"
+
+msgid "Axe"
+msgstr "斧"
+
+msgid "Pickaxe"
+msgstr "镐"
+
+msgid "Hammer"
+msgstr "锤"
+
+msgid "Logs in storage"
+msgstr "原木库存"
+
+msgid "Stone in storage"
+msgstr "石料库存"
+
+msgid "Arrows in storage"
+msgstr "箭矢库存"
+
+msgid "Cannonballs in storage"
+msgstr "炮弹库存"
+
+msgid "Axes in storage"
+msgstr "斧库存"
+
+msgid "Pickaxes in storage"
+msgstr "镐库存"
+
+msgid "%s in storage: %d"
+msgstr "%s库存：%d"
+
+msgid "Workers"
+msgstr "工人"
+
+msgid "Enemies"
+msgstr "敌人"
+
+msgid "Normal speed"
+msgstr "正常速度"
+
+msgid "Double speed"
+msgstr "两倍速"
+
+msgid "Triple speed"
+msgstr "三倍速"
+
+msgid "Pause simulation"
+msgstr "暂停"
+
+msgid "Next  %ds"
+msgstr "下次  %d秒"
+
+msgid "Clear lane"
+msgstr "道路安全"
+
+msgid "Wave %d/%d     Lives %d     Kills %d"
+msgstr "第 %d/%d 波     生命 %d     击杀 %d"
+
+msgid "Defense complete"
+msgstr "守卫成功"
+
+msgid "Base overrun"
+msgstr "城堡失守"
+
+msgid "%d left   /   Keep your towers supplied"
+msgstr "剩余 %d 个敌人   /   注意弹药补给"
+
+msgid "Wave %d cleared!   +%d cannonballs at base"
+msgstr "第 %d 波击退！城堡收到 %d 枚炮弹"
+
+msgid "Build a crossbow beside the road."
+msgstr "在路边建一座弩塔。"
+
+msgid "The ferry made it!"
+msgstr "渡船靠岸，全员获救！"
+
+msgid "Wave %d/%d    |    %d kills    |    %d lives left"
+msgstr "第 %d/%d 波    ·    击杀 %d    ·    剩余生命 %d"
+
+msgid "Play again"
+msgstr "再玩一次"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "English"
+msgstr "简体中文"
+
+msgid "Assigned workers / total crew"
+msgstr "已派工人数 / 工人总数"
+
+msgid "Orders issued"
+msgstr "命令已下达"
+
+msgid "Close the panel. The helmet above shows assigned workers out of your total crew."
+msgstr "关闭面板。留意顶部头盔旁的数字，左边是已派工人数，右边是工人总数。"
+
+msgid "%d left   /   The ferry is in sight!"
+msgstr "剩余 %d 个敌人   /   看见渡船了！"

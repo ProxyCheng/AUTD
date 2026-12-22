@@ -131,11 +131,13 @@ theme_override_constants/separation = 4
 layout_mode = 2
 texture = ExtResource("workers")
 stretch_mode = 5
-tooltip_text = "Workers"
+tooltip_text = "Assigned workers / total crew"
 
 [node name="workers" type="Label" parent="watch/row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 0)
+mouse_filter = 0
+tooltip_text = "Assigned workers / total crew"
+custom_minimum_size = Vector2(52, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "0"
@@ -148,7 +150,7 @@ tooltip_text = "Enemies"
 
 [node name="enemies" type="Label" parent="watch/row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "0"
@@ -244,6 +246,16 @@ show_percentage = false
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
+
+[node name="language" type="Button" parent="."]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -105.0
+offset_right = -16.0
+offset_top = 78.0
+offset_bottom = 112.0
+tooltip_text = "Language"
 
 [node name="outcome" type="CanvasLayer" parent="."]
 unique_name_in_owner = true

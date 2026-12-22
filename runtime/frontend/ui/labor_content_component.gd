@@ -93,12 +93,12 @@ func _content_text(in_head: Bag, in_hand: Bag) -> String:
 func _bag_text(in_bag: Bag) -> String:
 	var lines: Array[String] = []
 	for item_type: String in in_bag.types():
-		var line: String = "%s  %d" % [item_type, in_bag.count_of(item_type)]
+		var line: String = "%s  %d" % [tr(item_type.capitalize()), in_bag.count_of(item_type)]
 		var carrier: Object = in_bag.peek_state(item_type)
 		# 顺序:is_instance_valid(对 freed 安全)→ 才 `is`;在 freed 实例上做 `is` 会崩
 		# (同 Bag._drop_entry 的注释,§5.8)。
 		if is_instance_valid(carrier) and carrier is Tool:
 			var tool: Tool = carrier
-			line += "  durability %d/%d" % [roundi(tool.durability), roundi(tool.max_durability)]
+			line += tr("  durability %d/%d") % [roundi(tool.durability), roundi(tool.max_durability)]
 		lines.append(line)
 	return "\n".join(lines)

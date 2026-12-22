@@ -98,7 +98,7 @@ func _refresh_visual():
 	%MoveUp.visible = can_reorder
 	%MoveDown.visible = can_reorder
 	%Items.modulate.a = 1.0 if _recipe.enabled else 0.45
-	%Work.text = "%s work" % String.num(_recipe.workload_per_unit, 1).trim_suffix(".0")
+	%Work.text = tr("%s work") % String.num(_recipe.workload_per_unit, 1).trim_suffix(".0")
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color("20494b") if _is_active else Color("102630")
 	panel.border_color = Color("56c9bb") if _is_active else Color("395463")
@@ -138,7 +138,7 @@ func _add_item(in_type: String, in_amount: int):
 	column.custom_minimum_size.x = 50
 	column.add_theme_constant_override(&"separation", 2)
 	column.mouse_filter = Control.MOUSE_FILTER_PASS
-	column.tooltip_text = "%s\nPer cycle above, stock / capacity below" % in_type.capitalize()
+	column.tooltip_text = tr("%s\nPer cycle above, stock / capacity below") % tr(in_type.capitalize())
 	%Items.add_child(column)
 	var amount := HBoxContainer.new()
 	amount.alignment = BoxContainer.ALIGNMENT_CENTER

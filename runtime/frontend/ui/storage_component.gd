@@ -28,7 +28,7 @@ func refresh():
 	var types: Array[String] = []
 	if is_instance_valid(_bag):
 		types = _bag.types()
-	%summary.text = "In storage   %d" % (_bag.count if is_instance_valid(_bag) else 0)
+	%summary.text = tr("In storage   %d") % (_bag.count if is_instance_valid(_bag) else 0)
 	%EmptyLabel.visible = types.is_empty()
 	while _rows.size() < types.size():
 		_add_row()

@@ -70,4 +70,4 @@ func refresh():
 			# 与头顶血条同色:敌对红 / 友方绿
 			_health_fill.bg_color = EntityHealthBar.color_for(creature)
 	if _health_label:
-		_health_label.text = "HP   %d / %d" % [roundi(creature.health), roundi(creature.max_health)]
+		_health_label.text = tr("HP   %d / %d") % [roundi(creature.health), roundi(creature.max_health)]

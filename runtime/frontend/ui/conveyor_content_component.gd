@@ -96,7 +96,7 @@ func _content_text(in_bag: Bag) -> String:
 		return "empty"
 	var lines: Array[String] = []
 	for item_type: String in in_bag.types():
-		lines.append("%s  %d" % [item_type, in_bag.count_of(item_type)])
+		lines.append("%s  %d" % [tr(item_type.capitalize()), in_bag.count_of(item_type)])
 	if lines.is_empty():
 		return "empty"
 	return "\n".join(lines)

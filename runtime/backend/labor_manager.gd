@@ -32,6 +32,12 @@ class TaskRecord:
 		sequence = in_sequence
 
 
+signal assigned_count_changed()
+
+var assigned_count: int:
+	get:
+		return _assigned.size()
+
 signal task_completed(task: LaborTask)
 signal task_cancelled(task: LaborTask)
 
@@ -119,6 +125,8 @@ func _dispatch(in_record: TaskRecord, in_requester: Labor) -> BehaviorTree:
 		_idle.erase(worker)
 		_assigned.set(worker, in_record)
 		in_record.workers.append(worker)
+	if not chosen.is_empty():
+		assigned_count_changed.emit()
 	var requester_tree: BehaviorTree = null
 	for worker: Labor in chosen:
 		var tree := _make_job_wrapper(in_record.task, worker)
@@ -145,6 +153,7 @@ func _assign_tree(in_labor: Labor, in_tree: BehaviorTree):
 func _release_worker(in_labor: Labor, in_record: TaskRecord):
 	_assigned.erase(in_labor)
 	in_record.workers.erase(in_labor)
+	assigned_count_changed.emit()
 	if in_record.workers.is_empty():
 		_finish_record(in_record)
 
