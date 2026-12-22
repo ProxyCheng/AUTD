@@ -111,10 +111,18 @@ func _process(_delta: float):
 	_set_preview_full(_is_selected_in_editor())
 
 func _is_selected_in_editor() -> bool:
-	var sel := EditorInterface.get_selection()
-	if sel == null:
+	# EditorInterface is registered only in editor builds; referencing it by
+	# name fails to compile when the exported project loads in a release template.
+	var editor_interface: Object = Engine.get_singleton(&"EditorInterface")
+	if editor_interface == null:
 		return false
-	for n: Node in sel.get_selected_nodes():
+	var selection: Object = editor_interface.call(&"get_selection")
+	if selection == null:
+		return false
+	var selected_nodes: Variant = selection.call(&"get_selected_nodes")
+	if selected_nodes is not Array:
+		return false
+	for n: Node in selected_nodes:
 		if n == self:
 			return true
 	return false
