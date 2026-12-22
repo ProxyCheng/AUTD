@@ -131,7 +131,7 @@ func _refresh_wave():
 	if gate.finished:
 		%tip.text = "Defense complete" if gate.lives > 0 else "Base overrun"
 	elif gate.remaining < gate.wave_size:
-		var hint := "Add a cannon beside the road" if gate.wave == 1 else "Keep your towers supplied"
+		var hint := "Keep your towers supplied"
 		%tip.text = "%d left   /   %s" % [gate.remaining, hint]
 	_refresh_population.call_deferred()
 

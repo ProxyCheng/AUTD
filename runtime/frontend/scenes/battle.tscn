@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://cq1l2latit2rm"]
 
+[ext_resource type="PackedScene" path="res://runtime/frontend/ui/defense_guide.tscn" id="guide"]
 [ext_resource type="Script" uid="uid://b42qx2nl1vytj" path="res://runtime/frontend/scenes/level_actor.gd" id="1_cwvjj"]
 [ext_resource type="Resource" uid="uid://dhr454yo06se8" path="res://runtime/configs/level0.tres" id="2_cwvjj"]
 [ext_resource type="Script" uid="uid://b56h3tshhgch3" path="res://runtime/frontend/actors/map_actor.gd" id="3_1kist"]
@@ -171,6 +172,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="build_button" type="Button" parent="modes/roaming/ui"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -189,6 +191,7 @@ icon = ExtResource("icon_build")
 text = "Build"
 
 [node name="building" type="Node" parent="modes" unique_id=348069599]
+unique_name_in_owner = true
 script = ExtResource("9_sfvfk")
 
 [node name="ui" type="Control" parent="modes/building" unique_id=994196821]
@@ -295,6 +298,7 @@ alignment = 1
 layout_mode = 2
 
 [node name="card_cannon" parent="modes/building/ui/tray/layout/cards" unique_id=2008288346 instance=ExtResource("14_vrdxo")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="card_tree_workshop" parent="modes/building/ui/tray/layout/cards" unique_id=1109757853 instance=ExtResource("9_ctree")]
@@ -336,3 +340,6 @@ script = ExtResource("15_host")
 [node name="audio" type="Node3D" parent="." unique_id=2062688518]
 unique_name_in_owner = true
 script = ExtResource("19_twb3a")
+
+[node name="guide" parent="." instance=ExtResource("guide")]
+unique_name_in_owner = true

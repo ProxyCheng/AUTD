@@ -1,6 +1,8 @@
 class_name BuildingMode
 extends Mode
 
+signal blueprint_changed()
+
 const PREVIEW_TRANSPARENCY: float = 0.28
 const VALID: Color = Color("80ffe2")
 const BLOCKED: Color = Color("ff7665")
@@ -218,6 +220,7 @@ func _on_card_clicked(in_building_type: String):
 	_apply_preview_transparency(building_model)
 	_apply_preview_direction()
 	_preview_holder.hide()
+	blueprint_changed.emit()
 
 func _apply_preview_transparency(in_root: Node):
 	for child: Node in in_root.find_children("*", "GeometryInstance3D", true, false):

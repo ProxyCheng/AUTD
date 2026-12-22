@@ -12,6 +12,7 @@ var speed: float = 1.0:
 		speed = in_speed
 		speed_changed.emit(speed)
 
+signal mode_changed()
 signal speed_changed(rate: float)
 
 var level: Level = null
@@ -158,6 +159,7 @@ func set_mode(in_mode_id: StringName):
 			break
 	if mode:
 		mode.enter()
+	mode_changed.emit()
 	# 仅"已有模式 → 切换"时发声:启动首个 set_mode 静默,inspect 另用开面板音。
 	if had_mode and in_mode_id != &"inspect":
 		AudioManager.sfx(&"ui_toggle")
@@ -183,6 +185,8 @@ func _ready():
 	get_camera().tapped.connect(_on_camera_tapped)
 
 	set_mode(&"roaming")
+	if level_data.resource_path == "res://runtime/configs/level0.tres":
+		%guide.bind(self)
 
 # 启动背景音乐与环境音;素材与授权见 runtime/frontend/audio/LICENSES/。
 # 资源未登记时 AudioManager 静默跳过,故可先行调用。
