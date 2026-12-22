@@ -34,6 +34,7 @@ func _notification(in_what: int):
 			if _level.gate.finished:
 				_refresh_result(_level.gate.lives > 0)
 
+signal readings_changed()
 signal speed_requested(rate: float)
 
 var _level: Level = null
@@ -119,6 +120,7 @@ func _refresh_inventory():
 		label.text = str(count) if count < 1000 else "%.1fk" % (count / 1000.0)
 		label.tooltip_text = tr("%s in storage: %d") % [tr(String(label.name).capitalize()), count]
 		label.mouse_filter = Control.MOUSE_FILTER_STOP
+	readings_changed.emit()
 
 func _on_entities_changed(in_added: Array, in_removed: Array):
 	if not in_added.is_empty() or not in_removed.is_empty():
@@ -143,6 +145,7 @@ func _refresh_population():
 			enemies += 1
 	%workers.text = "%d/%d" % [_level.labor_manager.assigned_count, workers]
 	%enemies.text = str(enemies)
+	readings_changed.emit()
 
 func _on_cells_changed(in_cells: Dictionary):
 	for axis: Vector2i in in_cells:
@@ -170,7 +173,7 @@ func _refresh_countdown():
 			continue
 		if remaining < 0 or source.seconds_to_spawn < remaining:
 			remaining = source.seconds_to_spawn
-	%next_spawn.text = tr("Next  %ds") % remaining if remaining >= 0 else "Clear lane"
+	%next_spawn.text = tr("Next  %ds") % remaining if remaining >= 0 else "No more spawns"
 
 func _refresh_wave():
 	var gate := _level.gate

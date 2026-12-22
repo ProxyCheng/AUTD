@@ -52,14 +52,23 @@ func _run():
 	_check(guide.visible and battle.speed == 0.0, "opening pause")
 	await _build(battle, guide, 0)
 	await _exit_build(battle, guide)
+	var tower := level.map.get_cell(Vector2i(4, 3)).building as Crossbow
+	var notice: Control = battle.get_building_actor(tower).get_node("%notice")
+	_check(tower.missing_input == "arrow" and notice.visible, "tower needs local ammo")
+	await _lesson(guide, "%arrow_icon")
+	await _lesson(guide, "%clock")
 	_check(battle.speed == 1.0, "start after crossbow")
 	battle.speed = 2.0
 	for i: int in 600:
 		level.tick(0.05)
+		if i == 199:
+			_check(not notice.visible and tower.operation_issue != Workshop.Issue.NoOperator, "staffed tower clears warning")
 		guide._process(0.05)
 		if battle.speed == 0.0:
 			break
 	_check(level.gate.kills == 1 and battle.speed == 0.0, "pause after first kill")
+	await _lesson(guide, "%defense")
+	await _lesson(guide, "%watch")
 	await _build(battle, guide, 1)
 	await _exit_build(battle, guide)
 	var cannon := level.map.get_cell(Vector2i(6, 3)).building as Cannon
@@ -85,6 +94,8 @@ func _run():
 		if battle.speed == 0.0:
 			break
 	_check(level.gate.wave == 2 and battle.speed == 0.0, "supply break")
+	await _lesson(guide, "%log_icon")
+	await _lesson(guide, "%axe_icon")
 	for i: int in range(2, 5):
 		await _build(battle, guide, i)
 	await _exit_build(battle, guide)
@@ -120,3 +131,12 @@ func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
 
 func _exit_build(in_battle: LevelActor, in_guide: DefenseGuide):
 	await _check_focus(in_guide, in_battle.get_node("%back_button").get_global_rect().get_center())
+
+func _lesson(in_guide: DefenseGuide, in_key: String):
+	await process_frame
+	await process_frame
+	var button: Button = in_guide.get_node("%advance")
+	_check(button.is_visible_in_tree() and in_guide._target == current_scene.get_node("%battle_hud").get_node(in_key), in_key)
+	_check(current_scene.speed == 0.0 and in_guide.get_node("%spotlight").visible, "reading pause")
+
+	_tap(button.get_global_rect().get_center())

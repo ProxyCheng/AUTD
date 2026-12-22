@@ -428,3 +428,78 @@ msgstr "关闭面板。留意顶部头盔旁的数字，左边是已派工人数
 
 msgid "%d left   /   The ferry is in sight!"
 msgstr "剩余 %d 个敌人   /   看见渡船了！"
+
+msgid "HUD GUIDE"
+msgstr "顶部读数"
+
+msgid "Skip guide"
+msgstr "跳过教程"
+
+msgid "Continue"
+msgstr "继续"
+
+msgid "Ammo in storage"
+msgstr "库存里有多少弹药？"
+
+msgid "Arrows: %s. Cannonballs: %s. Workers carry ammo to each tower and operate it. A red ! shows what is missing there."
+msgstr "箭矢 %s 支，炮弹 %s 枚。工人要先把弹药运到塔里，再上岗操作。建筑头顶的红色叹号旁会显示缺少的物品。"
+
+msgid "Control time"
+msgstr "掌握时间"
+
+msgid "Pause to build or inspect. 1x runs at normal speed. 2x and 3x speed up workers and enemies alike."
+msgstr "暂停时也能建造和查看建筑。1x 是正常速度，2x 和 3x 会让工人和敌人一起加速。"
+
+msgid "Read the battle"
+msgstr "还要守多久？"
+
+msgid "Wave %d of %d. Lives: %d. Kills: %d. The bar counts enemies defeated or past your towers this wave. Each breach costs one life."
+msgstr "第 %d 波，共 %d 波。剩余生命 %d，累计击杀 %d。进度条计算本波已击杀和已漏过的敌人，每漏一个扣一点生命。"
+
+msgid "Crew and enemies"
+msgstr "人手与敌情"
+
+msgid "Next enemy in %d s."
+msgstr "%d 秒后出现下一个敌人。"
+
+msgid "No more spawns this wave."
+msgstr "本波不会再出现新敌人。"
+
+msgid "Helmet: %s assigned / total. A yellow ! means no operator yet. Red mask: %s enemies on the road. %s"
+msgstr "头盔 %s 表示已派工人数和总人数。黄色叹号表示还没派到人。红色面具表示路上还有 %s 个敌人。%s"
+
+msgid "Raw materials"
+msgstr "制作弹药需要什么？"
+
+msgid "Logs: %s. Stone: %s. The workshop needs a worker, one log and one stone per arrow. Goods being carried are not counted."
+msgstr "原木 %s，石料 %s。弹药工坊要有工人操作，每支箭消耗一份原木和一份石料。库存不含运输中的物品。"
+
+msgid "Tools in storage"
+msgstr "工具能加快生产"
+
+msgid "Axes: %s for logging. Picks: %s for mining. Workers can work without tools, but more slowly. A blue ! means output storage is full."
+msgstr "斧 %s 把，用于伐木。镐 %s 把，用于采石。没有工具也能干活，只是慢一些。蓝色叹号表示成品仓已满。"
+
+msgid "Living enemies on the road"
+msgstr "场上的存活敌人数"
+
+msgid "Time until the next enemy appears"
+msgstr "距离下一个敌人出现的时间"
+
+msgid "No more spawns"
+msgstr "本波已出完"
+
+msgid "Waiting for %s"
+msgstr "等待送达：%s"
+
+msgid "No operator. Raise priority."
+msgstr "缺人操作，可提高优先级"
+
+msgid "Operator on the way"
+msgstr "工人正在赶来"
+
+msgid "Output full. Make room."
+msgstr "成品仓已满，请腾出空间"
+
+msgid "All recipes disabled"
+msgstr "所有配方已停用"

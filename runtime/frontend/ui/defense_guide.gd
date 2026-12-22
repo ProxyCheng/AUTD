@@ -1,6 +1,8 @@
 class_name DefenseGuide
 extends Control
 
+enum Lesson { Ammo, Speed, Defense, Crew, Materials, Tools }
+
 const GOLD: Color = Color("ffd479")
 const ORDER: Array[String] = ["crossbow", "cannon", "tree_workshop", "stone_mine", "crafting_workshop"]
 const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3), Vector2i(4, 5), Vector2i(5, 5), Vector2i(6, 5)]
@@ -17,6 +19,10 @@ const BRIEFINGS: Array[String] = [
 @onready var _mask: ShaderMaterial = %spotlight.material
 
 var _actor: LevelActor = null
+var _lessons: Array[Lesson] = []
+var _explained_ammo: bool = false
+var _ammo_tower: Building = null
+var _end_target: Label = null
 var _target: Control = null
 var _cell: Cell = null
 var _phase: float = 0.0
@@ -37,6 +43,8 @@ func bind(in_actor: LevelActor):
 	level.map.cells_changed.connect(_on_cells_changed)
 	level.gate.wave_changed.connect(_on_wave_changed)
 	level.gate.battle_finished.connect(_on_battle_finished)
+	_actor.get_node("%battle_hud").readings_changed.connect(_on_readings_changed)
+	%advance.pressed.connect(_on_advance_pressed)
 	%skip.pressed.connect(_dismiss)
 	show()
 	_pause_for_building()
@@ -59,11 +67,17 @@ func _next_build() -> int:
 	return -1
 
 func _on_mode_changed():
+	_lessons.clear()
 	if _actor.mode is BuildingMode:
 		if _next_build() >= 0:
 			_pause_for_building()
 	elif _actor.mode is RoamingMode and _next_build() < 0 and (_unlocked == 1 or _managed):
-		_resume()
+		if _unlocked == 1 and not _explained_ammo and _resume_rate > 0.0:
+			_explained_ammo = true
+			_ammo_tower = _find("crossbow").building
+			_lessons.assign([Lesson.Ammo, Lesson.Speed])
+		else:
+			_resume()
 	_refresh()
 
 func _pause_for_building():
@@ -80,6 +94,8 @@ func _on_wave_changed():
 		_unlocked = ORDER.size()
 		if _next_build() >= 0:
 			_pause_for_building()
+			if _actor.mode is RoamingMode and _resume_rate > 0.0:
+				_lessons.assign([Lesson.Materials, Lesson.Tools])
 	elif _unlocked == 1 and gate.kills > 0:
 		_unlocked = 2
 		# Allow the first impact to play before freezing the field.
@@ -87,8 +103,9 @@ func _on_wave_changed():
 			_pause_delay = 0.8
 	_refresh()
 
-@warning_ignore("unused_parameter")
 func _on_speed_requested(in_rate: float):
+	if in_rate > 0.0:
+		_lessons.clear()
 	_pause_delay = 0.0
 	_resume_rate = 0.0
 	_refresh()
@@ -130,6 +147,7 @@ func _on_battle_finished(in_won: bool):
 	_dismiss()
 
 func _dismiss():
+	_lessons.clear()
 	_resume()
 	hide()
 	queue_free()
@@ -140,12 +158,65 @@ func _step(in_title: String, in_body: String):
 	%status.text = "PAUSED" if _actor.speed == 0.0 else "FERRY WATCH"
 	%skip.text = "Done" if _unlocked == ORDER.size() and _next_build() < 0 and _managed and _actor.mode is RoamingMode else "Skip"
 
+func _on_readings_changed():
+	if not _lessons.is_empty():
+		_show_lesson()
+
+func _on_advance_pressed():
+	if _lessons.is_empty():
+		return
+	_lessons.pop_front()
+	if _lessons.is_empty() and _next_build() < 0 and (_unlocked == 1 or _managed):
+		_resume()
+	_refresh()
+
+func _show_lesson():
+	var hud: BattleHud = _actor.get_node("%battle_hud")
+	var gate := _actor.level.gate
+	%advance.show()
+	match _lessons.front():
+		Lesson.Ammo:
+			_target = hud.get_node("%arrow_icon")
+			_end_target = hud.get_node("%cannonball")
+			_step("Ammo in storage", tr("Arrows: %s. Cannonballs: %s. Workers carry ammo to each tower and operate it. A red ! shows what is missing there.") % [hud.get_node("%arrow").text, _end_target.text])
+		Lesson.Speed:
+			_target = hud.get_node("%clock")
+			_step("Control time", "Pause to build or inspect. 1x runs at normal speed. 2x and 3x speed up workers and enemies alike.")
+		Lesson.Defense:
+			_target = hud.get_node("%defense")
+			_step("Read the battle", tr("Wave %d of %d. Lives: %d. Kills: %d. The bar counts enemies defeated or past your towers this wave. Each breach costs one life.") % [gate.wave, gate.wave_count, gate.lives, gate.kills])
+		Lesson.Crew:
+			_target = hud.get_node("%watch")
+			var countdown := tr("Next enemy in %d s.") % gate.seconds_to_spawn if gate.seconds_to_spawn >= 0 else tr("No more spawns this wave.")
+			_step("Crew and enemies", tr("Helmet: %s assigned / total. A yellow ! means no operator yet. Red mask: %s enemies on the road. %s") % [hud.get_node("%workers").text, hud.get_node("%enemies").text, countdown])
+		Lesson.Materials:
+			_target = hud.get_node("%log_icon")
+			_end_target = hud.get_node("%stone")
+			_step("Raw materials", tr("Logs: %s. Stone: %s. The workshop needs a worker, one log and one stone per arrow. Goods being carried are not counted.") % [hud.get_node("%log").text, _end_target.text])
+		Lesson.Tools:
+			_target = hud.get_node("%axe_icon")
+			_end_target = hud.get_node("%pickaxe")
+			_step("Tools in storage", tr("Axes: %s for logging. Picks: %s for mining. Workers can work without tools, but more slowly. A blue ! means output storage is full.") % [hud.get_node("%axe").text, _end_target.text])
+	%status.text = "HUD GUIDE"
+	%skip.text = "Skip guide"
+
+func _target_bounds() -> Rect2:
+	var bounds := _target.get_global_rect()
+	if _end_target:
+		bounds = bounds.merge(_end_target.get_global_rect())
+	return bounds
+
 func _refresh():
 	queue_redraw()
 	%spotlight.hide()
 	%panel.position = _panel_home
 	_target = null
+	_end_target = null
 	_cell = null
+	%advance.hide()
+	if not _lessons.is_empty():
+		_show_lesson()
+		return
 	var mode := _actor.mode
 	var next := _next_build()
 	var inspector: Control = _actor.get_node("%InspectorPanel")
@@ -211,6 +282,8 @@ func _process(in_delta: float):
 		_pause_delay -= in_delta
 		if _pause_delay <= 0.0 and _actor.speed > 0.0:
 			_pause_for_building()
+			if _actor.mode is RoamingMode:
+				_lessons.assign([Lesson.Defense, Lesson.Crew])
 			_refresh()
 	if visible and (_target or _cell):
 		_phase += in_delta * 4.0
@@ -221,7 +294,7 @@ func _update_focus():
 	var bounds := Rect2()
 	var radius := 14.0
 	if _target and _target.is_visible_in_tree():
-		bounds = _target.get_global_rect().grow(5.0)
+		bounds = _target_bounds().grow(5.0)
 	elif _cell:
 		var camera := _actor.get_camera()
 		var center := Vector3(_cell.axis.x, 0.0, _cell.axis.y)
@@ -236,6 +309,16 @@ func _update_focus():
 	if not focus:
 		%panel.position = _panel_home
 		return
+	# Pair the island-wide count with the actual tower's empty ammo badge.
+	var notice_radius := 0.0
+	if not _lessons.is_empty() and _lessons.front() == Lesson.Ammo and is_instance_valid(_ammo_tower):
+		var actor := _actor.get_building_actor(_ammo_tower)
+		if actor:
+			var notice: Control = actor.get_node("%notice")
+			if notice.is_visible_in_tree():
+				_mask.set_shader_parameter(&"notice_center", notice.get_global_rect().get_center())
+				notice_radius = notice.size.length() * 0.5 + 4.0
+	_mask.set_shader_parameter(&"notice_radius", notice_radius)
 	_mask.set_shader_parameter(&"canvas_size", size)
 	_mask.set_shader_parameter(&"center", bounds.get_center())
 	_mask.set_shader_parameter(&"half_size", bounds.size * 0.5)
@@ -248,7 +331,7 @@ func _update_focus():
 		var inspector: Control = _actor.get_node("%InspectorPanel")
 		x = maxf(12.0, inspector.get_global_rect().position.x - panel_size.x - 24.0)
 		y = maxf(82.0, bounds.get_center().y - panel_size.y * 0.5)
-	elif y < 12.0:
+	elif y < 12.0 or not _lessons.is_empty():
 		y = bounds.end.y + 42.0
 	%panel.position = Vector2(x, y).round()
 
@@ -256,12 +339,20 @@ func _draw():
 	var bounce := 3.0 * sin(_phase)
 	var tip := Vector2.ZERO
 	if _target:
-		var bounds := _target.get_global_rect().grow(3.0)
+		var bounds := _target_bounds().grow(3.0)
 		if not %spotlight.visible:
 			draw_rect(bounds, GOLD, false, 2.0)
 		tip = Vector2(bounds.get_center().x, bounds.position.y - 5.0)
 		if _target is BuildingCard and not %spotlight.visible:
 			tip = bounds.position + Vector2(bounds.size.x - 15.0, 27.0)
+		if not _lessons.is_empty():
+			tip.y = bounds.end.y + 7.0 + bounce
+			for i: int in 2:
+				var pointer := PackedVector2Array([tip + Vector2(-9, 8), tip, tip + Vector2(9, 8)])
+				draw_polyline(pointer, Color("342622"), 7.0, true)
+				draw_polyline(pointer, GOLD, 4.0, true)
+				tip.y += 9.0
+			return
 		if tip.y < 32.0:
 			return
 	elif _cell:
@@ -278,6 +369,12 @@ func _draw():
 		else:
 			center.y = 1.25
 		tip = camera.unproject_position(center)
+		if _cell.building:
+			var actor := _actor.get_building_actor(_cell.building)
+			if actor:
+				var notice: Control = actor.get_node("%notice")
+				if notice.is_visible_in_tree():
+					tip.y = minf(tip.y, notice.get_global_rect().position.y - 4.0)
 	else:
 		return
 	tip.y += bounce - 4.0

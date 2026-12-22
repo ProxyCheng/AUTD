@@ -11,10 +11,15 @@ uniform vec2 center;
 uniform vec2 half_size;
 uniform float radius;
 uniform float pulse;
+uniform vec2 notice_center;
+uniform float notice_radius;
 
 void fragment() {
 	vec2 delta = abs(UV * canvas_size - center) - half_size + radius;
 	float d = length(max(delta, vec2(0.0))) + min(max(delta.x, delta.y), 0.0) - radius;
+	if (notice_radius > 0.0) {
+		d = min(d, length(UV * canvas_size - notice_center) - notice_radius);
+	}
 	float shade = smoothstep(0.0, 36.0, d);
 	float rim = 1.0 - smoothstep(1.0, 2.2, abs(d));
 	float glow = (1.0 - smoothstep(0.0, 17.0, abs(d))) * (0.25 + 0.25 * pulse);
@@ -93,3 +98,12 @@ theme_override_colors/font_color = Color(1, 0.83, 0.48, 1)
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
+
+[node name="advance" type="Button" parent="panel/inset/layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(108, 34)
+theme_type_variation = &"BuildAction"
+text = "Continue"
