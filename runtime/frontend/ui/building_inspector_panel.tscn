@@ -173,8 +173,10 @@ theme_override_constants/separation = 8
 [node name="operation_status" parent="Scroll/Components" instance=ExtResource("operation")]
 
 [node name="Priority" parent="Scroll/Components" instance=ExtResource("9_priority")]
+unique_name_in_owner = true
 
 [node name="AttackPreference" parent="Scroll/Components" instance=ExtResource("2_pref")]
+unique_name_in_owner = true
 
 [node name="StockpileContent" parent="Scroll/Components" instance=ExtResource("3_stock")]
 

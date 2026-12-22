@@ -295,15 +295,9 @@ land = SubResource("Resource_r5k0n")
 script = ExtResource("3_av5h1")
 type = "dirt"
 
-[sub_resource type="Resource" id="OpeningCrossbow"]
-script = ExtResource("3_v310a")
-type = "crossbow"
-direction = Vector2i(0, 1)
-
 [sub_resource type="Resource" id="Resource_gyhri"]
 script = ExtResource("2_av5h1")
 land = SubResource("Resource_051ag")
-building = SubResource("OpeningCrossbow")
 
 [sub_resource type="Resource" id="Resource_nu5bs"]
 script = ExtResource("3_av5h1")
@@ -487,11 +481,6 @@ type = "dirt"
 script = ExtResource("2_av5h1")
 land = SubResource("Resource_pnmjf")
 
-[sub_resource type="Resource" id="Resource_prod_tree_bd"]
-script = ExtResource("3_v310a")
-type = "tree_workshop"
-metadata/_custom_type_script = "uid://uuawcbwl4hsf"
-
 [sub_resource type="Resource" id="Resource_prod_tree_land"]
 script = ExtResource("3_av5h1")
 type = "dirt"
@@ -499,12 +488,6 @@ type = "dirt"
 [sub_resource type="Resource" id="Resource_prod_tree_cell"]
 script = ExtResource("2_av5h1")
 land = SubResource("Resource_prod_tree_land")
-building = SubResource("Resource_prod_tree_bd")
-
-[sub_resource type="Resource" id="Resource_prod_mine_bd"]
-script = ExtResource("3_v310a")
-type = "stone_mine"
-metadata/_custom_type_script = "uid://uuawcbwl4hsf"
 
 [sub_resource type="Resource" id="Resource_prod_mine_land"]
 script = ExtResource("3_av5h1")
@@ -513,12 +496,6 @@ type = "dirt"
 [sub_resource type="Resource" id="Resource_prod_mine_cell"]
 script = ExtResource("2_av5h1")
 land = SubResource("Resource_prod_mine_land")
-building = SubResource("Resource_prod_mine_bd")
-
-[sub_resource type="Resource" id="Resource_prod_craft_bd"]
-script = ExtResource("3_v310a")
-type = "crafting_workshop"
-metadata/_custom_type_script = "uid://uuawcbwl4hsf"
 
 [sub_resource type="Resource" id="Resource_prod_craft_land"]
 script = ExtResource("3_av5h1")
@@ -527,12 +504,6 @@ type = "dirt"
 [sub_resource type="Resource" id="Resource_prod_craft_cell"]
 script = ExtResource("2_av5h1")
 land = SubResource("Resource_prod_craft_land")
-building = SubResource("Resource_prod_craft_bd")
-
-[sub_resource type="Resource" id="Resource_prod_tool_bd"]
-script = ExtResource("3_v310a")
-type = "tool_workshop"
-metadata/_custom_type_script = "uid://uuawcbwl4hsf"
 
 [sub_resource type="Resource" id="Resource_prod_tool_land"]
 script = ExtResource("3_av5h1")
@@ -541,7 +512,6 @@ type = "dirt"
 [sub_resource type="Resource" id="Resource_prod_tool_cell"]
 script = ExtResource("2_av5h1")
 land = SubResource("Resource_prod_tool_land")
-building = SubResource("Resource_prod_tool_bd")
 
 [sub_resource type="Resource" id="Resource_ud0rm"]
 script = ExtResource("3_av5h1")

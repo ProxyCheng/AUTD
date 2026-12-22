@@ -40,34 +40,55 @@ func _run():
 	await process_frame
 	var guide: DefenseGuide = battle.get_node("%guide")
 	var level := battle.level
+	var hud: BattleHud = battle.get_node("%battle_hud")
+	var original_locale := TranslationServer.get_locale()
+	for locale: String in ["zh_CN", "en"]:
+		TranslationServer.set_locale(locale)
+		await process_frame
+		var score := tr("Wave %d/%d     Lives %d     Kills %d") % [1, 3, 3, 0]
+		_check(hud.get_node("%score").text == score and score.begins_with("Wave") == (locale == "en"), "translated HUD")
+		_check((guide.tr("Assign the crew") == "Assign the crew") == (locale == "en"), "translated orders")
+	TranslationServer.set_locale(original_locale)
+	_check(guide.visible and battle.speed == 0.0, "opening pause")
+	await _build(battle, guide, 0)
+	await _exit_build(battle, guide)
+	_check(battle.speed == 1.0, "start after crossbow")
 	battle.speed = 2.0
-	_check(guide.visible, "first level guide")
-	_tap(battle.get_node("%build_button").get_global_rect().get_center())
-	_check(battle.speed == 0.0, "early build pauses")
-	battle.set_mode(&"roaming")
-	_check(battle.speed == 2.0, "cancel early build restores speed")
 	for i: int in 600:
 		level.tick(0.05)
 		guide._process(0.05)
 		if battle.speed == 0.0:
 			break
 	_check(level.gate.kills == 1 and battle.speed == 0.0, "pause after first kill")
-	await _check_focus(guide, battle.get_node("%build_button").get_global_rect().get_center())
+	await _build(battle, guide, 1)
+	await _exit_build(battle, guide)
+	var cannon := level.map.get_cell(Vector2i(6, 3)).building as Cannon
+	await _check_focus(guide, battle.get_camera().unproject_position(Vector3(6, 0.5, 3)))
+	_check(battle.selected_target == cannon, "inspect cannon")
+	var panel: Control = battle.get_node("%InspectorPanel")
+	var priority: OptionButton = panel.get_node("%Priority").get_node("%PriorityOption")
+	var preference: OptionButton = panel.get_node("%AttackPreference").get_node("%PreferenceOption")
 	await process_frame
 	await process_frame
-	await _check_focus(guide, battle.get_node("%card_cannon").get_global_rect().get_center())
-	var camera := battle.get_camera()
-	battle.mode.on_tap(camera.unproject_position(Vector3(5, 0, 4)))
-	_check(battle.speed == 0.0, "blocked placement stays paused")
-	await _check_focus(guide, camera.unproject_position(Vector3(6, 0, 3)))
-	_check(level.map.get_cell(Vector2i(6, 3)).building is Cannon and battle.speed == 0.0, "stay paused through placement")
-	await _check_focus(guide, battle.get_node("%back_button").get_global_rect().get_center())
-	_check(battle.speed == 2.0 and battle.mode is RoamingMode, "restore speed on exit")
-	for i: int in 1200:
+	_check(hud.get_node("%workers").text == "%d/20" % level.labor_manager.assigned_count, "assigned crew")
+	_check(guide._target == priority, "assign crew")
+	priority.item_selected.emit(2)
+	_check(guide._target == priority, "lower priority does not advance")
+	priority.item_selected.emit(8)
+	_check(cannon.priority == 9 and guide._target == preference, "targeting lesson")
+	preference.item_selected.emit(3)
+	_check(cannon.target_preference == AttackBuilding.TARGET_PREF_STRONGEST, "highest health")
+	await _check_focus(guide, panel.get_node("%CloseButton").get_global_rect().get_center())
+	_check(battle.speed == 2.0, "resume after orders")
+	for i: int in 1500:
 		level.tick(0.05)
-		if guide.get_node("%skip").text == "Done":
+		if battle.speed == 0.0:
 			break
-	_check(guide.get_node("%skip").text == "Done", "live cannon shot")
+	_check(level.gate.wave == 2 and battle.speed == 0.0, "supply break")
+	for i: int in range(2, 5):
+		await _build(battle, guide, i)
+	await _exit_build(battle, guide)
+	_check(battle.speed == 2.0 and guide._managed, "production ready")
 	guide.get_node("%skip").pressed.emit()
 	await process_frame
 	_check(not is_instance_valid(guide), "dismiss")
@@ -76,15 +97,26 @@ func _run():
 		await scene_changed
 		battle = current_scene
 		battle.set_process(false)
-		battle.speed = 3.0
 		guide = battle.get_node("%guide")
-		# Simulate the first wave update without replaying combat.
-		battle.level.gate.wave_changed.emit()
-		guide._process(1.0)
-		_check(battle.speed == 0.0, "pause on fresh attempt")
 		if manual_pause:
 			battle.get_node("%battle_hud").get_node("%pause").pressed.emit()
 		guide.get_node("%skip").pressed.emit()
-		_check(battle.speed == (0.0 if manual_pause else 3.0), "skip respects speed choice")
+		_check(battle.speed == (0.0 if manual_pause else 1.0), "skip respects speed choice")
 	print("RESULT failed=", _failed)
 	quit(_failed)
+
+func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
+	if in_battle.mode is RoamingMode:
+		await _check_focus(in_guide, in_battle.get_node("%build_button").get_global_rect().get_center())
+	await process_frame
+	await process_frame
+	var kind := DefenseGuide.ORDER[in_index]
+	var card: Control = in_battle.get_node("%%card_%s" % kind)
+	await _check_focus(in_guide, card.get_global_rect().get_center())
+	var axis := DefenseGuide.SITES[in_index]
+	await _check_focus(in_guide, in_battle.get_camera().unproject_position(Vector3(axis.x, 0, axis.y)))
+	var building := in_battle.level.map.get_cell(axis).building
+	_check(building and building.type == kind and in_battle.speed == 0.0, kind)
+
+func _exit_build(in_battle: LevelActor, in_guide: DefenseGuide):
+	await _check_focus(in_guide, in_battle.get_node("%back_button").get_global_rect().get_center())

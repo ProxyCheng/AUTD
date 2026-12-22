@@ -35,17 +35,27 @@ func _simulate(in_reinforce: bool, in_step: float):
 	var gate := level.gate
 	gate.wave_cleared.connect(_on_wave_cleared)
 	var first_kill := -1.0
+	_check(not level.map.get_cell(Vector2i(4, 3)).building, "empty approach")
+	_build(level, "crossbow", Vector2i(4, 3))
 	var built := false
+	var supplied := false
 	for i: int in ceili(200.0 / in_step):
 		level.tick(in_step)
 		if first_kill < 0.0 and gate.kills > 0:
 			first_kill = (i + 1) * in_step
-		if in_reinforce and gate.wave == 2 and not built:
+		if in_reinforce and gate.kills > 0 and not built:
 			var data := BuildingData.new()
 			data.type = "cannon"
 			_check(level.map.can_place_building(CANNON_CELL, data), "cannon site")
-			level.map.place_building(CANNON_CELL, data)
+			var cannon := level.map.place_building(CANNON_CELL, data) as Cannon
+			cannon.priority = 9
+			cannon.set_target_preference(AttackBuilding.TARGET_PREF_STRONGEST)
 			built = true
+		if gate.wave == 2 and not supplied:
+			_build(level, "tree_workshop", Vector2i(4, 5))
+			_build(level, "stone_mine", Vector2i(5, 5))
+			_build(level, "crafting_workshop", Vector2i(6, 5))
+			supplied = true
 		if gate.finished:
 			break
 		if i % 120 == 0:
@@ -60,3 +70,9 @@ func _simulate(in_reinforce: bool, in_step: float):
 	level.queue_free()
 	await process_frame
 	Level.current = null
+
+func _build(in_level: Level, in_type: String, in_axis: Vector2i):
+	var data := BuildingData.new()
+	data.type = in_type
+	_check(in_level.map.can_place_building(in_axis, data), in_type)
+	in_level.map.place_building(in_axis, data)

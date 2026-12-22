@@ -2,7 +2,16 @@ class_name DefenseGuide
 extends Control
 
 const GOLD: Color = Color("ffd479")
-const SITES: Array[Vector2i] = [Vector2i(6, 3), Vector2i(5, 3), Vector2i(7, 3), Vector2i(3, 3)]
+const ORDER: Array[String] = ["crossbow", "cannon", "tree_workshop", "stone_mine", "crafting_workshop"]
+const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3), Vector2i(4, 5), Vector2i(5, 5), Vector2i(6, 5)]
+const TITLES: Array[String] = ["1 / 5   Crossbow", "2 / 5   Cannon", "3 / 5   Sawmill", "4 / 5   Stone Mine", "5 / 5   Workshop"]
+const BRIEFINGS: Array[String] = [
+	"The storm took our bridge. Hold the road for three waves until the ferry returns. Select Build.",
+	"One down! More are coming. Select Build to add a cannon that hits groups.",
+	"The ferry is still out at sea. Select Build to start making our own arrows.",
+	"Select Stone Mine. Miners will supply stone for arrows and cannonballs.",
+	"Select Workshop. Workers turn logs and stone into arrows here."
+]
 
 @onready var _panel_home: Vector2 = %panel.position
 @onready var _mask: ShaderMaterial = %spotlight.material
@@ -13,8 +22,9 @@ var _cell: Cell = null
 var _phase: float = 0.0
 var _pause_delay: float = 0.0
 var _resume_rate: float = 0.0
-var _reinforce: bool = false
-var _saw_enemy: bool = false
+var _unlocked: int = 1
+var _managed: bool = false
+var _cannon: Cannon = null
 var _fired: bool = false
 
 func bind(in_actor: LevelActor):
@@ -29,41 +39,56 @@ func bind(in_actor: LevelActor):
 	level.gate.battle_finished.connect(_on_battle_finished)
 	%skip.pressed.connect(_dismiss)
 	show()
+	_pause_for_building()
 	_refresh()
 
-func _cannon_cell() -> Cell:
+func _notification(in_what: int):
+	if in_what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and is_instance_valid(_actor):
+		_refresh()
+
+func _find(in_type: String) -> Cell:
 	for cell: Cell in _actor.level.map.cells.values():
-		if cell.building is Cannon:
+		if cell.building and cell.building.type == in_type:
 			return cell
 	return null
 
+func _next_build() -> int:
+	for i: int in _unlocked:
+		if not _find(ORDER[i]):
+			return i
+	return -1
+
 func _on_mode_changed():
-	# Entering the tray early should give the same breathing room as the prompt.
 	if _actor.mode is BuildingMode:
-		if not _cannon_cell() and _actor.speed > 0.0:
+		if _next_build() >= 0:
 			_pause_for_building()
-	elif _cannon_cell() or not _reinforce:
+	elif _actor.mode is RoamingMode and _next_build() < 0 and (_unlocked == 1 or _managed):
 		_resume()
 	_refresh()
 
 func _pause_for_building():
 	_pause_delay = 0.0
-	_resume_rate = _actor.speed
-	_actor.speed = 0.0
+	if _actor.speed > 0.0:
+		_resume_rate = _actor.speed
+		_actor.speed = 0.0
 
 func _on_wave_changed():
 	var gate := _actor.level.gate
-	if gate.finished or _reinforce or is_queued_for_deletion():
+	if gate.finished or is_queued_for_deletion():
 		return
-	_reinforce = true
-	if not _cannon_cell() and _actor.speed > 0.0:
-		# Let the first impact and defeat effects play before freezing the field.
-		_pause_delay = 0.8
+	if gate.wave >= 2 and _unlocked < ORDER.size():
+		_unlocked = ORDER.size()
+		if _next_build() >= 0:
+			_pause_for_building()
+	elif _unlocked == 1 and gate.kills > 0:
+		_unlocked = 2
+		# Allow the first impact to play before freezing the field.
+		if _actor.speed > 0.0:
+			_pause_delay = 0.8
 	_refresh()
 
 @warning_ignore("unused_parameter")
 func _on_speed_requested(in_rate: float):
-	# A manual speed selection supersedes the tutorial pause, even at zero.
 	_pause_delay = 0.0
 	_resume_rate = 0.0
 	_refresh()
@@ -76,23 +101,28 @@ func _resume():
 
 @warning_ignore("unused_parameter")
 func _on_entities_changed(in_added: Array, in_removed: Array):
+	if _fired:
+		return
 	for id: int in in_added:
-		var entity: Entity = _actor.level.room.get_entity(id)
-		if not _saw_enemy and entity is Enemy:
-			_saw_enemy = true
-			_refresh()
-		if not _fired and entity is Cannonball:
+		if _actor.level.room.get_entity(id) is Cannonball:
 			_fired = true
 			_refresh()
+			break
 
 @warning_ignore("unused_parameter")
 func _on_cells_changed(in_cells: Dictionary):
-	if _cannon_cell():
-		_pause_delay = 0.0
-		if _actor.mode is not BuildingMode:
-			_resume()
-	else:
-		_fired = false
+	var cell := _find("cannon")
+	var current: Cannon = cell.building as Cannon if cell else null
+	if current != _cannon:
+		if is_instance_valid(_cannon):
+			_cannon.priority_changed.disconnect(_refresh)
+			_cannon.target_preference_changed.disconnect(_refresh)
+		_cannon = current
+		if _cannon:
+			_cannon.priority_changed.connect(_refresh)
+			_cannon.target_preference_changed.connect(_refresh)
+		else:
+			_fired = false
 	_refresh()
 
 @warning_ignore("unused_parameter")
@@ -107,8 +137,8 @@ func _dismiss():
 func _step(in_title: String, in_body: String):
 	%heading.text = in_title
 	%body.text = in_body
-	%status.text = "PAUSED FOR BUILDING" if _resume_rate > 0.0 else "FIELD GUIDE"
-	%skip.text = "Done" if _fired else "Skip"
+	%status.text = "PAUSED" if _actor.speed == 0.0 else "FERRY WATCH"
+	%skip.text = "Done" if _unlocked == ORDER.size() and _next_build() < 0 and _managed and _actor.mode is RoamingMode else "Skip"
 
 func _refresh():
 	queue_redraw()
@@ -116,44 +146,65 @@ func _refresh():
 	%panel.position = _panel_home
 	_target = null
 	_cell = null
-	var gate := _actor.level.gate
 	var mode := _actor.mode
-	var cannon := _cannon_cell()
+	var next := _next_build()
+	var inspector: Control = _actor.get_node("%InspectorPanel")
 	if mode is InspectMode:
-		_step("Inspect your defenses", "Check supplies here. Tap empty ground to return to the battle.")
-	elif cannon and mode is BuildingMode:
-		_target = _actor.get_node("%back_button")
-		_step("4 / 4   Cannon built", "Select Back to leave build mode and watch your crew load the cannon.")
-	elif cannon and _fired:
-		_step("Cannon online!", "Each shot hits a group. Select a tower to check its ammo.")
-	elif cannon:
-		_cell = cannon
-		if _actor.speed == 0.0:
-			_target = _actor.get_node("%battle_hud").get_node("%normal")
-			_cell = null
-			_step("4 / 4   Start the crew", "Choose normal speed to let workers deliver cannonballs.")
+		if _unlocked > 1 and _cannon and _actor.selected_target == _cannon and not _managed:
+			if _cannon.priority != 9:
+				_target = inspector.get_node("%Priority").get_node("%PriorityOption")
+				_step("Assign the crew", "Set building priority to 9. When jobs compete, free workers take higher priorities first.")
+				return
+			if _cannon.target_preference != AttackBuilding.TARGET_PREF_STRONGEST:
+				_target = inspector.get_node("%AttackPreference").get_node("%PreferenceOption")
+				_step("Split the targets", "Choose Strongest to hit the enemy with the most health. The crossbow can finish the leaders.")
+				return
+			_managed = true
+		_target = inspector.get_node("%CloseButton")
+		if _managed and _actor.selected_target == _cannon:
+			_step("Orders issued", "Close the panel. The helmet above shows assigned workers out of your total crew.")
 		else:
-			_step("4 / 4   Watch the cannon", "Workers deliver cannonballs. The cannon fires when enemies come into range.")
+			_step("Return to the road", "Close the panel to continue.")
+	elif next >= 0:
+		_guide_build(next)
 	elif mode is BuildingMode:
-		if not mode.building_data or mode.building_data.type != "cannon":
-			_target = _actor.get_node("%card_cannon")
-			_step("3 / 4   Choose Cannon", "Select Cannon in the build menu. Its blasts hit several enemies at once.")
-			return
-		for site: Vector2i in SITES:
-			if _actor.level.map.can_place_building(site, mode.building_data):
-				_cell = _actor.level.map.get_cell(site)
-				break
-		var action := "Tap the gold marker" if _cell else "Tap an open tile near the road"
-		_step("3 / 4   Place the cannon", "%s. Red tiles are blocked." % action)
-	elif _reinforce or not _actor.level.map.get_cell(Vector2i(4, 3)).building:
-		_target = _actor.get_node("%build_button")
-		_step("2 / 4   Reinforce the road", "Select Build to add a cannon beside the road.")
-	elif _saw_enemy:
-		_cell = _actor.level.map.get_cell(Vector2i(4, 3))
-		_step("1 / 4   Watch the crossbow", "Workers bring arrows. The tower aims and fires on its own.")
+		_target = _actor.get_node("%back_button")
+		_step("Ready for duty", "Select Back to leave build mode.")
+	elif _unlocked > 1 and not _managed and _cannon:
+		_cell = _find("cannon")
+		_step("Crew orders", "Select the cannon on the island to assign workers and choose targets.")
+	elif _actor.speed == 0.0:
+		_target = _actor.get_node("%battle_hud").get_node("%normal")
+		_step("Start the crew", "Choose normal speed to let workers deliver supplies.")
+	elif _actor.level.gate.wave == 3:
+		_step("A sail on the horizon", "The ferry is in sight! Hold the road through the last wave.")
+	elif _unlocked == ORDER.size():
+		_step("Supply line restored", "Select the workshop to reorder recipes. Move cannonballs first if the cannon runs low.")
+	elif _unlocked == 2:
+		_cell = _find("cannon")
+		_step("Cannon online!" if _fired else "Watch the cannon", "The crew reloads between blasts. Each shot can hit several enemies.")
 	else:
-		_cell = _actor.level.map.get_cell(Vector2i(8, 4))
-		_step("1 / 4   Guard the castle", "Survive %d waves. Each enemy that reaches the castle costs one life." % gate.wave_count)
+		_cell = _find("crossbow")
+		_step("Guard the castle", "Workers deliver arrows. Each enemy that slips through costs one life.")
+
+func _guide_build(in_index: int):
+	var mode := _actor.mode as BuildingMode
+	var title := TITLES[in_index]
+	var kind := ORDER[in_index]
+	if not mode:
+		_target = _actor.get_node("%build_button")
+		_step(title, BRIEFINGS[in_index] if in_index < 3 else "Select Build to finish the supply line.")
+	elif not mode.building_data or mode.building_data.type != kind:
+		_target = _actor.get_node("%%card_%s" % kind)
+		_step(title, BRIEFINGS[in_index] if in_index > 2 else "Select the highlighted building.")
+	else:
+		var site := SITES[in_index]
+		for offset: int in [0, 1, -1, 2, -2, 3, -3]:
+			var axis := site + Vector2i(offset, 0)
+			if _actor.level.map.can_place_building(axis, mode.building_data):
+				_cell = _actor.level.map.get_cell(axis)
+				break
+		_step(title, "Tap the gold tile or choose another open spot nearby." if _cell else "Choose an open tile near the road.")
 
 func _process(in_delta: float):
 	if _pause_delay > 0.0:
@@ -171,9 +222,11 @@ func _update_focus():
 	var radius := 14.0
 	if _target and _target.is_visible_in_tree():
 		bounds = _target.get_global_rect().grow(5.0)
-	elif _cell and not _cell.building and _actor.mode is BuildingMode:
+	elif _cell:
 		var camera := _actor.get_camera()
 		var center := Vector3(_cell.axis.x, 0.0, _cell.axis.y)
+		if _cell.building:
+			center.y = 0.5
 		var point := camera.unproject_position(center)
 		# Enclose the projected tile at any zoom or camera yaw.
 		radius = maxf(30.0, point.distance_to(camera.unproject_position(center + camera.global_basis.x * 0.75)) + 5.0)
@@ -191,7 +244,11 @@ func _update_focus():
 	var panel_size: Vector2 = %panel.size
 	var x := clampf(bounds.get_center().x - panel_size.x * 0.5, 12.0, size.x - panel_size.x - 12.0)
 	var y := bounds.position.y - panel_size.y - 42.0
-	if y < 12.0:
+	if _actor.mode is InspectMode:
+		var inspector: Control = _actor.get_node("%InspectorPanel")
+		x = maxf(12.0, inspector.get_global_rect().position.x - panel_size.x - 24.0)
+		y = maxf(82.0, bounds.get_center().y - panel_size.y * 0.5)
+	elif y < 12.0:
 		y = bounds.end.y + 42.0
 	%panel.position = Vector2(x, y).round()
 

@@ -295,6 +295,7 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="card_crossbow" parent="modes/building/ui/tray/layout/cards" unique_id=173864770 instance=ExtResource("7_ktigr")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="card_cannon" parent="modes/building/ui/tray/layout/cards" unique_id=2008288346 instance=ExtResource("14_vrdxo")]
@@ -302,12 +303,15 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="card_tree_workshop" parent="modes/building/ui/tray/layout/cards" unique_id=1109757853 instance=ExtResource("9_ctree")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="card_stone_mine" parent="modes/building/ui/tray/layout/cards" unique_id=1457414240 instance=ExtResource("10_cmine")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="card_crafting_workshop" parent="modes/building/ui/tray/layout/cards" unique_id=517539230 instance=ExtResource("11_ccraft")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="card_tool_workshop" parent="modes/building/ui/tray/layout/cards" instance=ExtResource("20_ctool")]
@@ -336,10 +340,14 @@ mouse_filter = 2
 script = ExtResource("15_host")
 
 [node name="InspectorPanel" parent="inspector/Panel" unique_id=1762927536 instance=ExtResource("17_twb3a")]
+unique_name_in_owner = true
 
 [node name="audio" type="Node3D" parent="." unique_id=2062688518]
 unique_name_in_owner = true
 script = ExtResource("19_twb3a")
 
-[node name="guide" parent="." instance=ExtResource("guide")]
+[node name="guidance" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="guide" parent="guidance" instance=ExtResource("guide")]
 unique_name_in_owner = true

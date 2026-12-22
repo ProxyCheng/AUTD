@@ -91,7 +91,16 @@ func _init():
 		print("front/last picked the SAME enemy -> axis regression")
 		failed += 1
 
-	# 锚点主基地没进树,不会被场景树回收 —— 显式释放,避免退出时报 ObjectDB 泄漏。
+	front_enemy.health = 1.0
+	back_enemy.health = 5.0
+	tower.set_target_preference(AttackBuilding.TARGET_PREF_STRONGEST)
+	if tower.find_target() != back_enemy:
+		failed += 1
+	front_enemy.health = 8.0
+	if tower.find_target() != front_enemy:
+		failed += 1
+
+	# The base anchor was never added to the scene tree.
 	base.free()
 	print("RESULT failed=", failed)
 	quit(failed)
