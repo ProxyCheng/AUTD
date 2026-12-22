@@ -289,3 +289,4 @@ behavior_tree/user_task_dirs=PackedStringArray("res://runtime/backend/entities/a
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+textures/vram_compression/import_etc2_astc=true
