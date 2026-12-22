@@ -128,11 +128,11 @@ signal entities_changed(added_entity_ids: Array, removed_entity_ids: Array)
 ```gdscript
 # 合规示例(runtime/backend/map.gd)
 func get_cell(in_axis: Vector2i) -> Cell:
-    return cells.get(in_axis)
+	return cells.get(in_axis)
 
 func tick(in_delta: float):                      # void → 不写 -> void
-    for cell: Cell in cells.values():
-        cell.tick(in_delta)
+	for cell: Cell in cells.values():
+		cell.tick(in_delta)
 ```
 
 ### 4.2 函数形参一律 `in_` 前缀
@@ -176,10 +176,10 @@ func tick(in_delta: float):                      # void → 不写 -> void
   ```gdscript
   # entity.gd
   static func create(in_type: String) -> Entity:
-      var entity_class = load("res://runtime/backend/entities/%s.gd" % in_type)
-      var entity: Entity = entity_class.new()
-      entity.type = in_type
-      return entity
+	  var entity_class = load("res://runtime/backend/entities/%s.gd" % in_type)
+	  var entity: Entity = entity_class.new()
+	  entity.type = in_type
+	  return entity
   ```
 - 轻值对象用"命名构造"式静态方法(如 `Damage.physical(10)`),返回类型标注清楚。
 - **type 字符串即注册表主键**:backend 脚本路径、frontend 模型路径、`get_type_key()` 全部由它推出,新增类型见 §8。
@@ -203,13 +203,13 @@ func tick(in_delta: float):                      # void → 不写 -> void
 凡"外部(frontend)需要跟随变化"的属性,统一走:
 ```gdscript
 var position: Vector2:
-    get:
-        return position
-    set(in_position):
-        if in_position == position:
-            return
-        position = in_position
-        position_changed.emit()
+	get:
+		return position
+	set(in_position):
+		if in_position == position:
+			return
+		position = in_position
+		position_changed.emit()
 signal position_changed()
 ```
 - setter 先 guard 相同值早退,再赋值、发信号。派生属性(如 `Building.axis`、`Land.type`)做只读 getter 从数据源推算,不存两份。
@@ -336,19 +336,19 @@ signal position_changed()
 ```python
 import bpy
 bpy.ops.export_scene.fbx(
-    filepath=r"E:\Projects\Godot\autd\runtime\frontend\models\buildings\<type>\<type>.fbx",
-    use_selection=False, use_visible=False, use_active_collection=False,
-    object_types={'EMPTY', 'ARMATURE', 'MESH'},
-    apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE',
-    axis_forward='-Z', axis_up='Y',
-    use_mesh_modifiers=True, mesh_smooth_type='FACE', use_tspace=False,
-    add_leaf_bones=True,
-    primary_bone_axis='Y', secondary_bone_axis='X',
-    bake_anim=True, bake_anim_use_all_bones=True,
-    bake_anim_use_nla_strips=False, bake_anim_use_all_actions=True,
-    bake_anim_force_startend_keying=True,
-    bake_anim_step=1.0, bake_anim_simplify_factor=1.0,
-    path_mode='AUTO', embed_textures=False, use_metadata=True,
+	filepath=r"E:\Projects\Godot\autd\runtime\frontend\models\buildings\<type>\<type>.fbx",
+	use_selection=False, use_visible=False, use_active_collection=False,
+	object_types={'EMPTY', 'ARMATURE', 'MESH'},
+	apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE',
+	axis_forward='-Z', axis_up='Y',
+	use_mesh_modifiers=True, mesh_smooth_type='FACE', use_tspace=False,
+	add_leaf_bones=True,
+	primary_bone_axis='Y', secondary_bone_axis='X',
+	bake_anim=True, bake_anim_use_all_bones=True,
+	bake_anim_use_nla_strips=False, bake_anim_use_all_actions=True,
+	bake_anim_force_startend_keying=True,
+	bake_anim_step=1.0, bake_anim_simplify_factor=1.0,
+	path_mode='AUTO', embed_textures=False, use_metadata=True,
 )
 ```
 
