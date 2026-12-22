@@ -7,6 +7,7 @@ const CARRY_HEAD_GAP: float = 0.08
 const MODEL_SCALE: float = 0.3
 
 signal impact(point: Vector3, fatal: bool, slime: bool)
+signal arrow_moved(start: Vector3, end: Vector3)
 
 var entity: Entity = null
 var type: String = ""
@@ -130,8 +131,12 @@ func _on_entity_position_changed(in_rebinding: bool = false):
 	var next := Vector3(entity.position.x, 0, entity.position.y)
 	if not in_rebinding and state == "walk" and model is LaborModel:
 		model.advance_step(position.distance_to(next))
+	var trace := not in_rebinding and entity is Arrow and is_instance_valid(model)
+	var start := model.global_position if trace else Vector3.ZERO
 	position = next
 	_sync_flight()
+	if trace:
+		arrow_moved.emit(start, model.global_position)
 
 func _on_entity_direction_changed():
 	if not entity:

@@ -42,13 +42,40 @@ func _ready():
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	set_process(false)
 
+func launch(in_shot: Ballistic):
+	var height := Trajectory.launch_height_for(in_shot.flight_distance, in_shot.move_speed,
+		Vector2(Turret.PIVOT_FORWARD, Turret.PIVOT_HEIGHT), Vector2(Turret.SPAWN_FORWARD, Turret.SPAWN_HEIGHT))
+	var origin := Vector3(in_shot.position.x, height, in_shot.position.y)
+	var forward := Vector3(in_shot.direction.x, 0, in_shot.direction.y)
+	var heavy := in_shot is Cannonball
+	var count := 10 if heavy else 4
+	for i: int in count:
+		var velocity := forward * 2.6 + _ray(i, count) * 1.2 + Vector3.UP * _random.randf_range(-0.5, 1.1)
+		var size := Vector3(0.16, 0.55, 0.16) if heavy else Vector3(0.035, 0.18, 0.035)
+		_emit(origin, velocity, size, LIGHT if i % 2 else SPARK, 0.13, -3.0)
+		if heavy:
+			_emit(origin, velocity * 0.32 + Vector3.UP, Vector3.ONE * 0.24, SOOT, 0.34, -0.6)
+
+func arrow_trail(in_start: Vector3, in_end: Vector3):
+	var delta := in_end - in_start
+	if delta.is_zero_approx():
+		return
+	var count := clampi(ceili(delta.length() / 0.12), 1, 12)
+	for i: int in count:
+		var point := in_start.lerp(in_end, float(i) / count)
+		_emit(point, delta.normalized() * 0.1, Vector3(0.03, 0.17, 0.03), LIGHT, 0.085, 0.0)
+
 func hit(in_position: Vector3):
+	_emit(in_position, Vector3.UP, Vector3.ONE * 0.28, LIGHT, 0.11, 0.0)
 	for i: int in 7:
 		var ray := _ray(i, 7)
 		var velocity := ray * _random.randf_range(0.9, 1.8) + Vector3.UP * _random.randf_range(0.1, 1.4)
 		_emit(in_position, velocity, Vector3(0.05, 0.17, 0.05), LIGHT if i % 2 else SPARK, 0.19, -4.0)
 
 func defeat(in_position: Vector3, in_slime: bool):
+	for i: int in 16:
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16.0)
+		_emit(in_position, ray * 1.6, Vector3(0.06, 0.14, 0.06), SPARK, 0.26, 0.0)
 	for i: int in 12:
 		var velocity := _ray(i, 12) * _random.randf_range(0.45, 1.45)
 		velocity.y = _random.randf_range(1.3, 2.6)

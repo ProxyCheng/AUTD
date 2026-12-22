@@ -80,6 +80,9 @@ func _on_entities_changed(in_added_entity_ids: Array, in_removed_entity_ids: Arr
 		var entity: Entity = room.get_entity(entity_id)
 		if not entity:
 			continue
+		# Fire once on creation, never when a pooled projectile returns to view.
+		if entity is Ballistic and camera.is_position_visible(entity.position):
+			%effects.launch(entity)
 		entity.position_changed.connect(_on_entity_position_changed.bind(entity.id))
 		_sync_entity_actor(entity, camera.is_position_visible(entity.position))
 
@@ -159,6 +162,7 @@ func _place_entity_actor(in_entity_id: int):
 		add_child(entity_actor)
 		entity_actor.owner = owner
 		entity_actor.impact.connect(_on_impact)
+		entity_actor.arrow_moved.connect(%effects.arrow_trail)
 	entity_actor.bind(entity)
 	entity_actor.show()
 	# 恢复缓存选中:选中的工人走出可视区被回收、再次进入视野时,环要跟着回来。
