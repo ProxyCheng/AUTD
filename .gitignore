@@ -14,3 +14,6 @@ addons/**/~*
 
 # Godot/Windows atomic-save temp files (e.g. foo.import~RF123456.TMP)
 *~RF*.TMP
+
+# Local export output
+/build/
