@@ -70,6 +70,7 @@ corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
 [node name="BuildingInspectorPanel" type="Control"]
+layout_mode = 3
 theme = ExtResource("12_theme")
 visible = false
 custom_minimum_size = Vector2(288, 0)
