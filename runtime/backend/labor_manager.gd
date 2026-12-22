@@ -47,6 +47,10 @@ var _records: Dictionary = {}  # { task: TaskRecord } 注册中(待派发/执行
 var _pending: Array = []  # 尚未凑齐人手、待派发的任务记录(Array[TaskRecord])
 var _next_sequence: int = 0
 
+func has_assigned_workers(in_task: LaborTask) -> bool:
+	var record: TaskRecord = _records.get(in_task)
+	return record != null and not record.workers.is_empty()
+
 func register_labor(in_labor: Labor):
 	_idle.set(in_labor, true)
 	_schedule(null)

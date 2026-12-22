@@ -164,8 +164,36 @@ func _reset_placement():
 		_placement = null
 		position.y = 0.0
 
+func _on_operation_issue_changed():
+	%notice.hide()
+	var workshop := building as Workshop
+	if workshop:
+		match workshop.operation_issue:
+			Workshop.Issue.MissingInput:
+				_show_notice(workshop.missing_input, Color("ff7652"))
+			Workshop.Issue.NoOperator:
+				_show_notice("labor", Color("ffbf46"))
+			Workshop.Issue.OutputFull:
+				_show_notice("stockpile", Color("7bd9ed"))
+	elif building is Conveyor and building.state == "blocked":
+		_show_notice("conveyor", Color("ff7652"))
+
+func _show_notice(in_icon: String, in_color: Color):
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("302128")
+	style.set_border_width_all(2)
+	style.border_color = in_color
+	style.set_corner_radius_all(8)
+	style.set_content_margin_all(2)
+	%notice.add_theme_stylebox_override(&"normal", style)
+	%notice.add_theme_color_override(&"font_color", in_color)
+	%notice.icon = InspectorComponent.icon_for(in_icon)
+	%notice.show()
+
 func bind(in_building: Building):
 	_reset_placement()
+	if building is Workshop:
+		building.operation_issue_changed.disconnect(_on_operation_issue_changed)
 	if building:
 		building.state_changed.disconnect(_on_building_state_changed)
 		building.progress_changed.disconnect(_on_building_progress_changed)
@@ -182,6 +210,9 @@ func bind(in_building: Building):
 		if building.has_signal(&"transit_changed"):
 			building.transit_changed.disconnect(_on_building_transit_changed)
 	building = in_building
+	if building is Workshop:
+		building.operation_issue_changed.connect(_on_operation_issue_changed)
+	_on_operation_issue_changed()
 	# 重绑(复用池回收/重建)时复位选中,避免上个建筑的高亮残留
 	selected = false
 	if _selection_ring:
@@ -347,6 +378,8 @@ func _update_conveyor_shape():
 func _on_building_state_changed():
 	if not building:
 		return
+	if building is Conveyor:
+		_on_operation_issue_changed()
 	_play_state_sfx(building.state)
 	if not building_model:
 		return

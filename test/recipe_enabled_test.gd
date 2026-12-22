@@ -77,7 +77,28 @@ func _run(in_workshop: Workshop, in_frames: int):
 func _init():
 	_run_all()
 
+func _check_issues():
+	var machine := _make_workshop(0)
+	machine.tick(DELTA)
+	_check("missing local input", machine.operation_issue == Workshop.Issue.MissingInput and machine.missing_input == "stone")
+	machine._find_input_bag("stone").add_count(2)
+	machine.tick(DELTA)
+	_check("needs operator", machine.operation_issue == Workshop.Issue.NoOperator)
+	machine.output_bags["log"].add_count(30)
+	machine.tick(DELTA)
+	_check("fallback recipe available", machine.operation_issue == Workshop.Issue.NoOperator)
+	machine.work(DELTA)
+	_check("working", machine.operation_issue == Workshop.Issue.None)
+	machine.output_bags["brick"].add_count(30)
+	machine.tick(DELTA)
+	_check("latched output full", machine.operation_issue == Workshop.Issue.OutputFull)
+	machine.set_recipe_enabled(0, false)
+	machine.set_recipe_enabled(1, false)
+	_check("disabled by player", machine.operation_issue == Workshop.Issue.Disabled)
+	machine.free()
+
 func _run_all():
+	_check_issues()
 	# ===== 1. all enabled by default: the first recipe is picked =====
 	var ws: Workshop = _make_workshop(3)
 	_check("default_all_enabled", ws.recipes[0].enabled and ws.recipes[1].enabled)

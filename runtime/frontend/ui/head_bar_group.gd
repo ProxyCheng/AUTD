@@ -1,6 +1,8 @@
 class_name HeadBarGroup
 extends VBoxContainer
 
+@export var notice: Control = null
+
 var host: Node3D = null
 var model_height: float = 0.0
 var _bars: Array[HeadBar] = []
@@ -38,7 +40,11 @@ func _process(in_delta: float):
 	for bar: HeadBar in _bars:
 		if bar.refresh_reading():
 			rows += 1
-	visible = rows > 0
+	var notice_height := 0.0
+	if notice and notice.visible:
+		notice_height = notice.get_combined_minimum_size().y
+	visible = rows > 0 or notice_height > 0.0
 	if visible:
-		size.y = rows * HeadBar.HEIGHT + (rows - 1) * get_theme_constant(&"separation")
+		var gaps := rows if notice_height > 0.0 else rows - 1
+		size.y = notice_height + rows * HeadBar.HEIGHT + gaps * get_theme_constant(&"separation")
 		position = (screen - Vector2(size.x * 0.5, size.y + HeadBar.BAR_GAP_PX)).round()

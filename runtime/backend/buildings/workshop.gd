@@ -37,6 +37,51 @@ const MANNED_TIMEOUT: float = 0.2
 # 岗位点相对机器格子的固定偏移(方向/大小按模型微调;不同机器可在 work_entry_position 覆写)
 const WORK_ENTRY_OFFSET: Vector2 = Vector2(0.4, 0.4)
 
+enum Issue { None, MissingInput, NoOperator, OperatorTraveling, OutputFull, Disabled }
+
+signal operation_issue_changed()
+
+var operation_issue: Issue = Issue.None
+var missing_input: String = ""
+
+func _set_issue(in_issue: Issue, in_item: String = ""):
+	if operation_issue == in_issue and missing_input == in_item:
+		return
+	operation_issue = in_issue
+	missing_input = in_item
+	operation_issue_changed.emit()
+
+func _refresh_issue():
+	# A locked unit cannot switch recipes while waiting for its inputs.
+	var chosen := _unit_recipe if _unit_recipe and _unit_recipe.enabled else _pick_recipe()
+	if chosen:
+		var output := _output_bag_for(chosen.output)
+		if output and output.is_full():
+			_set_issue(Issue.OutputFull)
+			return
+		var missing := _missing_input_for(chosen)
+		if not missing.is_empty():
+			_set_issue(Issue.MissingInput, missing)
+		elif _is_manned() or state == "firing":
+			_set_issue(Issue.None)
+		else:
+			var manager := _get_manager()
+			var assigned := is_instance_valid(manning_task) and manager and manager.has_assigned_workers(manning_task)
+			_set_issue(Issue.OperatorTraveling if assigned else Issue.NoOperator)
+		return
+	# Show the first enabled recipe with room for its product. A lower
+	# priority executable recipe would already have been picked above.
+	var enabled := false
+	for recipe: RecipeData in recipes:
+		if not recipe.enabled:
+			continue
+		enabled = true
+		var output := _output_bag_for(recipe.output)
+		if not output or not output.is_full():
+			_set_issue(Issue.MissingInput, _missing_input_for(recipe))
+			return
+	_set_issue(Issue.OutputFull if enabled else Issue.Disabled)
+
 var required_workers: int = 1
 var workers: Array = []
 var manning_task: ManBuildingTask = null
@@ -135,6 +180,7 @@ func move_recipe(in_from: int, in_to: int):
 	var recipe: RecipeData = recipes[in_from]
 	recipes.remove_at(in_from)
 	recipes.insert(in_to, recipe)
+	_refresh_issue()
 	recipe_order_changed.emit()
 
 signal recipe_order_changed()
@@ -157,6 +203,7 @@ func set_recipe_enabled(in_index: int, in_enabled: bool):
 		return
 	recipe.enabled = in_enabled
 	_drop_disabled_unit()
+	_refresh_issue()
 
 # The in-production latch must always point at an enabled recipe. When a recipe is disabled and
 # it is the in-production unit, the latch and the accumulator are cleared together -- they live
@@ -176,6 +223,7 @@ func _ready():
 		priority_changed.connect(_on_priority_changed)
 	_setup_bags()
 	_maintain_manning()
+	_refresh_issue()
 
 func _exit_tree():
 	_unregister_bags()
@@ -189,6 +237,7 @@ func tick(in_delta: float):
 		work_efficiency = 1.0
 	_maintain_manning()
 	_tick_machine(in_delta)
+	_refresh_issue()
 
 # —— 工人驱动入口(由 ProvideWorkloadTask 每 tick 调用,勿由子类覆盖)——
 func work(in_workload: float):
@@ -197,6 +246,8 @@ func work(in_workload: float):
 	if was_unmanned:
 		_reset_shift()
 	_apply_workload(in_workload)
+	if was_unmanned:
+		_refresh_issue()
 
 func is_work_done() -> bool:
 	return _produced_this_shift or not _needs_worker()
@@ -330,13 +381,14 @@ func _collect_output_types() -> Array[String]:
 
 # 校验某配方全部输入是否齐备(各输入 bag 数量足够)。
 func _has_inputs_for(in_recipe: RecipeData) -> bool:
-	if in_recipe.inputs.is_empty():
-		return true
+	return _missing_input_for(in_recipe).is_empty()
+
+func _missing_input_for(in_recipe: RecipeData) -> String:
 	for input: RecipeInputData in in_recipe.inputs:
-		var bag: Bag = _find_input_bag(input.item_type)
-		if bag == null or bag.count < input.count:
-			return false
-	return true
+		var bag := _find_input_bag(input.item_type)
+		if not bag or bag.count < input.count:
+			return input.item_type
+	return ""
 
 # 扣减某配方全部输入;任一不足则整体失败(返回 false,不做部分扣减)。
 func _consume_inputs_for(in_recipe: RecipeData) -> bool:
