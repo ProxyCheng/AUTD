@@ -5,7 +5,7 @@ enum Lesson { Ammo, Speed, Defense, Crew, Materials, Tools }
 
 const GOLD: Color = Color("ffd479")
 const ORDER: Array[String] = ["crossbow", "cannon", "tree_workshop", "stone_mine", "crafting_workshop"]
-const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3), Vector2i(4, 5), Vector2i(5, 5), Vector2i(6, 5)]
+const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3), Vector2i(3, 5), Vector2i(4, 5), Vector2i(3, 4)]
 const TITLES: Array[String] = ["1 / 5   Crossbow", "2 / 5   Cannon", "3 / 5   Sawmill", "4 / 5   Stone Mine", "5 / 5   Workshop"]
 const BRIEFINGS: Array[String] = [
 	"The storm took our bridge. Hold the road for three waves until the ferry returns. Select Build.",
@@ -275,7 +275,12 @@ func _guide_build(in_index: int):
 			if _actor.level.map.can_place_building(axis, mode.building_data):
 				_cell = _actor.level.map.get_cell(axis)
 				break
-		_step(title, "Tap the gold tile or choose another open spot nearby." if _cell else "Choose an open tile near the road.")
+		if _cell and in_index == 0:
+			_step(title, "Follow the brown arrows. Place the crossbow on the gold tile inside the bend to cover both sides.")
+		elif _cell and in_index == 1:
+			_step(title, "Place the cannon on the gold tile. Both towers can fire down the middle stretch.")
+		else:
+			_step(title, "Tap the gold tile or choose another open spot nearby." if _cell else "Choose an open tile near the road.")
 
 func _process(in_delta: float):
 	if _pause_delay > 0.0:
@@ -307,7 +312,7 @@ func _update_focus():
 	var focus := _actor.speed == 0.0 and bounds.has_area() and get_rect().has_point(bounds.get_center())
 	%spotlight.visible = focus
 	if not focus:
-		%panel.position = _panel_home
+		%panel.position = Vector2(_panel_home.x, size.y - %panel.size.y - 24.0) if _actor.mode is RoamingMode else _panel_home
 		return
 	# Pair the island-wide count with the actual tower's empty ammo badge.
 	var notice_radius := 0.0

@@ -503,3 +503,9 @@ msgstr "成品仓已满，请腾出空间"
 
 msgid "All recipes disabled"
 msgstr "所有配方已停用"
+
+msgid "Follow the brown arrows. Place the crossbow on the gold tile inside the bend to cover both sides."
+msgstr "棕色箭头标出敌人的行进方向。把弩塔放在弯道内侧的金色地块，转弯前后都能射到敌人。"
+
+msgid "Place the cannon on the gold tile. Both towers can fire down the middle stretch."
+msgstr "把火炮放在金色地块。敌人经过中间这段路时，两座塔都能打到它。"

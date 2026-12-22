@@ -11,6 +11,7 @@ func _initialize():
 	_run.call_deferred()
 
 func _run():
+	await _follow_road()
 	await _simulate(false, 1.0 / 60.0)
 	await _simulate(true, 0.05)
 	print("RESULT failed=", _failed)
@@ -24,6 +25,35 @@ func _check(in_ok: bool, in_label: String):
 func _on_wave_cleared(in_wave: int, in_amount: int):
 	_rewards += in_amount
 	_check(in_amount == PLAN.cannonball_reward, "wave %d supply" % in_wave)
+
+func _follow_road():
+	var level := Level.new()
+	Level.current = level
+	root.add_child(level)
+	level.load_data(PLAN)
+	var gate := level.gate
+	var road := gate.road
+	_check(road and road.get_baked_length() > 11.0, "winding route")
+	var stayed_on_road := true
+	var visited: Dictionary[Vector2i, bool] = {} # Tiles crossed before the first breach.
+	for i: int in 1000:
+		level.tick(0.05)
+		for entity: Entity in level.room.entities.values():
+			if entity is Enemy:
+				var cell := level.map.get_cell(Vector2i(entity.position.round()))
+				if not cell or cell.land.type != "path" or entity.road != road:
+					stayed_on_road = false
+				else:
+					visited[cell.axis] = true
+		if gate.lives < PLAN.base_lives:
+			break
+		if i % 60 == 0:
+			await process_frame
+	_check(stayed_on_road and visited.size() == 14, "follow all road tiles without cutting corners")
+	_check(gate.lives == PLAN.base_lives - 1, "breach at road end")
+	level.queue_free()
+	await process_frame
+	Level.current = null
 
 func _simulate(in_reinforce: bool, in_step: float):
 	seed(42)
@@ -52,9 +82,9 @@ func _simulate(in_reinforce: bool, in_step: float):
 			cannon.set_target_preference(AttackBuilding.TARGET_PREF_STRONGEST)
 			built = true
 		if gate.wave == 2 and not supplied:
-			_build(level, "tree_workshop", Vector2i(4, 5))
-			_build(level, "stone_mine", Vector2i(5, 5))
-			_build(level, "crafting_workshop", Vector2i(6, 5))
+			_build(level, "tree_workshop", Vector2i(3, 5))
+			_build(level, "stone_mine", Vector2i(4, 5))
+			_build(level, "crafting_workshop", Vector2i(3, 4))
 			supplied = true
 		if gate.finished:
 			break

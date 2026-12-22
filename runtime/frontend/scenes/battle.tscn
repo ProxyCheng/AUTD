@@ -109,6 +109,11 @@ unique_name_in_owner = true
 script = ExtResource("3_1kist")
 foam_material = SubResource("Foam")
 
+[node name="route_marks" type="MeshInstance3D" parent="map"]
+unique_name_in_owner = true
+visible = false
+cast_shadow = 0
+
 [node name="coast" type="MeshInstance3D" parent="map"]
 unique_name_in_owner = true
 

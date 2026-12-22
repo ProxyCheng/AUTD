@@ -193,7 +193,7 @@ land = SubResource("Resource_nm6ep")
 
 [sub_resource type="Resource" id="Resource_yudyp"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_kxc5t"]
 script = ExtResource("2_av5h1")
@@ -201,7 +201,7 @@ land = SubResource("Resource_yudyp")
 
 [sub_resource type="Resource" id="Resource_cx3n5"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_w16d6"]
 script = ExtResource("2_av5h1")
@@ -209,7 +209,7 @@ land = SubResource("Resource_cx3n5")
 
 [sub_resource type="Resource" id="Resource_yy850"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_n6m17"]
 script = ExtResource("2_av5h1")
@@ -217,7 +217,7 @@ land = SubResource("Resource_yy850")
 
 [sub_resource type="Resource" id="Resource_g8hbt"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_hbn07"]
 script = ExtResource("2_av5h1")
@@ -277,7 +277,7 @@ land = SubResource("Resource_2lqxx")
 
 [sub_resource type="Resource" id="Resource_hby72"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_pnqtf"]
 script = ExtResource("2_av5h1")
@@ -301,7 +301,7 @@ land = SubResource("Resource_051ag")
 
 [sub_resource type="Resource" id="Resource_nu5bs"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_eu8qm"]
 script = ExtResource("2_av5h1")
@@ -376,7 +376,7 @@ land = SubResource("Resource_t0yak")
 
 [sub_resource type="Resource" id="Resource_x3x48"]
 script = ExtResource("3_av5h1")
-type = "path"
+type = "dirt"
 
 [sub_resource type="Resource" id="Resource_3coy4"]
 script = ExtResource("2_av5h1")
@@ -384,7 +384,7 @@ land = SubResource("Resource_x3x48")
 
 [sub_resource type="Resource" id="Resource_ibt60"]
 script = ExtResource("3_av5h1")
-type = "path"
+type = "dirt"
 
 [sub_resource type="Resource" id="Resource_v2xaf"]
 script = ExtResource("2_av5h1")
@@ -400,7 +400,7 @@ land = SubResource("Resource_byq37")
 
 [sub_resource type="Resource" id="Resource_cuy8o"]
 script = ExtResource("3_av5h1")
-type = "path"
+type = "dirt"
 
 [sub_resource type="Resource" id="Resource_ri2o2"]
 script = ExtResource("2_av5h1")
@@ -491,7 +491,7 @@ land = SubResource("Resource_prod_tree_land")
 
 [sub_resource type="Resource" id="Resource_prod_mine_land"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_prod_mine_cell"]
 script = ExtResource("2_av5h1")
@@ -499,7 +499,7 @@ land = SubResource("Resource_prod_mine_land")
 
 [sub_resource type="Resource" id="Resource_prod_craft_land"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_prod_craft_cell"]
 script = ExtResource("2_av5h1")
@@ -507,7 +507,7 @@ land = SubResource("Resource_prod_craft_land")
 
 [sub_resource type="Resource" id="Resource_prod_tool_land"]
 script = ExtResource("3_av5h1")
-type = "dirt"
+type = "path"
 
 [sub_resource type="Resource" id="Resource_prod_tool_cell"]
 script = ExtResource("2_av5h1")
@@ -881,6 +881,6 @@ map = SubResource("Resource_644qw")
 wave_sizes = Array[int]([3, 5, 9])
 wave_intervals = Array[float]([9.0, 6.0, 3.25])
 wave_health = Array[float]([10.0, 15.0, 15.0])
-enemy_speed = 0.21
+enemy_speed = 0.35
 cannonball_reward = 3
 metadata/_custom_type_script = "uid://cbkla0x0yt4hm"
