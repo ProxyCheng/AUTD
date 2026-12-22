@@ -15,6 +15,7 @@ var kills: int = 0
 var spawned: int = 0
 var remaining: int = 0
 var finished: bool = false
+var road: Curve2D = null
 var _plan: LevelData = null
 
 var wave_count: int:
@@ -38,6 +39,7 @@ func start_waves(in_plan: LevelData):
 		assert(in_plan.wave_sizes[i] > 0 and in_plan.wave_intervals[i] > 0.0 and in_plan.wave_health[i] > 0.0)
 	assert(in_plan.enemy_speed > 0.0 and in_plan.base_lives > 0)
 	assert(in_plan.opening_delay >= 0.0 and in_plan.wave_break >= 0.0 and in_plan.cannonball_reward >= 0)
+	road = Level.current.map.road_between(axis, MainBase.current.axis)
 	_plan = in_plan
 	lives = in_plan.base_lives
 	_start_wave(in_plan.opening_delay)
@@ -64,6 +66,7 @@ func tick(in_delta: float):
 		spawn_timer -= spawn_span
 		var enemy := Entity.create("slime") as Enemy
 		enemy.position = Vector2(axis)
+		enemy.road = road
 		if _plan:
 			enemy.max_health = _plan.wave_health[wave - 1]
 			enemy.health = enemy.max_health

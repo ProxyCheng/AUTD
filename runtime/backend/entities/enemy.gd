@@ -15,24 +15,21 @@ func breach():
 	resolved.emit(false)
 	Level.current.room.remove_entity(id)
 
-# 敌人默认树:Sequence[ 走向主基地, 抵达即自毁 ]。存于 runtime/backend/entities/ai/。
+const BEHAVIOR_TREE_PATH: String = "res://runtime/backend/entities/ai/enemy_siege.tres"
 
-const TARGET_POSITION_VAR: StringName = &"target_position"
-const BEHAVIOR_TREE_PATH := "res://runtime/backend/entities/ai/enemy_siege.tres"
+# Immutable after assignment. A gate shares one curve across all of its enemies.
+var road: Curve2D = null
+var travelled: float = 0.0
+
+func distance_to_goal(in_fallback: Vector2) -> float:
+	if road:
+		return maxf(0.0, road.get_baked_length() - travelled)
+	return position.distance_to(in_fallback)
 
 func create_tree() -> BehaviorTree:
-	blackboard.set_var(TARGET_POSITION_VAR, MainBase.current.axis if MainBase.current else Vector2.ZERO)
-	var tree: BehaviorTree = load(BEHAVIOR_TREE_PATH)
-	if tree == null:
-		return _build_enemy_tree()
-	return tree
-
-func _build_enemy_tree() -> BehaviorTree:
-	var move_task := MoveToTargetTask.new()
-	var attack_task := EnemyAttackTask.new()
-	var sequence := BTSequence.new()
-	sequence.add_child(move_task)
-	sequence.add_child(attack_task)
-	var tree := BehaviorTree.new()
-	tree.set_root_task(sequence)
-	return tree
+	# Sandbox spawns without a connected road retain the direct approach.
+	if not road:
+		road = Curve2D.new()
+		road.add_point(position)
+		road.add_point(Vector2(MainBase.current.axis) if MainBase.current else Vector2.ZERO)
+	return load(BEHAVIOR_TREE_PATH)

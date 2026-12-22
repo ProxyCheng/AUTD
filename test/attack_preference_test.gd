@@ -100,6 +100,23 @@ func _init():
 	if tower.find_target() != front_enemy:
 		failed += 1
 
+	# On a hairpin the more advanced enemy can be farther from the base.
+	var road := Curve2D.new()
+	road.add_point(front_enemy.position)
+	road.add_point(back_enemy.position)
+	road.add_point(back_enemy.position + Vector2.DOWN)
+	road.add_point(Vector2(BASE_X, ROW + 1))
+	road.add_point(Vector2(BASE_X, ROW))
+	front_enemy.road = road
+	back_enemy.road = road
+	back_enemy.travelled = front_enemy.position.distance_to(back_enemy.position)
+	tower.set_target_preference(AttackBuilding.TARGET_PREF_FRONT)
+	if tower.find_target() != back_enemy:
+		failed += 1
+	tower.set_target_preference(AttackBuilding.TARGET_PREF_LAST)
+	if tower.find_target() != front_enemy:
+		failed += 1
+
 	# The base anchor was never added to the scene tree.
 	base.free()
 	print("RESULT failed=", failed)

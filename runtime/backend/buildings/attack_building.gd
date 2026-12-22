@@ -7,7 +7,7 @@ extends Workshop
 #
 # 攻击倾向:target_preference 决定攻击目标的选取偏好,取值见 TARGET_PREF* 常量
 # (nearest 最近 / front 最前 / last 末尾 / strongest 最强),经 set_target_preference() 切换并广播。
-# front/last 的"前后"以主基地为锚(见 _base_distance_sq),不写死任何坐标轴 —— 行进方向随关卡而变。
+# Front and last use remaining road distance, including bends.
 #
 # 瞄准:target/aim_direction 均为可观察属性(§5.4),由子类状态机在自己的 tick 中经
 # find_target()/_rotate_aim()/is_aimed() 驱动;本类不自行推进,也不感知武器形态。
@@ -18,7 +18,7 @@ const TARGET_PREF_NEAREST: String = "nearest"
 const TARGET_PREF_FRONT: String = "front"
 const TARGET_PREF_LAST: String = "last"
 const TARGET_PREF_STRONGEST: String = "strongest"
-# 默认:最前(越靠前即越接近主基地推进方向,y 越负越前)
+# Aim at the enemy closest to breaching by default.
 const TARGET_PREF_DEFAULT: String = TARGET_PREF_FRONT
 
 var target_preference: String = TARGET_PREF_DEFAULT:
@@ -47,8 +47,7 @@ func get_attack_range() -> float:
 
 # 范围内(以 axis 为圆心、半径 get_attack_range() 的圆形)所有存活敌方,按 target_preference 排序后取第一个。
 #   nearest:距离平方最小(离本建筑最近)
-#   front:到主基地的距离平方最小(最靠前 = 最深入我方、最紧迫)
-#   last:到主基地的距离平方最大(末尾 = 最后入场、离主基地最远)
+#   front / last: least / most distance left on the road.
 #   strongest:health 最高
 func find_target() -> Entity:
 	var room: Room = Level.current.room
@@ -56,7 +55,7 @@ func find_target() -> Entity:
 	# Room 只提供矩形查询:先用外接正方形粗筛,再按圆形半径精筛(剔除四角)。
 	var entities: Array = room.get_entities_in_rect(Rect2(axis.x - range_half, axis.y - range_half, range_half * 2.0, range_half * 2.0))
 	var max_distance_sq: float = range_half * range_half
-	var candidates: Array[Entity] = []
+	var candidates: Array[Enemy] = []
 	for entity: Entity in entities:
 		if entity is not Enemy:
 			continue
@@ -69,16 +68,16 @@ func find_target() -> Entity:
 		return null
 	match target_preference:
 		TARGET_PREF_FRONT:
-			candidates.sort_custom(func(a: Entity, b: Entity) -> bool:
-				return _base_distance_sq(a.position) < _base_distance_sq(b.position))
+			candidates.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+				return _distance_to_goal(a) < _distance_to_goal(b))
 		TARGET_PREF_LAST:
-			candidates.sort_custom(func(a: Entity, b: Entity) -> bool:
-				return _base_distance_sq(a.position) > _base_distance_sq(b.position))
+			candidates.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+				return _distance_to_goal(a) > _distance_to_goal(b))
 		TARGET_PREF_STRONGEST:
-			candidates.sort_custom(func(a: Entity, b: Entity) -> bool:
+			candidates.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 				return a.health > b.health)
 		_:  # nearest(默认)
-			candidates.sort_custom(func(a: Entity, b: Entity) -> bool:
+			candidates.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 				return _distance_sq(a.position) < _distance_sq(b.position))
 	return candidates[0]
 
@@ -87,15 +86,9 @@ func _distance_sq(in_position: Vector2) -> float:
 	var delta: Vector2 = in_position - Vector2(axis)
 	return delta.length_squared()
 
-# 到主基地的距离平方(避免开方):front/last 的"前后"锚点。
-# 锚在主基地而不是某个坐标轴,是因为行进方向随关卡而变:level0 的敌人生成器与主基地同在
-# y=4 一行、敌人沿 +x 推进,若按 position.y 排序会退化成"所有敌人 y 相同"的常数比较,
-# 于是 front/last 取到同一个敌人(见 test/attack_preference_test.gd)。
-# 主基地缺失时(无基地的测试场景)退化为到本建筑的距离,排序等价于 nearest。
-func _base_distance_sq(in_position: Vector2) -> float:
-	var anchor: Vector2 = Vector2(MainBase.current.axis) if MainBase.current else Vector2(axis)
-	var delta: Vector2 = in_position - anchor
-	return delta.length_squared()
+func _distance_to_goal(in_enemy: Enemy) -> float:
+	var anchor := Vector2(MainBase.current.axis) if MainBase.current else Vector2(axis)
+	return in_enemy.distance_to_goal(anchor)
 
 # —— 瞄准状态 ——
 

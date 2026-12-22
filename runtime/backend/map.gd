@@ -39,6 +39,37 @@ func load_data(in_data: MapData):
 				place_building(axis, cell_data.building, false)
 	cells_changed.emit(changed_axis)
 
+# Use the same four road exits as the terrain. Bake once per gate, never per tick.
+func road_between(in_start: Vector2i, in_goal: Vector2i) -> Curve2D:
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(Vector2i.ZERO, data.size)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	for cell: Cell in cells.values():
+		if cell.land.type != "path" and cell.axis != in_start and cell.axis != in_goal:
+			grid.set_point_solid(cell.axis)
+	var route := grid.get_id_path(in_start, in_goal)
+	if route.size() < 2:
+		return null
+	var road := Curve2D.new()
+	road.bake_interval = 0.04
+	road.add_point(Vector2(in_start))
+	# Each turn spans a half-tile radius. Cubic handles approximate a quarter circle.
+	var handle := 0.5 * (4.0 / 3.0) * tan(PI / 8.0)
+	for i: int in range(1, route.size() - 1):
+		var incoming := Vector2(route[i] - route[i - 1])
+		var outgoing := Vector2(route[i + 1] - route[i])
+		if incoming == outgoing:
+			continue
+		var entry := Vector2(route[i]) - incoming * 0.5
+		var exit := Vector2(route[i]) + outgoing * 0.5
+		if road.get_point_position(road.point_count - 1) != entry:
+			road.add_point(entry)
+		road.set_point_out(road.point_count - 1, incoming * handle)
+		road.add_point(exit, -outgoing * handle)
+	road.add_point(Vector2(in_goal))
+	return road
+
 func get_cell(in_axis: Vector2i) -> Cell:
 	return cells.get(in_axis)
 
