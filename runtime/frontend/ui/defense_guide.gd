@@ -4,6 +4,9 @@ extends Control
 const GOLD: Color = Color("ffd479")
 const SITES: Array[Vector2i] = [Vector2i(6, 3), Vector2i(5, 3), Vector2i(7, 3), Vector2i(3, 3)]
 
+@onready var _panel_home: Vector2 = %panel.position
+@onready var _mask: ShaderMaterial = %spotlight.material
+
 var _actor: LevelActor = null
 var _target: Control = null
 var _cell: Cell = null
@@ -17,7 +20,7 @@ var _fired: bool = false
 func bind(in_actor: LevelActor):
 	_actor = in_actor
 	var level := _actor.level
-	_actor.mode_changed.connect(_refresh)
+	_actor.mode_changed.connect(_on_mode_changed)
 	_actor.get_node("%building").blueprint_changed.connect(_refresh)
 	_actor.get_node("%battle_hud").speed_requested.connect(_on_speed_requested)
 	level.room.entities_changed.connect(_on_entities_changed)
@@ -33,6 +36,20 @@ func _cannon_cell() -> Cell:
 		if cell.building is Cannon:
 			return cell
 	return null
+
+func _on_mode_changed():
+	# Entering the tray early should give the same breathing room as the prompt.
+	if _actor.mode is BuildingMode:
+		if not _cannon_cell() and _actor.speed > 0.0:
+			_pause_for_building()
+	elif _cannon_cell() or not _reinforce:
+		_resume()
+	_refresh()
+
+func _pause_for_building():
+	_pause_delay = 0.0
+	_resume_rate = _actor.speed
+	_actor.speed = 0.0
 
 func _on_wave_changed():
 	var gate := _actor.level.gate
@@ -71,7 +88,9 @@ func _on_entities_changed(in_added: Array, in_removed: Array):
 @warning_ignore("unused_parameter")
 func _on_cells_changed(in_cells: Dictionary):
 	if _cannon_cell():
-		_resume()
+		_pause_delay = 0.0
+		if _actor.mode is not BuildingMode:
+			_resume()
 	else:
 		_fired = false
 	_refresh()
@@ -93,6 +112,8 @@ func _step(in_title: String, in_body: String):
 
 func _refresh():
 	queue_redraw()
+	%spotlight.hide()
+	%panel.position = _panel_home
 	_target = null
 	_cell = null
 	var gate := _actor.level.gate
@@ -102,7 +123,7 @@ func _refresh():
 		_step("Inspect your defenses", "Check supplies here. Tap empty ground to return to the battle.")
 	elif cannon and mode is BuildingMode:
 		_target = _actor.get_node("%back_button")
-		_step("4 / 4   Cannon built", "Select Back to stop building and watch your crew load the cannon.")
+		_step("4 / 4   Cannon built", "Select Back to leave build mode and watch your crew load the cannon.")
 	elif cannon and _fired:
 		_step("Cannon online!", "Each shot hits a group. Select a tower to check its ammo.")
 	elif cannon:
@@ -126,7 +147,7 @@ func _refresh():
 		_step("3 / 4   Place the cannon", "%s. Red tiles are blocked." % action)
 	elif _reinforce or not _actor.level.map.get_cell(Vector2i(4, 3)).building:
 		_target = _actor.get_node("%build_button")
-		_step("2 / 4   Reinforce the road", "Select Build to add a cannon. Your crew will bring the ammo.")
+		_step("2 / 4   Reinforce the road", "Select Build to add a cannon beside the road.")
 	elif _saw_enemy:
 		_cell = _actor.level.map.get_cell(Vector2i(4, 3))
 		_step("1 / 4   Watch the crossbow", "Workers bring arrows. The tower aims and fires on its own.")
@@ -138,21 +159,51 @@ func _process(in_delta: float):
 	if _pause_delay > 0.0:
 		_pause_delay -= in_delta
 		if _pause_delay <= 0.0 and _actor.speed > 0.0:
-			_resume_rate = _actor.speed
-			_actor.speed = 0.0
+			_pause_for_building()
 			_refresh()
 	if visible and (_target or _cell):
 		_phase += in_delta * 4.0
+		_update_focus()
 		queue_redraw()
+
+func _update_focus():
+	var bounds := Rect2()
+	var radius := 14.0
+	if _target and _target.is_visible_in_tree():
+		bounds = _target.get_global_rect().grow(5.0)
+	elif _cell and not _cell.building and _actor.mode is BuildingMode:
+		var camera := _actor.get_camera()
+		var center := Vector3(_cell.axis.x, 0.0, _cell.axis.y)
+		var point := camera.unproject_position(center)
+		# Enclose the projected tile at any zoom or camera yaw.
+		radius = maxf(30.0, point.distance_to(camera.unproject_position(center + camera.global_basis.x * 0.75)) + 5.0)
+		bounds = Rect2(point, Vector2.ZERO).grow(radius)
+	var focus := _actor.speed == 0.0 and bounds.has_area() and get_rect().has_point(bounds.get_center())
+	%spotlight.visible = focus
+	if not focus:
+		%panel.position = _panel_home
+		return
+	_mask.set_shader_parameter(&"canvas_size", size)
+	_mask.set_shader_parameter(&"center", bounds.get_center())
+	_mask.set_shader_parameter(&"half_size", bounds.size * 0.5)
+	_mask.set_shader_parameter(&"radius", radius)
+	_mask.set_shader_parameter(&"pulse", 0.5 + 0.5 * sin(_phase))
+	var panel_size: Vector2 = %panel.size
+	var x := clampf(bounds.get_center().x - panel_size.x * 0.5, 12.0, size.x - panel_size.x - 12.0)
+	var y := bounds.position.y - panel_size.y - 42.0
+	if y < 12.0:
+		y = bounds.end.y + 42.0
+	%panel.position = Vector2(x, y).round()
 
 func _draw():
 	var bounce := 3.0 * sin(_phase)
 	var tip := Vector2.ZERO
 	if _target:
 		var bounds := _target.get_global_rect().grow(3.0)
-		draw_rect(bounds, GOLD, false, 2.0)
+		if not %spotlight.visible:
+			draw_rect(bounds, GOLD, false, 2.0)
 		tip = Vector2(bounds.get_center().x, bounds.position.y - 5.0)
-		if _target is BuildingCard:
+		if _target is BuildingCard and not %spotlight.visible:
 			tip = bounds.position + Vector2(bounds.size.x - 15.0, 27.0)
 		if tip.y < 32.0:
 			return
