@@ -26,13 +26,13 @@ signal damage_taken(Damage)
 func tick(in_delta: float):
 	if die_timer > 0:
 		die_timer -= in_delta
-		if die_timer >= 0:
+		if die_timer > 0:
 			return
 		Level.current.room.remove_entity(id)
 		return
 	if hit_timer > 0:
 		hit_timer -= in_delta
-		if hit_timer >= 0:
+		if hit_timer > 0:
 			return
 		# 眩晕刚好在帧内结束:把多扣的时间还给本次 tick,并恢复被打断前的 state
 		in_delta = -hit_timer

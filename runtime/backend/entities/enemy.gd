@@ -1,6 +1,20 @@
 class_name Enemy
 extends Creature
 
+signal resolved(defeated: bool)
+
+func die():
+	if not is_alive():
+		return
+	super.die()
+	resolved.emit(true)
+
+func breach():
+	if not is_alive():
+		return
+	resolved.emit(false)
+	Level.current.room.remove_entity(id)
+
 # 敌人默认树:Sequence[ 走向主基地, 抵达即自毁 ]。存于 runtime/backend/entities/ai/。
 
 const TARGET_POSITION_VAR: StringName = &"target_position"

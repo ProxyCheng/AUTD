@@ -5,6 +5,9 @@ var map: Map
 var room: Room
 var labor_manager: LaborManager
 var logistics: Logistics
+var gate: EnemySpawner = null
+const WAVE_STEP: float = 1.0 / 60.0
+var _pending: float = 0.0
 
 static var current: Level = null
 
@@ -31,8 +34,28 @@ func _ready():
 func load_data(in_data: LevelData):
 	var map_data = in_data.map
 	map.load_data(map_data)
+	if in_data.wave_sizes.is_empty():
+		return
+	for cell: Cell in map.cells.values():
+		if cell.building is EnemySpawner:
+			assert(not gate, "Finite levels need one gate")
+			gate = cell.building
+	assert(gate and MainBase.current, "Wave defense requires a gate and a base")
+	gate.start_waves(in_data)
 
 func tick(in_delta: float):
+	if not gate:
+		_advance(in_delta)
+		return
+	# Keep worker handoffs and turret cycles independent of rendering and fast-forward.
+	if gate.finished:
+		return
+	_pending += in_delta
+	while _pending >= WAVE_STEP and not gate.finished:
+		_pending -= WAVE_STEP
+		_advance(WAVE_STEP)
+
+func _advance(in_delta: float):
 	map.tick(in_delta)
 	room.tick(in_delta)
 	logistics.tick(in_delta)

@@ -174,6 +174,8 @@ func _ready():
 	Level.current = level
 	level.load_data(level_data)
 	%battle_hud.bind(level)
+	if level.gate:
+		level.gate.battle_finished.connect(_on_battle_finished)
 	%battle_hud.speed_requested.connect(_on_speed_requested)
 	speed_changed.connect(%battle_hud.set_speed)
 	%battle_hud.set_speed(speed)
@@ -194,10 +196,21 @@ func _on_effect_rate_changed(in_rate: float):
 func _on_speed_requested(in_speed: float):
 	speed = in_speed
 
+@warning_ignore("unused_parameter")
+func _on_battle_finished(in_won: bool):
+	_dismiss_inspector()
+	if mode:
+		mode.leave()
+		mode = null
+	get_camera().set_process(false)
+	set_process(false)
+
 func _process(in_delta: float):
 	# A zero-duration tick can still advance tasks and issue orders.
 	if speed > 0.0:
 		level.tick(in_delta * speed)
+		if level.gate and level.gate.finished:
+			return
 		ConveyorModel.advance_surface(in_delta * speed)
 	if mode:
 		mode.tick(in_delta)

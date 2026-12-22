@@ -1,13 +1,13 @@
 class_name EnemyAttackTask
 extends BTAction
 
-# 抵达主基地后的"攻击":接触即摧毁自身(从 Room 移除)。
-# 对应旧 EnemyAttackAction;实体随后从 Room 待 tick 列表摘除,树不再被驱动。
+# Report a breach before removing the attacker from the room.
 
 func _enter():
-	var entity := get_agent() as Entity
+	var entity := get_agent() as Enemy
 	if entity and Level.current:
-		Level.current.room.remove_entity(entity.id)
+		entity.breach()
 
-func _tick(_in_delta: float) -> int:
+@warning_ignore("unused_parameter")
+func _tick(in_delta: float) -> int:
 	return BT.Status.SUCCESS

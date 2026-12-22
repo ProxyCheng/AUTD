@@ -215,3 +215,76 @@ toggle_mode = true
 theme_override_font_sizes/font_size = 17
 text = "3x"
 tooltip_text = "Triple speed"
+
+[node name="defense" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 16.0
+offset_top = 78.0
+offset_right = 322.0
+offset_bottom = 136.0
+mouse_filter = 2
+
+[node name="info" type="VBoxContainer" parent="defense"]
+mouse_filter = 2
+
+[node name="score" type="Label" parent="defense/info"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="wave_progress" type="ProgressBar" parent="defense/info"]
+unique_name_in_owner = true
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 5)
+show_percentage = false
+
+[node name="tip" type="Label" parent="defense/info"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+
+[node name="outcome" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+visible = false
+layer = 12
+
+[node name="shade" type="ColorRect" parent="outcome"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.06, 0.1, 0.52)
+
+[node name="box" type="PanelContainer" parent="outcome/shade"]
+theme = ExtResource("theme")
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_right = 180.0
+offset_top = -94.0
+offset_bottom = 94.0
+
+[node name="actions" type="VBoxContainer" parent="outcome/shade/box"]
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="result" type="Label" parent="outcome/shade/box/actions"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 0.8, 0.38, 1)
+
+[node name="stats" type="Label" parent="outcome/shade/box/actions"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+
+[node name="retry" type="Button" parent="outcome/shade/box/actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(165, 42)
+theme_type_variation = &"BuildAction"
+theme_override_colors/font_color = Color(0.16, 0.12, 0.08, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.12, 0.08, 1)
+text = "Play again"
