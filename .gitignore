@@ -11,3 +11,6 @@ addons/**/~*
 
 # Blender auto-backups (regenerated on every save)
 *.blend1
+
+# Godot/Windows atomic-save temp files (e.g. foo.import~RF123456.TMP)
+*~RF*.TMP
