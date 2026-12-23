@@ -51,6 +51,7 @@ func _run():
 	TranslationServer.set_locale(original_locale)
 	_check(guide.visible and battle.speed == 0.0, "opening pause")
 	await _build(battle, guide, 0)
+	await _check_status_layout(battle)
 	await _exit_build(battle, guide)
 	var tower := level.map.get_cell(Vector2i(4, 3)).building as Crossbow
 	var notice: Control = battle.get_building_actor(tower).get_node("%notice")
@@ -242,6 +243,29 @@ func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
 	var building := in_battle.level.map.get_cell(axis).building
 	_check(building and building.type == kind and in_battle.speed == 0.0, kind)
 	_check(not mode._allows_placement(other), "no extra placement before next guide action")
+
+func _check_status_layout(in_battle: LevelActor):
+	var status: Label = in_battle.get_node("%placement_status")
+	var tray: Control = in_battle.get_node("%tray")
+	var rotate: Control = in_battle.get_node("%rotate_left")
+	var original_locale := TranslationServer.get_locale()
+	var original_text := status.text
+	for locale: String in ["zh_CN", "en"]:
+		TranslationServer.set_locale(locale)
+		status.text = ""
+		await process_frame
+		await process_frame
+		var baseline := [tray.get_global_rect(), status.get_global_rect(), rotate.get_global_rect()]
+		for message: String in ["Ready", "Blocked", "Occupied", ""]:
+			status.text = message
+			await process_frame
+			await process_frame
+			_check(baseline == [tray.get_global_rect(), status.get_global_rect(), rotate.get_global_rect()], "stable build tray %s %s" % [locale, message])
+	TranslationServer.set_locale(original_locale)
+	status.text = original_text
+	# Let translated buttons finish layout before sampling the Back target.
+	await process_frame
+	await process_frame
 
 func _exit_build(in_battle: LevelActor, in_guide: DefenseGuide):
 	await _check_focus(in_guide, in_battle.get_node("%back_button").get_global_rect().get_center())
