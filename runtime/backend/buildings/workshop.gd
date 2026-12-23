@@ -575,7 +575,9 @@ func _maintain_manning():
 	if not manager:
 		return
 	if _worker_requested:
-		if manning_task and is_instance_valid(manning_task):
+		# A completed task leaves the manager before the frame frees it.
+		# Several simulation steps can run during that same frame.
+		if is_instance_valid(manning_task) and not manning_task.is_queued_for_deletion():
 			if manning_task.priority == manning_priority():
 				return
 			_cancel_worker_request()
