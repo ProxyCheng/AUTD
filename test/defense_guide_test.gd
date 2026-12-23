@@ -185,7 +185,7 @@ func _later_guide(in_stage: int, in_storage_first: bool = false):
 	_check(not guide.visible and hud.get_node("%log").visible, "briefing before lessons")
 	hud.get_node("%sail").pressed.emit()
 	_check(guide.visible and battle.speed == 0.0, "paused island lesson")
-	await _guided_sites(guide, 5 if in_stage == 1 else 2)
+	await _guided_sites(guide, 5)
 	if in_stage == 1:
 		_check(guide._target == hud.get_node("%watch"), "crew count before assignment")
 		var crew_text: String = guide.get_node("%body").text
@@ -214,7 +214,16 @@ func _later_guide(in_stage: int, in_storage_first: bool = false):
 	await _check_focus(guide, panel.get_node("%CloseButton").get_global_rect().get_center())
 	_check(not guide.visible and battle.speed == 1.0, "resume after orders")
 	var tech := "tools" if in_stage == 1 else "transport"
-	battle.level.gate.wave_cleared.emit(1, 3)
+	if in_stage == 2:
+		for i: int in 1200:
+			battle.level.tick(0.05)
+			if battle.level.gate.wave > 1:
+				break
+			if i % 60 == 0:
+				await process_frame
+		_check(battle.level.gate.wave == 2 and battle.speed == 0.0, "first wave unlocks belt research")
+	else:
+		battle.level.gate.wave_cleared.emit(1, 3)
 	if in_storage_first:
 		hud._buttons["storage"].pressed.emit()
 		hud.get_node("%sail").pressed.emit()
@@ -226,18 +235,40 @@ func _later_guide(in_stage: int, in_storage_first: bool = false):
 	if in_stage == 1:
 		await _guided_sites(guide, 1)
 		_check(guide._target == hud.get_node("%axe_icon"), "tool efficiency after shop")
+		guide.get_node("%advance").pressed.emit()
 	else:
+		_check(guide._cell and guide._cell.building is Stockpile, "show magazine before connecting")
+		guide.get_node("%advance").pressed.emit()
 		await _check_focus(guide, battle.get_node("%build_button").get_global_rect().get_center())
 		await process_frame
 		await process_frame
+		await _check_focus(guide, battle.get_node("%card_cannon").get_global_rect().get_center())
+		await _check_focus(guide, battle.get_camera().unproject_position(Vector3(3, 0, 3)))
 		_check(guide._target == battle.get_node("%card_conveyor"), "select belt")
 		await _check_focus(guide, guide._target.get_global_rect().get_center())
-		_check(guide._target == battle.get_node("%rotate_right"), "belt direction lesson")
-		var direction: Vector2i = battle.mode.building_data.direction
+		var mode := battle.mode as BuildingMode
+		var gap := Vector2i(3, 4)
+		mode._rotate_placement(false)
+		_check(not mode._allows_placement(gap) and guide._target == battle.get_node("%rotate_right"), "reject reversed belt")
 		await _check_focus(guide, guide._target.get_global_rect().get_center())
-		_check(direction != battle.mode.building_data.direction, "rotate belt preview")
-	guide.get_node("%advance").pressed.emit()
+		_check(mode._allows_placement(gap) and not mode._allows_placement(Vector2i(4, 4)), "only connected belt")
+		await _check_focus(guide, battle.get_camera().unproject_position(Vector3(3, 0, 4)))
+		_check(battle.level.map.get_cell(gap).building is Conveyor, "belt installed")
+		await _exit_build(battle, guide)
 	_check(not guide.visible and battle.speed == 1.0, "resume after discovery")
+	if in_stage == 2:
+		for i: int in 80:
+			battle.level.tick(0.1)
+			if guide.visible:
+				break
+		_check(guide.visible and guide.get_node("%heading").text == "First shell delivered!", "feedback on actual delivery")
+		for i: int in 2400:
+			battle.level.tick(0.1)
+			if battle.level.gate.finished:
+				break
+			if i % 40 == 0:
+				await process_frame
+		_check(battle.level.gate.finished and battle.level.gate.lives > 0, "guided supply line wins")
 	battle.queue_free()
 	await process_frame
 

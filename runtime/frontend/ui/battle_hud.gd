@@ -24,7 +24,7 @@ const NOTES: Dictionary[String, String] = { # Project id to placement tip.
 	"production": "Build a sawmill and mine, then a workshop to turn logs and stone into ammunition.",
 	"storage": "Place a stockpile near the towers. Select it and choose one item to store.",
 	"tools": "Place a tool shop near the mines. Axes and picks speed up gathering.",
-	"transport": "Point a conveyor from the workshop toward a tower. Match the workshop recipe to its ammo.",
+	"transport": "The frontline magazine has a belt outlet only. Build a cannon two tiles away and bridge the gap with a conveyor.",
 }
 var _stage: int = -1
 var _furthest: int = 0
@@ -362,7 +362,7 @@ func _refresh_dispatch():
 		_buttons[tech].text = tr(PROJECTS[tech])
 	if _briefing:
 		%dispatch_title.text = tr(ISLANDS[_stage])
-		%dispatch_text.text = "Guard the bend with both towers. Build a sawmill and a mine. A workshop turns logs and stone into ammo. Raise a tower's priority if it needs workers first." if _stage == 1 else "Cover both bends and make shells. Select a cannon to target the strongest enemy. Research conveyors after wave one to deliver ammo."
+		%dispatch_text.text = "Guard the bend with both towers. Build a sawmill and a mine. A workshop turns logs and stone into ammo. Raise a tower's priority if it needs workers first." if _stage == 1 else "The base has just six shells. Keep making ammo. After wave one, research conveyors to tap the sealed magazine near the first bend."
 		%sail.text = "Prepare defenses"
 	elif offer:
 		%dispatch_title.text = tr("Research   /   %d points") % points

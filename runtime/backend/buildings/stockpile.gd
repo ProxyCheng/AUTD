@@ -22,6 +22,12 @@ const AUTO_FILL_ON_PLACE: bool = true
 const AUTO_FILL_COUNT: int = 1
 
 var bag: Bag = null
+var conveyor_only: bool:
+	get:
+		return data and data.conveyor_only
+
+func is_removable() -> bool:
+	return not conveyor_only
 
 # 当前存放的物品类型(派生自 bag.item_type;空仓时可更换)。
 var content_type: String:
@@ -57,19 +63,25 @@ func _ready():
 	bag.owner = owner
 	bag.count_changed.connect(_sync_stored_count)
 	bag.item_type_changed.connect(_on_bag_item_type_changed)
-	_register_bag()
-	if AUTO_FILL_ON_PLACE:
+	if not conveyor_only:
+		_register_bag()
+	if data and not data.initial_items.is_empty():
+		assert(data.initial_items.size() == 1, "A stockpile stores one item type")
+		bag.item_type = data.initial_items.keys()[0]
+		bag.add_count(data.initial_items[bag.item_type])
+	elif AUTO_FILL_ON_PLACE and not conveyor_only:
 		bag.add_count(AUTO_FILL_COUNT)
 	_sync_stored_count()
 
 func _exit_tree():
-	_unregister_bag()
+	if not conveyor_only:
+		_unregister_bag()
 
 # 更换存储物品:仅空仓时允许(换品需先清空)。失败返回 false。
 func set_content_type(in_type: String) -> bool:
 	if in_type == content_type:
 		return true
-	if stored_count > 0:
+	if conveyor_only or stored_count > 0:
 		return false
 	bag.item_type = in_type
 	return true

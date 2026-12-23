@@ -147,6 +147,11 @@ func _reset_placement():
 
 func _on_operation_issue_changed():
 	%notice.hide()
+	%notice.text = "!"
+	if building is Stockpile and building.conveyor_only:
+		%notice.text = str(building.stored_count)
+		_show_notice("conveyor", Color("80ffe2"))
+		return
 	var workshop := building as Workshop
 	if workshop:
 		match workshop.operation_issue:
@@ -173,6 +178,8 @@ func _show_notice(in_icon: String, in_color: Color):
 
 func bind(in_building: Building):
 	_reset_placement()
+	if building is Stockpile and building.conveyor_only:
+		building.stored_count_changed.disconnect(_on_operation_issue_changed)
 	if building is Workshop:
 		building.operation_issue_changed.disconnect(_on_operation_issue_changed)
 	if building:
@@ -191,6 +198,8 @@ func bind(in_building: Building):
 		if building.has_signal(&"transit_changed"):
 			building.transit_changed.disconnect(_on_building_transit_changed)
 	building = in_building
+	if building is Stockpile and building.conveyor_only:
+		building.stored_count_changed.connect(_on_operation_issue_changed)
 	if building is Workshop:
 		building.operation_issue_changed.connect(_on_operation_issue_changed)
 	_on_operation_issue_changed()

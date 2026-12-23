@@ -41,6 +41,8 @@ func refresh():
 		return
 	if _type_label:
 		_type_label.text = stockpile.content_type.capitalize() if stockpile.content_type else "Empty"
+		if stockpile.conveyor_only:
+			_type_label.text = tr("%s / Belt only") % tr(stockpile.content_type.capitalize())
 		%item_icon.texture = icon_for(stockpile.content_type)
 		%item_icon.visible = %item_icon.texture != null
 	if _stock_bar:

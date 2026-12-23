@@ -6,6 +6,7 @@ const PLAN: LevelData = preload("res://runtime/configs/level0.tres")
 const CANNON_CELL: Vector2i = Vector2i(6, 3)
 var _failed: int = 0
 var _rewards: int = 0
+var _delivered: int = 0
 
 func _initialize():
 	_run.call_deferred()
@@ -18,6 +19,7 @@ func _run():
 	await _simulate(true, 3.0 / 60.0)
 	await _later_island(1)
 	await _later_island(2)
+	await _later_island(2, false)
 	print("RESULT failed=", _failed)
 	quit(_failed)
 
@@ -121,8 +123,13 @@ func _build(in_level: Level, in_type: String, in_axis: Vector2i):
 	_check(in_level.map.can_place_building(in_axis, data), in_type)
 	in_level.map.place_building(in_axis, data)
 
-func _later_island(in_stage: int):
+func _on_delivery(in_target: Building, in_type: String):
+	if in_target is Cannon and in_type == "cannonball":
+		_delivered += 1
+
+func _later_island(in_stage: int, in_feed: bool = true):
 	seed(42)
+	_delivered = 0
 	var level := Level.new()
 	root.add_child(level)
 	Level.current = level
@@ -168,8 +175,13 @@ func _later_island(in_stage: int):
 					shop = level.map.get_cell(Vector2i(8, 6)).building
 				else:
 					_check(level.map.research("transport"), "research transport")
-					_build(level, "conveyor", Vector2i(8, 5))
-					_build(level, "cannon", Vector2i(8, 4))
+					var depot := level.map.get_cell(Vector2i(3, 5)).building as Stockpile
+					_check(depot.stored_count == 20 and not level.logistics.bags.has(depot.bag.id), "sealed shells await belt")
+					_build(level, "cannon", Vector2i(3, 3))
+					if in_feed:
+						_build(level, "conveyor", Vector2i(3, 4))
+						var belt := level.map.get_cell(Vector2i(3, 4)).building as Conveyor
+						belt.item_delivered.connect(_on_delivery)
 			if wave == 3 and quarry:
 				_check(level.map.research("storage"), "second project")
 				_build(level, "stockpile", Vector2i(8, 5))
@@ -180,7 +192,11 @@ func _later_island(in_stage: int):
 	print("Island ", in_stage + 1, " lives ", gate.lives, " kills ", gate.kills)
 	if quarry:
 		_check(crafted and boosted, "tool production and boosted gathering")
-	_check(gate.finished and gate.lives > 0 and level.map.available_projects().is_empty(), "island secured")
+	else:
+		print("Shells delivered by belt ", _delivered)
+		var store := level.map.get_cell(Vector2i(3, 5)).building as Stockpile
+		_check(_delivered >= 10 if in_feed else store.stored_count == 20, "forward magazine supply")
+	_check(gate.finished and (gate.lives > 0) == in_feed and level.map.available_projects().is_empty(), "island outcome")
 	level.queue_free()
 	await process_frame
 	Level.current = null

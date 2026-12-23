@@ -71,6 +71,7 @@ signal input_direction_changed()
 # emitted whenever the in-transit items' set / order / phase / progress changed. Per-frame
 # while items move (progress is continuous); the frontend re-reads get_transit_* and re-poses.
 signal transit_changed()
+signal item_delivered(destination: Building, item_type: String)
 
 # one in-transit item: its type, how far it has travelled, and which action phase it is in.
 #   "travel"     on the belt surface, moving towards the exit
@@ -427,6 +428,7 @@ func _tick_delivery(in_delta: float):
 func _commit_to(in_target: Building, in_held_type: String) -> bool:
 	if in_target == null or in_held_type.is_empty() or in_target.accept_from(bag, in_held_type, 1) <= 0:
 		return false
+	item_delivered.emit(in_target, in_held_type)
 	return true
 
 func _commit_delivery():

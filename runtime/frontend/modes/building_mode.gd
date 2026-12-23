@@ -124,6 +124,7 @@ func _rotate_placement(in_clockwise: bool):
 	_placement_direction = Vector2i(-y, x) if in_clockwise else Vector2i(y, -x)
 	building_data.direction = _placement_direction
 	_apply_preview_direction()
+	blueprint_changed.emit()
 
 # Rotate the holder, preserving each mesh's authored rest transform.
 func _apply_preview_direction():

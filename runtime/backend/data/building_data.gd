@@ -10,8 +10,10 @@ var direction: Vector2i = Vector2i.UP
 # ("重要建筑既优先派人、也优先补料"),由 Building.priority 可观察属性读写(§5.4)。
 @export
 var priority: int = 5
-# 初始物品表 { 物品类型: 件数 }:目前仅 MainBase 在建仓时消费(见 main_base.gd 的 _ready)。
+# Item type to initial quantity. Stockpiles accept one type, bases accept many.
 @export
 var initial_items: Dictionary[String, int] = {}
+# A sealed stockpile has a belt outlet instead of a worker pickup point.
+@export var conveyor_only: bool = false
 # Initial crew spawned by a main base.
 @export_range(0, 100, 1, "or_greater") var initial_workers: int = 20

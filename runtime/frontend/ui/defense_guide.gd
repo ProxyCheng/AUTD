@@ -8,9 +8,9 @@ const MIN_GROUP: int = 3
 const GOLD: Color = Color("ffd479")
 const ORDER: Array[String] = ["crossbow", "cannon"]
 const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3)]
-const QUARRY_ORDER: Array[String] = ["crossbow", "cannon", "tree_workshop", "stone_mine", "crafting_workshop"]
+const SUPPLY_ORDER: Array[String] = ["crossbow", "cannon", "tree_workshop", "stone_mine", "crafting_workshop"]
 const QUARRY_SITES: Array[Vector2i] = [Vector2i(5, 4), Vector2i(6, 5), Vector2i(7, 8), Vector2i(7, 7), Vector2i(6, 7)]
-const PASS_SITES: Array[Vector2i] = [Vector2i(6, 3), Vector2i(6, 5)]
+const PASS_SITES: Array[Vector2i] = [Vector2i(6, 3), Vector2i(6, 5), Vector2i(7, 8), Vector2i(7, 7), Vector2i(8, 6)]
 const INSTRUCTIONS: Dictionary[String, String] = { # Building type to placement lesson.
 	"crossbow": "Place a crossbow by the bend to stop the leaders.",
 	"cannon": "Place the cannon where it can hit a group.",
@@ -48,6 +48,9 @@ var _stage: int = 0
 var _topic: String = ""
 var _crew_read: bool = false
 var _orders_done: bool = false
+var _magazine: Stockpile = null
+var _feed_direction: Vector2i = Vector2i.ZERO
+var _magazine_read: bool = false
 
 func bind(in_actor: LevelActor, in_stage: int = 0):
 	_actor = in_actor
@@ -220,7 +223,10 @@ func _on_advance_pressed():
 		return
 	_lessons.pop_front()
 	if _stage > 0:
-		if _topic == "opening":
+		if _topic == "transport":
+			_magazine_read = true
+			_refresh()
+		elif _topic == "opening":
 			_crew_read = true
 			_refresh()
 		else:
@@ -245,8 +251,8 @@ func _show_lesson():
 			_end_target = hud.get_node("%pickaxe")
 			_step("Tools in storage", "Workers fetch tools automatically. Axes double chopping speed and picks double mining speed. Watch for a sparkling progress bar. Worn tools need replacing.")
 		Lesson.Belt:
-			_target = _actor.get_node("%rotate_right")
-			_step("Conveyor", "A belt takes items from behind and sends them ahead. Rotate the arrow from a workshop toward a tower. Continue to place it freely.")
+			_cell = _actor.level.map.get_cell(_magazine.axis)
+			_step("Frontline magazine", tr("%d shells are sealed inside. Workers cannot take them. Connect a belt to feed a second cannon before the next wave.") % _magazine.stored_count)
 		Lesson.Ammo:
 			_target = hud.get_node("%arrow_icon")
 			_end_target = hud.get_node("%cannonball")
@@ -362,26 +368,14 @@ func _refresh_island():
 		_step("Orders issued" if _orders_done else "Return to the road", "Close the panel to continue.")
 		return
 	if _topic == "transport":
-		if _find("conveyor"):
-			_finish_topic()
-		elif mode:
-			mode.placement_filter = _allows_placement
-			if mode.building_data and mode.building_data.type == "conveyor":
-				_lessons.assign([Lesson.Belt])
-				_show_lesson()
-			else:
-				_target = _actor.get_node("%card_conveyor")
-				_step("Conveyor", "Select the highlighted building.")
-		else:
-			_target = _actor.get_node("%build_button")
-			_step("Conveyor", "Open Build to see how conveyors feed towers.")
+		_guide_feed(mode)
 		return
 	if _topic == "tools":
 		if not _find("tool_workshop"):
 			_guide_site("tool_workshop", Vector2i(8, 6))
 			return
 	else:
-		var plan := QUARRY_ORDER if _stage == 1 else ORDER
+		var plan := SUPPLY_ORDER
 		var sites := QUARRY_SITES if _stage == 1 else PASS_SITES
 		for i: int in plan.size():
 			if not _find(plan[i]):
@@ -412,6 +406,82 @@ func _refresh_island():
 		_step("Assign the crew", "Select the cannon to give it first call on workers and deliveries.")
 	else:
 		_step("Split the targets", "Select the cannon to change which enemy it attacks first.")
+
+func _guide_feed(in_mode: BuildingMode):
+	var map := _actor.level.map
+	if not is_instance_valid(_magazine):
+		for cell: Cell in map.cells.values():
+			if cell.building is Stockpile and cell.building.conveyor_only:
+				_magazine = cell.building
+				break
+	if not is_instance_valid(_magazine) or _magazine.stored_count == 0:
+		_finish_topic()
+		return
+	if not _magazine_read:
+		_lessons.assign([Lesson.Belt])
+		_show_lesson()
+		return
+	# Prefer an existing line, then a cannon with an empty gap, then a new pair.
+	var best := 0
+	for facing: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		var gap := map.get_cell(_magazine.axis + facing)
+		var end := map.get_cell(_magazine.axis + facing * 2)
+		if not gap or not end or gap.land.type == "path" or end.land.type == "path":
+			continue
+		if gap.building and (gap.building is not Conveyor or gap.building.direction != facing):
+			continue
+		if end.building and end.building is not Cannon:
+			continue
+		var score := 1 + int(end.building is Cannon) * 2 + int(gap.building is Conveyor)
+		if score > best:
+			best = score
+			_feed_direction = facing
+	if best == 0:
+		_step("Frontline magazine", "Clear two tiles in a straight line from the magazine or skip the guide.")
+		return
+	var outlet := _magazine.axis + _feed_direction
+	var gun := outlet + _feed_direction
+	if not map.get_cell(gun).building:
+		_guide_site("cannon", gun)
+		%body.text = "Build a second cannon on the gold tile. Leave the gap for a belt."
+		return
+	var belt := map.get_cell(outlet).building as Conveyor
+	if belt:
+		if not belt.item_delivered.is_connected(_on_shell_delivered):
+			belt.item_delivered.connect(_on_shell_delivered, CONNECT_ONE_SHOT)
+		if in_mode:
+			in_mode.placement_filter = _allows_placement
+			_target = _actor.get_node("%back_button")
+			_step("Line connected", "Select Back and watch the shells travel to the cannon.")
+		else:
+			_finish_topic()
+		return
+	if not in_mode:
+		_target = _actor.get_node("%build_button")
+		_step("Conveyor", "Open Build to connect the magazine to the cannon.")
+		return
+	in_mode.placement_filter = _allows_placement
+	if not in_mode.building_data or in_mode.building_data.type != "conveyor":
+		_target = _actor.get_node("%card_conveyor")
+		_step("Conveyor", "Select the highlighted building.")
+	elif in_mode.building_data.direction != _feed_direction:
+		_target = _actor.get_node("%rotate_right")
+		_step("Conveyor", "Rotate until the belt points from the magazine to the cannon.")
+	else:
+		_cell = map.get_cell(outlet)
+		_step("Conveyor", "Place the belt in the gap. Each shell will go straight into the cannon.")
+
+func _on_shell_delivered(in_destination: Building, in_type: String):
+	if in_destination is not Cannon or in_type != "cannonball" or visible or is_queued_for_deletion():
+		return
+	_step("First shell delivered!", "The magazine is feeding the cannon automatically. Workers can focus on the other towers.")
+	%status.text = "Frontline magazine"
+	%skip.text = "Done"
+	%advance.hide()
+	%spotlight.hide()
+	show()
+	_place_hint(Vector2(_panel_home.x, size.y - %panel.size.y - 24.0), Rect2())
+	get_tree().create_timer(4.0).timeout.connect(_finish_topic, CONNECT_ONE_SHOT)
 
 func _guide_site(in_kind: String, in_site: Vector2i):
 	var mode := _actor.mode as BuildingMode

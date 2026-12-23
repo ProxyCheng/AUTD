@@ -579,8 +579,8 @@ msgstr "在炮塔附近建一座料堆，选中它并指定一种物品储存。
 msgid "Place a tool shop near the mines. Axes and picks speed up gathering."
 msgstr "在采石场附近建工具坊。斧头和镐能加快采集。"
 
-msgid "Point a conveyor from the workshop toward a tower. Match the workshop recipe to its ammo."
-msgstr "让传送带从工坊指向炮塔，工坊配方要与炮塔所需的弹药一致。"
+msgid "The frontline magazine has a belt outlet only. Build a cannon two tiles away and bridge the gap with a conveyor."
+msgstr "前线弹库只能用传送带出货。在两格外建火炮，中间留一格连接传送带。"
 
 msgid "Research   /   %d points"
 msgstr "科技研究　可用点数 %d"
@@ -609,8 +609,8 @@ msgstr "三座岛屿全部守住了！"
 msgid "Guard the bend with both towers. Build a sawmill and a mine. A workshop turns logs and stone into ammo. Raise a tower's priority if it needs workers first."
 msgstr "用弩塔和火炮守住回弯。建伐木场和采石场，再建工坊把木头和石头制成弹药。炮塔缺人时，选中它调高优先级。"
 
-msgid "Cover both bends and make shells. Select a cannon to target the strongest enemy. Research conveyors after wave one to deliver ammo."
-msgstr "守住两处弯道，生产炮弹。选中火炮可以让它优先攻击血量最高的敌人。第一波后研究传送带，自动配送弹药。"
+msgid "The base has just six shells. Keep making ammo. After wave one, research conveyors to tap the sealed magazine near the first bend."
+msgstr "基地只有 6 发炮弹，需要继续生产弹药。第一波过后研究传送带，接通第一处弯道旁的封闭弹库。"
 
 msgid "Prepare defenses"
 msgstr "布置防线"
@@ -639,12 +639,6 @@ msgstr "头盔旁的 %s 表示已派工人数和总人数。工人负责运货�
 msgid "Workers fetch tools automatically. Axes double chopping speed and picks double mining speed. Watch for a sparkling progress bar. Worn tools need replacing."
 msgstr "工人会自动取工具。斧头让伐木速度翻倍，镐让采石速度翻倍，加速时进度条会闪光。工具用坏后需要补充。"
 
-msgid "A belt takes items from behind and sends them ahead. Rotate the arrow from a workshop toward a tower. Continue to place it freely."
-msgstr "传送带从后方取货，沿箭头方向送出。试着旋转，让箭头从工坊指向炮塔。点「继续」后可自由摆放。"
-
-msgid "Open Build to see how conveyors feed towers."
-msgstr "点「建造」，看看怎样用传送带给炮塔送弹药。"
-
 msgid "Select the cannon to give it first call on workers and deliveries."
 msgstr "选中火炮，让它在缺人或缺弹时优先得到支援。"
 
@@ -653,3 +647,39 @@ msgstr "选中火炮，调整它优先攻击的目标。"
 
 msgid "Select Build. %s"
 msgstr "点「建造」。%s"
+
+msgid "%s / Belt only"
+msgstr "%s / 仅传送带出货"
+
+msgid "Frontline magazine"
+msgstr "前线弹库"
+
+msgid "%d shells are sealed inside. Workers cannot take them. Connect a belt to feed a second cannon before the next wave."
+msgstr "这里封存了 %d 发炮弹，工人无法取出。趁下一波还没到，接上传送带，给第二座火炮供弹。"
+
+msgid "Clear two tiles in a straight line from the magazine or skip the guide."
+msgstr "请沿弹库一侧直线腾出两格，或跳过引导。"
+
+msgid "Build a second cannon on the gold tile. Leave the gap for a belt."
+msgstr "在金色地块建第二座火炮。中间的空地留给传送带。"
+
+msgid "Line connected"
+msgstr "供弹线已接通"
+
+msgid "Select Back and watch the shells travel to the cannon."
+msgstr "点「返回」，看看炮弹怎样从弹库送到火炮。"
+
+msgid "Open Build to connect the magazine to the cannon."
+msgstr "点「建造」，连接弹库和火炮。"
+
+msgid "Rotate until the belt points from the magazine to the cannon."
+msgstr "点旋转按钮，让传送带从弹库指向火炮。"
+
+msgid "Place the belt in the gap. Each shell will go straight into the cannon."
+msgstr "将传送带放在中间的金色地块上，炮弹就会直接送进火炮。"
+
+msgid "First shell delivered!"
+msgstr "第一发炮弹已送达！"
+
+msgid "The magazine is feeding the cannon automatically. Workers can focus on the other towers."
+msgstr "弹库正在自动给火炮供弹。工人可以腾出手来照顾其他炮塔了。"
