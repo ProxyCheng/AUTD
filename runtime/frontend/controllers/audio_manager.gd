@@ -41,6 +41,18 @@ var _music_id: StringName = &""
 var _ambience_id: StringName = &""
 
 
+# Real-time spacing keeps crowds and fast-forward from stacking identical transients.
+const MIN_GAP_MS: Dictionary[StringName, int] = { # Sound group to minimum gap.
+	&"footstep": 115,
+	&"work_chop": 85,
+	&"work_mine": 85,
+	&"work_craft": 100,
+	&"hit": 55,
+	&"die": 80,
+	&"voice_enemy": 140,
+}
+var _next_play: Dictionary[StringName, int] = {} # Sound group to earliest playback time.
+
 func _ready():
 	_world_players.resize(WORLD_POOL_SIZE)
 	for i in WORLD_POOL_SIZE:
@@ -120,7 +132,8 @@ func play_sfx(in_id: StringName, in_pitch_scale: float = 1.0, in_volume_offset_d
 
 # 世界空间短音效:在 in_position 处发声,由 AudioStreamPlayer3D 按距离衰减(近大远小)。
 func play_sfx_at(in_id: StringName, in_position: Vector3, in_pitch_scale: float = 1.0, in_volume_offset_db: float = 0.0, in_can_drop: bool = false):
-	if _world_players.is_empty():
+	var now := Time.get_ticks_msec()
+	if _world_players.is_empty() or now < _next_play.get(in_id, 0):
 		return
 	var stream: AudioStream = AudioLibrary.get_sfx(in_id)
 	if not stream:
@@ -131,6 +144,8 @@ func play_sfx_at(in_id: StringName, in_position: Vector3, in_pitch_scale: float 
 			return
 		player = _world_players[_world_cursor]
 		_world_cursor = (_world_cursor + 1) % _world_players.size()
+	if MIN_GAP_MS.has(in_id):
+		_next_play[in_id] = now + MIN_GAP_MS[in_id]
 	player.global_position = in_position
 	player.stream = stream
 	player.pitch_scale = in_pitch_scale
