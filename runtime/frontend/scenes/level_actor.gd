@@ -198,6 +198,7 @@ func _ready():
 	speed_changed.connect(_on_effect_rate_changed)
 	bind(Level.new())
 	Level.current = level
+	get_camera().set_map_size(level_data.map.size)
 	level.load_data(level_data)
 	level.map.research_changed.connect(%building.refresh_blueprints)
 	%building.refresh_blueprints()

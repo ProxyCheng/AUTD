@@ -11,7 +11,7 @@ var rotation_speed: float = 2
 var smooth_movement: bool = true
 
 @export
-var smooth_factor: float = 0.1
+var smooth_factor: float = 0.24
 
 @export
 var zoom_speed: float = 0.45
@@ -33,25 +33,21 @@ var pinch_zoom_speed: float = 0.02
 var twist_rotate_speed: float = 1.0
 
 var _base_fov: float = 0.0
-var target_position: Vector3
-var target_yaw: float
-var yaw: float
-var zoom_input: float = 0.0
-
-# 桌面鼠标在统一指针表里的伪索引(真实触摸 index >= 0,不会冲突)。
-const _MOUSE_POINTER: int = -2
-
-# 按下中的指针 { pointer_index: Vector2 };空表示当前无手势。
-var _pointers: Dictionary = {}
-# 单指起手位置,用于区分点击与拖动。
+const MOUSE_POINTER: int = -2
+var _home: Transform3D = Transform3D.IDENTITY
+var _map_size: Vector2i = Vector2i.ZERO
+var _height: float = 0.0
+var _anchor: Vector2 = Vector2.ZERO
+var _velocity: Vector3 = Vector3.ZERO
+var _turn: float = 0.0
+var _mouse: MouseButton = MOUSE_BUTTON_NONE
+var _pointers: Dictionary[int, Vector2] = {} # World pointer to viewport position.
 var _pointer_start: Vector2 = Vector2.ZERO
-# 本次按下是否已越过点击阈值(越过则松手不再算点击)。
 var _pointer_dragged: bool = false
-# 双指手势上一帧的间距/夹角,用于增量缩放与旋转。
 var _pinch_distance: float = 0.0
 var _pinch_angle: float = 0.0
+var _midpoint: Vector2 = Vector2.ZERO
 
-# Viewing axis tracking
 var _visible_cells: Dictionary = {}       # current frame's visible cells (for external queries)
 var _prev_visible_cells: Dictionary = {}
 var _initialized: bool = false
@@ -72,207 +68,156 @@ func _ready():
 	_base_fov = fov
 	get_viewport().size_changed.connect(_on_size_changed)
 	_on_size_changed()
-	target_position = global_position
-	target_yaw = rotation.y
-	yaw = rotation.y
+	_home = global_transform
+	_height = global_position.y
 
-# 世界手势:只处理真实触摸/鼠标事件,忽略系统模拟事件 —— 否则触屏上会同时收到
-# "真实 touch" 与 "touch→mouse 模拟"、桌面会同时收到 "真实 mouse" 与
-# "mouse→touch 模拟",同一手势被处理两次。
-# 落在 UI 上的事件已由 GUI 消费,不会到达这里(故天然排除面板/按钮)—— 滚轮缩放也必须走这里:
-# 它在 _input 里会先于 GUI 收到事件,于是在检视面板里滚动列表会连带把相机拉远拉近。
+func set_map_size(in_size: Vector2i):
+	_map_size = in_size
+
+func reset_view():
+	global_transform = _home
+	_stop()
+
+func _stop():
+	_pointers.clear()
+	_mouse = MOUSE_BUTTON_NONE
+	_velocity = Vector3.ZERO
+	_turn = 0.0
+	_height = global_position.y
+
+func _notification(in_what: int):
+	if in_what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		_stop()
+
 func _unhandled_input(in_event: InputEvent):
-	# 滚轮缩放放在模拟事件守卫之前(触摸不会模拟出滚轮,无需按 device 过滤)。
-	# 指针停在 UI 上时让位给 UI:ScrollContainer 会滚动却**不**把事件标记为已消费(实测),
-	# 故只靠"GUI 消费 ⇒ 不到这里"不够,必须自己看指针位置。
-	if in_event is InputEventMouseButton:
-		if in_event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			if not _pointer_over_ui():
-				zoom_input += 1
-			return
-		elif in_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			if not _pointer_over_ui():
-				zoom_input -= 1
-			return
-	if in_event.device == InputEvent.DEVICE_ID_EMULATION:
+	if not is_processing() or in_event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	if in_event is InputEventScreenTouch:
-		_on_pointer(in_event.index, in_event.position, in_event.pressed)
-	elif in_event is InputEventScreenDrag:
-		_on_pointer_move(in_event.index, in_event.position)
-	elif in_event is InputEventMouseButton:
-		if in_event.button_index == MOUSE_BUTTON_LEFT:
-			_on_pointer(_MOUSE_POINTER, in_event.position, in_event.pressed)
-	elif in_event is InputEventMouseMotion:
-		if in_event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			_on_pointer_move(_MOUSE_POINTER, in_event.position)
+	if in_event is InputEventKey and in_event.pressed and not in_event.echo and in_event.keycode == KEY_HOME:
+		reset_view()
+	elif in_event is InputEventScreenTouch and in_event.pressed:
+		_begin(in_event.index, in_event.position)
+	elif in_event is InputEventMouseButton and in_event.pressed and _pointers.is_empty():
+		match in_event.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if get_viewport().gui_get_hovered_control():
+					return
+				var sign_y := -1.0 if in_event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+				var ticks: float = in_event.factor if in_event.factor > 0.0 else 1.0
+				_anchor = in_event.position
+				_height = _limit(_height * exp(sign_y * ticks * zoom_speed * 0.25))
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
+				_mouse = in_event.button_index
+				_begin(MOUSE_POINTER, in_event.position)
 
-# 指针是否停在会吃掉滚轮的 UI 上:从视口 hover 的控件往上找,任一级是交互式 Control
-# (mouse_filter 非 IGNORE)即算命中。必须往上找 —— hover 目标是控件树里最深的那一个
-# (配方行、按钮),而滚轮会冒泡给包住它们的滚动容器/面板。
-func _pointer_over_ui() -> bool:
-	var viewport := get_viewport()
-	if viewport == null:
-		return false
-	var hovered: Control = viewport.gui_get_hovered_control()
-	while hovered != null:
-		if hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-			return true
-		hovered = hovered.get_parent() as Control
-	return false
+# Finish gestures captured on the map even when the cursor crosses the HUD.
+func _input(in_event: InputEvent):
+	if _pointers.is_empty() or in_event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if in_event is InputEventMouseMotion and _pointers.has(MOUSE_POINTER):
+		_move(MOUSE_POINTER, in_event.position)
+	elif in_event is InputEventMouseButton and not in_event.pressed and in_event.button_index == _mouse:
+		_end(MOUSE_POINTER, in_event.position, _mouse == MOUSE_BUTTON_LEFT and not in_event.canceled)
+		_mouse = MOUSE_BUTTON_NONE
+	elif in_event is InputEventScreenDrag and _pointers.has(in_event.index):
+		_move(in_event.index, in_event.position)
+	elif in_event is InputEventScreenTouch and not in_event.pressed and _pointers.has(in_event.index):
+		_end(in_event.index, in_event.position, not in_event.canceled)
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 func _process(in_delta: float):
-	var movement_input = _get_movement_input()
-	var rotation_input = _get_rotation_input()
-	_handle_movement(movement_input, in_delta)
-	_handle_rotation(rotation_input, in_delta)
-	_handle_zoom()
+	if _pointers.is_empty():
+		var weight := 1.0 - pow(1.0 - clampf(smooth_factor, 0.01, 1.0), in_delta * 60.0) if smooth_movement else 1.0
+		var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_backward")
+		var speed := move_speed * global_position.y / _home.origin.y
+		var motion := Vector3(input.x, 0, input.y).rotated(Vector3.UP, rotation.y) * speed
+		_velocity = _velocity.lerp(motion, weight)
+		_turn = lerpf(_turn, Input.get_axis(&"rotate_right", &"rotate_left") * rotation_speed, weight)
+		if _velocity.length_squared() > 0.000001:
+			global_position += _velocity * in_delta
+		if absf(_turn) > 0.0001:
+			var center := get_viewport().get_visible_rect().get_center()
+			_adjust(center, center, global_position.y, _turn * in_delta)
+		if not is_equal_approx(_height, global_position.y):
+			_adjust(_anchor, _anchor, lerpf(global_position.y, _height, weight), 0.0)
+		_constrain()
 	_update_viewing_axis()
 
-func _get_movement_input() -> Vector3:
-	var input_dir = Vector3.ZERO
-	if Input.is_action_pressed("move_forward"):
-		input_dir.z += 1
-	if Input.is_action_pressed("move_backward"):
-		input_dir.z -= 1
-	if Input.is_action_pressed("move_left"):
-		input_dir.x -= 1
-	if Input.is_action_pressed("move_right"):
-		input_dir.x += 1
-	if input_dir.length() > 0:
-		input_dir = input_dir.normalized()
-	var forward = -global_transform.basis.z
-	var right = global_transform.basis.x
-	forward.y = 0
-	right.y = 0
-	forward = forward.normalized()
-	right = right.normalized()
-	return forward * input_dir.z + right * input_dir.x
+func _limit(in_height: float) -> float:
+	return clampf(in_height, MIN_HEIGHT, _home.origin.y * 1.55)
 
-func _get_rotation_input() -> float:
-	var rotation_input = 0.0
-	if Input.is_action_pressed("rotate_left"):
-		rotation_input += 1
-	if Input.is_action_pressed("rotate_right"):
-		rotation_input -= 1
-	return rotation_input
+# Preserve the ground anchor through pan, orbit and zoom.
+func _adjust(in_from: Vector2, in_to: Vector2, in_height: float, in_turn: float):
+	var before := ground_point_from_screen(in_from)
+	if not is_zero_approx(in_turn):
+		rotation.y += in_turn
+	global_position.y = in_height
+	var after := ground_point_from_screen(in_to)
+	if before.is_finite() and after.is_finite():
+		global_position += Vector3(before.x - after.x, 0, before.z - after.z)
 
-func _handle_movement(in_input_vector: Vector3, in_delta: float):
-	if not smooth_movement and in_input_vector.length_squared() == 0:
+func _constrain():
+	var axis := global_basis.z
+	if _map_size == Vector2i.ZERO or axis.y <= 0.0:
 		return
-	var movement = in_input_vector * move_speed * in_delta
-	if smooth_movement:
-		target_position += movement
-		global_position = global_position.lerp(target_position, smooth_factor)
-	else:
-		global_position += movement
+	var center := global_position - axis * (global_position.y / axis.y)
+	var correction := Vector3(clampf(center.x, 0.0, _map_size.x - 1.0) - center.x, 0,
+		clampf(center.z, 0.0, _map_size.y - 1.0) - center.z)
+	if not correction.is_zero_approx():
+		global_position += correction
 
-func _handle_rotation(in_rotation_input: float, in_delta: float):
-	if not smooth_movement and in_rotation_input == 0:
-		return
-	var rotation_amount = in_rotation_input * rotation_speed * in_delta
-	if smooth_movement:
-		target_yaw += rotation_amount
-		yaw = lerp(yaw, target_yaw, smooth_factor)
-		rotation.y = yaw
-	else:
-		rotate_y(rotation_amount)
+func _begin(in_index: int, in_position: Vector2):
+	if _pointers.is_empty():
+		_height = global_position.y
+		_turn = 0.0
+		_velocity = Vector3.ZERO
+		_pointer_start = in_position
+		_pointer_dragged = _mouse == MOUSE_BUTTON_MIDDLE
+	_pointers[in_index] = in_position
+	if _pointers.size() == 2:
+		_pointer_dragged = true
+		_pinch_distance = 0.0
+		_pinch()
 
-func _handle_zoom():
-	if is_zero_approx(zoom_input):
-		return
-	# Wheel notches are discrete events, independent of frame duration.
-	_zoom_along_view(zoom_input * zoom_speed)
-	zoom_input = 0.0
-
-func _zoom_along_view(in_distance: float):
-	var start := target_position if smooth_movement else global_position
-	var axis := global_transform.basis.z
-	if axis.y <= 0.0:
-		return
-	var distance := minf(in_distance, (start.y - MIN_HEIGHT) / axis.y)
-	target_position = start - axis * distance
-	if not smooth_movement:
-		global_position = target_position
-
-# -------------------------------------------------------------------------- #
-# Touch / mouse gestures
-# -------------------------------------------------------------------------- #
-
-func _on_pointer(in_index: int, in_position: Vector2, in_pressed: bool):
-	if in_pressed:
-		if _pointers.is_empty():
-			_pointer_start = in_position
-			_pointer_dragged = false
-		_pointers[in_index] = in_position
-		if _pointers.size() == 2:
-			# 第二指落下即进入捏合/旋转手势,松手不再触发点击。
-			_pointer_dragged = true
-			_begin_two_finger()
-		return
+func _end(in_index: int, in_position: Vector2, in_allow_tap: bool):
 	_pointers.erase(in_index)
 	if _pointers.is_empty():
-		if not _pointer_dragged:
+		if in_allow_tap and not _pointer_dragged and not _past_threshold(in_index, in_position):
 			tapped.emit(in_position)
-		_pointer_dragged = false
+	elif _pointers.size() == 2:
 		_pinch_distance = 0.0
-		_pinch_angle = 0.0
-	elif _pointers.size() == 1:
-		# 双指抬起一根:以剩余指重新起锚,避免单指平移跳变。
-		_pointer_start = _pointers.values()[0]
-		_pinch_distance = 0.0
-		_pinch_angle = 0.0
+		_pinch()
 
-func _on_pointer_move(in_index: int, in_position: Vector2):
-	if not _pointers.has(in_index):
-		return
-	var previous: Vector2 = _pointers[in_index]
+func _past_threshold(in_index: int, in_position: Vector2) -> bool:
+	return _pointer_start.distance_to(in_position) > (5.0 if in_index == MOUSE_POINTER else tap_max_distance)
+
+func _move(in_index: int, in_position: Vector2):
+	var previous := _pointers[in_index]
 	_pointers[in_index] = in_position
 	if _pointers.size() == 1:
-		if (in_position - _pointer_start).length() > tap_max_distance:
+		if not _pointer_dragged:
+			if not _past_threshold(in_index, in_position):
+				return
+			previous = _pointer_start
 			_pointer_dragged = true
-		if _pointer_dragged:
-			_pan(previous, in_position)
+		_adjust(previous, in_position, global_position.y, 0.0)
 	elif _pointers.size() == 2:
-		_update_two_finger()
+		_pinch()
+	_constrain()
 
-# 单指拖动:让 y=0 地面跟随手指(相机朝反方向平移),手感同"抓住地图拖动"。
-func _pan(in_previous: Vector2, in_current: Vector2):
-	var previous_ground := ground_point_from_screen(in_previous)
-	var current_ground := ground_point_from_screen(in_current)
-	if not previous_ground.is_finite() or not current_ground.is_finite():
-		return
-	var world_delta: Vector3 = previous_ground - current_ground
-	target_position += world_delta
-	if not smooth_movement:
-		global_position += world_delta
-
-func _begin_two_finger():
-	var points: Array = _pointers.values()
-	var a: Vector2 = points[0]
-	var b: Vector2 = points[1]
-	_pinch_distance = a.distance_to(b)
-	_pinch_angle = (b - a).angle()
-
-# 双指:间距变化 → 沿视线缩放;夹角变化 → 偏航旋转。
-func _update_two_finger():
-	var points: Array = _pointers.values()
-	var a: Vector2 = points[0]
-	var b: Vector2 = points[1]
-	var distance: float = a.distance_to(b)
-	var angle: float = (b - a).angle()
+func _pinch():
+	var points := _pointers.values()
+	var span: Vector2 = points[1] - points[0]
+	var midpoint: Vector2 = (points[0] + points[1]) * 0.5
 	if _pinch_distance > 0.0:
-		var zoom_delta: float = distance - _pinch_distance
-		_zoom_along_view(zoom_delta * pinch_zoom_speed)
-	var angle_delta: float = wrapf(angle - _pinch_angle, -PI, PI)
-	if not is_zero_approx(angle_delta):
-		target_yaw -= angle_delta * twist_rotate_speed
-		if not smooth_movement:
-			rotation.y = target_yaw
-	_pinch_distance = distance
-	_pinch_angle = angle
+		_height = _limit(global_position.y - (span.length() - _pinch_distance) * pinch_zoom_speed)
+		var angle := wrapf(span.angle() - _pinch_angle, -PI, PI)
+		_adjust(_midpoint, midpoint, _height, -angle * twist_rotate_speed)
+	_midpoint = midpoint
+	_pinch_distance = span.length()
+	_pinch_angle = span.angle()
 
-# 视口坐标 → y=0 地面点;射线与地面平行/朝上或交点在相机背后时返回 Vector3.INF。
 func ground_point_from_screen(in_screen_position: Vector2) -> Vector3:
 	var origin: Vector3 = project_ray_origin(in_screen_position)
 	var direction: Vector3 = project_ray_normal(in_screen_position)
