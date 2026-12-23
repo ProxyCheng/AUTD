@@ -136,13 +136,17 @@ func _warm_threaded(in_paths: Array[String]):
 
 func _warm_sequential(in_paths: Array[String]):
 	var total: int = in_paths.size()
+	var slice_start: int = Time.get_ticks_msec()
 	for index: int in total:
 		var path: String = in_paths[index]
 		if not _cache.has(path):
 			_load_now(path)
-		_update_overlay(index + 1, total)
-		# Yield after each blocking load so the overlay redraws and input is processed.
-		await get_tree().process_frame
+		# Yield once the frame budget is spent, not after every tiny script or tree,
+		# so the overlay stays responsive without adding 50+ idle frames of delay.
+		if Time.get_ticks_msec() - slice_start >= 24 or index == total - 1:
+			_update_overlay(index + 1, total)
+			await get_tree().process_frame
+			slice_start = Time.get_ticks_msec()
 
 func _load_now(in_path: String):
 	var res: Resource = load(in_path)
