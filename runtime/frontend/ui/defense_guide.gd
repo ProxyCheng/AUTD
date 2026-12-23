@@ -303,7 +303,7 @@ func _guide_build(in_index: int):
 	var kind := ORDER[in_index]
 	var hud := _actor.get_node("%battle_hud") as BattleHud
 	if not _actor.level.map.has_blueprint(kind):
-		hud.set_guiding(false)
+		hud.set_guiding(false, true)
 		_target = hud.research_button()
 		if _target:
 			if not _actor.level.map.has_blueprint("cannon"):
@@ -369,7 +369,8 @@ func _update_focus():
 	var focus := _actor.speed == 0.0 and bounds.has_area() and get_rect().has_point(bounds.get_center())
 	%spotlight.visible = focus
 	if not focus:
-		%panel.position = Vector2(_panel_home.x, size.y - %panel.size.y - 24.0) if _actor.mode is RoamingMode else _panel_home
+		var home := Vector2(_panel_home.x, size.y - %panel.size.y - 24.0) if _actor.mode is RoamingMode else _panel_home
+		_place_hint(home, Rect2())
 		return
 	# Pair the island-wide count with the actual tower's empty ammo badge.
 	var notice_radius := 0.0
@@ -405,7 +406,37 @@ func _update_focus():
 		y = maxf(82.0, bounds.get_center().y - panel_size.y * 0.5)
 	elif y < 12.0 or not _lessons.is_empty():
 		y = bounds.end.y + 42.0
-	%panel.position = Vector2(x, y).round()
+	_place_hint(Vector2(x, y), bounds)
+
+# A button can be smaller than its host panel. Reserve the whole HUD card,
+# including translated text, when picking a place for the tutorial.
+func _place_hint(in_preferred: Vector2, in_focus: Rect2):
+	var hud := _actor.get_node("%battle_hud") as BattleHud
+	var dispatch := hud.get_node("%dispatch") as Control
+	var occupied: Array[Rect2] = [in_focus.grow(10.0)]
+	for card: Node in hud.get_children():
+		if card is Control and card.is_visible_in_tree():
+			occupied.append(card.get_global_rect().grow(9.0))
+	var extent: Vector2 = %panel.size
+	var low := Vector2(12.0, hud.size.y + 10.0)
+	var high := (size - extent - Vector2(12, 16)).max(low)
+	var left := Vector2(_panel_home.x, high.y)
+	var choices: Array[Vector2] = [in_preferred, left, Vector2(high.x, high.y), Vector2(size.x * 0.5 - extent.x * 0.5, low.y)]
+	if dispatch.is_visible_in_tree():
+		choices.push_front(left if _actor.mode is RoamingMode else Vector2(_panel_home.x, dispatch.get_global_rect().end.y + 36.0))
+	var best := in_preferred.clamp(low, high)
+	var least := INF
+	for candidate: Vector2 in choices:
+		var box := Rect2(candidate.clamp(low, high).round(), extent)
+		var overlap := 0.0
+		for obstacle: Rect2 in occupied:
+			overlap += box.intersection(obstacle).get_area()
+		if overlap < least:
+			best = box.position
+			least = overlap
+		if is_zero_approx(least):
+			break
+	%panel.position = best
 
 func _draw():
 	var bounce := 3.0 * sin(_phase)

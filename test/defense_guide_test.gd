@@ -143,6 +143,10 @@ func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
 		await process_frame
 		var research: Button = in_battle.get_node("%battle_hud").research_button()
 		_check(research and research.is_visible_in_tree(), "research offered")
+		var hud := in_battle.get_node("%battle_hud") as BattleHud
+		var hint: Rect2 = in_guide.get_node("%panel").get_global_rect()
+		for key: String in ["%defense", "%dispatch"]:
+			_check(not hint.intersects(hud.get_node(key).get_global_rect()), "hint clears %s" % key)
 		await _check_focus(in_guide, research.get_global_rect().get_center())
 		_check(in_battle.level.map.has_blueprint(DefenseGuide.ORDER[in_index]), "blueprint unlocked")
 	if in_battle.mode is RoamingMode:
