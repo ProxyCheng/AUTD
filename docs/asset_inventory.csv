@@ -1,11 +1,8 @@
 path,git_blob,status,evidence
 icon.svg,c6bbb7d820dd72528b71ac28bab9f45ec7613e6d,confirm-origin,legacy image
-runtime/configs/godot-git-plugin-v3.2.1.zip,8af0a33045f868426d7176c1ba00fa86c09b0d5e,review-packaging,plugin archive
-runtime/frontend/actors/godot-ai-plugin.zip,14372ca09243437c0a7f8877c4f046ad9bea86d8,review-packaging,plugin archive
 runtime/frontend/audio/ambience/crickets.mp3,60cab22dc73b1de592a0ca6a6bf7151765d21336,candidate-match,CC0_SOURCES.txt and 0074413
 runtime/frontend/audio/ambience/forest.mp3,a64ad63b186376fd41a6d3f9f2fe125c62c84fc1,candidate-match,CC0_SOURCES.txt and 0074413
 runtime/frontend/audio/music/bgm.mp3,83c205f3fa1c9821dd5c722d91e9dbbcdcbcc035,confirm-terms,ORIGINAL_WORKS.txt and c34b6e7
-runtime/frontend/audio/music/medieval_fair.ogg,dfdb100d75e236346c2e382554ee1a41a3df0835,candidate-match,CC0_SOURCES.txt and 0074413
 runtime/frontend/audio/music/old_tower_inn.ogg,39fb57671e5d49cc9a34a99914600d2525659d63,candidate-match,CC0_SOURCES.txt and 0074413
 runtime/frontend/audio/sfx/build_place.ogg,70d13ee308b5df8d330bf427bd23e9e1da778683,pack-only,0074413 and Kenney pack licenses
 runtime/frontend/audio/sfx/build_remove.ogg,d0a32de2dfbe38e19e0297a047c7dfc77a7ab487,pack-only,0074413 and Kenney pack licenses
@@ -62,11 +59,12 @@ runtime/frontend/models/buildings/tool_workshop/tool_workshop_faceted.blend,ca93
 runtime/frontend/models/buildings/tree_workshop/tree_workshop_faceted.blend,725bb23b644caa6c747ee8f829ca0239356aed2c,project-source,faceted Blender mesh
 runtime/frontend/models/entities/arrow/arrow_faceted.blend,e500aa8aa3d76281c601df6b440a403c5d514998,project-source,faceted Blender mesh
 runtime/frontend/models/entities/cannonball/cannonball_faceted.blend,d426df9f4a01688ecb768f08ee6d5b2dfcc7e085,project-source,faceted Blender mesh
-runtime/frontend/models/entities/labor/labor_faceted.blend,5df61e9df869480136b0f03cb3a795e1b2a0e730,project-source,faceted Blender mesh
+runtime/frontend/models/entities/labor/labor_faceted.blend,35a6068c8fae4258a1bb70f88826119698580760,project-source,faceted Blender mesh
 runtime/frontend/models/entities/log/log_faceted.blend,8f02b96a8862dc8e97028f41fb8ac4938e9a0af9,project-source,faceted Blender mesh
 runtime/frontend/models/entities/slime/slime_faceted.blend,899f782c14a4ac2d674d042fff6b5a22606eadfc,project-source,faceted Blender mesh
 runtime/frontend/models/entities/stone/stone_faceted.blend,0fe3b7c2e63789212d0f46c932c8487ec3f7e9b1,project-source,faceted Blender mesh
 runtime/frontend/textures/land_path.png,59ae095f03aedbe326617d732d895fb88f618ead,confirm-origin,legacy image
+runtime/frontend/ui/fonts/noto_sans_sc_vf.ttf,cc79aef4ca2dc72d3880c59909d1259596c24eb5,font-license,ui/fonts/OFL.txt
 runtime/frontend/ui/icons/arrow.svg,ffc511ad74b9ce229cf50592bf7179602c1d3666,project-source,0068165 and 6ef72b6
 runtime/frontend/ui/icons/axe.svg,5146f603c682a1b07439b758f5b58ab7258ff26b,project-source,0068165 and 6ef72b6
 runtime/frontend/ui/icons/back.svg,bab1067691cf024619aa9e1612eed96d8a0e366d,project-source,0068165 and 6ef72b6
