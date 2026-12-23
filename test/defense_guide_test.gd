@@ -145,6 +145,8 @@ func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
 		_check(research and research.is_visible_in_tree(), "research offered")
 		var hud := in_battle.get_node("%battle_hud") as BattleHud
 		var hint: Rect2 = in_guide.get_node("%panel").get_global_rect()
+		var gap: float = hint.position.y - hud.get_node("%dispatch").get_global_rect().end.y
+		_check(hud.get_node("%dispatch_text").is_visible_in_tree() and gap >= 0.0 and gap < 60.0, "hint below research description")
 		for key: String in ["%defense", "%dispatch"]:
 			_check(not hint.intersects(hud.get_node(key).get_global_rect()), "hint clears %s" % key)
 		await _check_focus(in_guide, research.get_global_rect().get_center())
@@ -171,4 +173,8 @@ func _lesson(in_guide: DefenseGuide, in_key: String):
 	_check(button.is_visible_in_tree() and in_guide._target == current_scene.get_node("%battle_hud").get_node(in_key), in_key)
 	_check(current_scene.speed == 0.0 and in_guide.get_node("%spotlight").visible, "reading pause")
 
+	var hint: Rect2 = in_guide.get_node("%panel").get_global_rect()
+	var defense: Rect2 = current_scene.get_node("%battle_hud").get_node("%defense").get_global_rect()
+	_check(not hint.intersects(defense), "lesson clears wave panel")
+	_check(hint.position.y - in_guide._target_bounds().end.y < 110.0, "lesson stays near reading")
 	_tap(button.get_global_rect().get_center())

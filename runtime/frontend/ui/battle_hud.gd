@@ -321,12 +321,10 @@ func _on_sail_pressed():
 		if _resume_rate > 0.0:
 			_on_rate_pressed(_resume_rate)
 
-func set_guiding(in_guiding: bool, in_compact: bool = false):
-	if _guiding == in_guiding and %dispatch_text.visible != in_compact:
+func set_guiding(in_guiding: bool):
+	if _guiding == in_guiding:
 		return
 	_guiding = in_guiding
-	%dispatch_text.visible = not in_compact
-	%dispatch_title.visible = not in_compact
 	_refresh_dispatch()
 
 func research_button() -> Button:

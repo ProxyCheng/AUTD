@@ -204,6 +204,7 @@ func _on_advance_pressed():
 
 func _show_lesson():
 	var hud: BattleHud = _actor.get_node("%battle_hud")
+	hud.set_guiding(true)
 	var gate := _actor.level.gate
 	%advance.show()
 	match _lessons.front():
@@ -303,7 +304,7 @@ func _guide_build(in_index: int):
 	var kind := ORDER[in_index]
 	var hud := _actor.get_node("%battle_hud") as BattleHud
 	if not _actor.level.map.has_blueprint(kind):
-		hud.set_guiding(false, true)
+		hud.set_guiding(false)
 		_target = hud.research_button()
 		if _target:
 			if not _actor.level.map.has_blueprint("cannon"):
@@ -351,6 +352,10 @@ func _process(in_delta: float):
 		_phase += in_delta * 4.0
 		_update_focus()
 		queue_redraw()
+
+func _research_target() -> bool:
+	var hud := _actor.get_node("%battle_hud") as BattleHud
+	return _target and hud.get_node("%dispatch").is_ancestor_of(_target)
 
 func _update_focus():
 	var bounds := Rect2()
@@ -400,7 +405,11 @@ func _update_focus():
 	var panel_size: Vector2 = %panel.size
 	var x := clampf(bounds.get_center().x - panel_size.x * 0.5, 12.0, size.x - panel_size.x - 12.0)
 	var y := bounds.position.y - panel_size.y - 42.0
-	if _actor.mode is InspectMode:
+	if _research_target():
+		var card: Rect2 = _actor.get_node("%battle_hud").get_node("%dispatch").get_global_rect()
+		x = card.position.x
+		y = card.end.y + 36.0
+	elif _actor.mode is InspectMode:
 		var inspector: Control = _actor.get_node("%InspectorPanel")
 		x = maxf(12.0, inspector.get_global_rect().position.x - panel_size.x - 24.0)
 		y = maxf(82.0, bounds.get_center().y - panel_size.y * 0.5)
@@ -412,7 +421,6 @@ func _update_focus():
 # including translated text, when picking a place for the tutorial.
 func _place_hint(in_preferred: Vector2, in_focus: Rect2):
 	var hud := _actor.get_node("%battle_hud") as BattleHud
-	var dispatch := hud.get_node("%dispatch") as Control
 	var occupied: Array[Rect2] = [in_focus.grow(10.0)]
 	for card: Node in hud.get_children():
 		if card is Control and card.is_visible_in_tree():
@@ -422,8 +430,13 @@ func _place_hint(in_preferred: Vector2, in_focus: Rect2):
 	var high := (size - extent - Vector2(12, 16)).max(low)
 	var left := Vector2(_panel_home.x, high.y)
 	var choices: Array[Vector2] = [in_preferred, left, Vector2(high.x, high.y), Vector2(size.x * 0.5 - extent.x * 0.5, low.y)]
-	if dispatch.is_visible_in_tree():
-		choices.push_front(left if _actor.mode is RoamingMode else Vector2(_panel_home.x, dispatch.get_global_rect().end.y + 36.0))
+	# Stay in the same column below any second row of HUD controls.
+	if not _lessons.is_empty():
+		var nearby := Rect2(in_preferred, extent)
+		for obstacle: Rect2 in occupied:
+			if nearby.intersects(obstacle):
+				nearby.position.y = ceilf(obstacle.end.y) + 4.0
+		choices.insert(1, nearby.position)
 	var best := in_preferred.clamp(low, high)
 	var least := INF
 	for candidate: Vector2 in choices:
@@ -448,7 +461,7 @@ func _draw():
 		tip = Vector2(bounds.get_center().x, bounds.position.y - 5.0)
 		if _target is BuildingCard and not %spotlight.visible:
 			tip = bounds.position + Vector2(bounds.size.x - 15.0, 27.0)
-		if not _lessons.is_empty():
+		if not _lessons.is_empty() or _research_target():
 			tip.y = bounds.end.y + 7.0 + bounce
 			for i: int in 2:
 				var pointer := PackedVector2Array([tip + Vector2(-9, 8), tip, tip + Vector2(9, 8)])
