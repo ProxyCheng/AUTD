@@ -135,12 +135,28 @@ func _later_island(in_stage: int):
 	_check(level.map.has_blueprint("tool_workshop") != quarry, "prior research carried forward")
 	_build(level, "crossbow", Vector2i(5, 4) if quarry else Vector2i(6, 3))
 	_build(level, "cannon", Vector2i(6, 5))
+	var cannon := level.map.get_cell(Vector2i(6, 5)).building as Cannon
+	if quarry:
+		cannon.priority = 9
+	else:
+		cannon.set_target_preference(AttackBuilding.TARGET_PREF_STRONGEST)
 	_build(level, "stone_mine", Vector2i(7, 7))
 	_build(level, "tree_workshop", Vector2i(7, 8))
 	_build(level, "crafting_workshop", Vector2i(6, 7) if quarry else Vector2i(8, 6))
+	var sawmill := level.map.get_cell(Vector2i(7, 8)).building as Workshop
+	var mine := level.map.get_cell(Vector2i(7, 7)).building as Workshop
+	var shop: Workshop = null
+	var crafted := false
+	var boosted := false
 	var wave := 1
 	for i: int in 3000:
 		level.tick(0.1)
+		if shop and not crafted:
+			for bag: Bag in shop.output_bags.values():
+				if bag.count > 0:
+					crafted = true
+		if crafted and (sawmill.work_efficiency > 1.0 or mine.work_efficiency > 1.0):
+			boosted = true
 		if wave != gate.wave:
 			wave = gate.wave
 			if wave == 2:
@@ -149,6 +165,7 @@ func _later_island(in_stage: int):
 					_check(level.map.available_projects().size() == 2, "choose logistics or tools")
 					_check(level.map.research("tools") and not level.map.research("storage"), "one project per point")
 					_build(level, "tool_workshop", Vector2i(8, 6))
+					shop = level.map.get_cell(Vector2i(8, 6)).building
 				else:
 					_check(level.map.research("transport"), "research transport")
 					_build(level, "conveyor", Vector2i(8, 5))
@@ -161,6 +178,8 @@ func _later_island(in_stage: int):
 		if i % 50 == 0:
 			await process_frame
 	print("Island ", in_stage + 1, " lives ", gate.lives, " kills ", gate.kills)
+	if quarry:
+		_check(crafted and boosted, "tool production and boosted gathering")
 	_check(gate.finished and gate.lives > 0 and level.map.available_projects().is_empty(), "island secured")
 	level.queue_free()
 	await process_frame

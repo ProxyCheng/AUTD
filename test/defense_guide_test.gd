@@ -159,8 +159,107 @@ func _run():
 		battle.set_mode(&"roaming")
 		_check(battle.speed == (0.0 if manual_pause else 1.0), "skip respects speed choice")
 	_check_replacement(battle)
+	battle.queue_free()
+	await process_frame
+	root.size = Vector2i(1152, 648)
+	TranslationServer.set_locale("zh_CN")
+	await _later_guide(1)
+	TranslationServer.set_locale("en")
+	await _later_guide(1, true)
+	TranslationServer.set_locale("zh_CN")
+	await _later_guide(2)
+	TranslationServer.set_locale(original_locale)
 	print("RESULT failed=", _failed)
 	quit(_failed)
+
+func _later_guide(in_stage: int, in_storage_first: bool = false):
+	var battle: LevelActor = load("res://runtime/frontend/scenes/battle.tscn").instantiate()
+	battle.level_data = LevelActor.CAMPAIGN[in_stage]
+	root.add_child(battle)
+	current_scene = battle
+	battle.set_process(false)
+	await process_frame
+	await process_frame
+	var guide: DefenseGuide = battle.get_node("%guide")
+	var hud: BattleHud = battle.get_node("%battle_hud")
+	_check(not guide.visible and hud.get_node("%log").visible, "briefing before lessons")
+	hud.get_node("%sail").pressed.emit()
+	_check(guide.visible and battle.speed == 0.0, "paused island lesson")
+	await _guided_sites(guide, 5 if in_stage == 1 else 2)
+	if in_stage == 1:
+		_check(guide._target == hud.get_node("%watch"), "crew count before assignment")
+		var crew_text: String = guide.get_node("%body").text
+		_check(crew_text.contains("/12") and crew_text.begins_with("Helmets") == in_storage_first, "localized crew count")
+		guide.get_node("%advance").pressed.emit()
+	if not guide._cell or not guide._cell.building:
+		_check(false, "missing cannon")
+		battle.queue_free()
+		await process_frame
+		return
+	var cannon := guide._cell.building as Cannon
+	await _check_focus(guide, battle.get_camera().unproject_position(Vector3(6, 0.5, 5)))
+	var panel: Control = battle.get_node("%InspectorPanel")
+	if in_stage == 1:
+		var priority: OptionButton = panel.get_node("%Priority").get_node("%PriorityOption")
+		_check(guide._target == priority, "priority lesson")
+		priority.item_selected.emit(2)
+		_check(guide._target == priority, "lower priority does not advance")
+		priority.item_selected.emit(8)
+		_check(cannon.priority == 9, "assign first")
+	else:
+		var preference: OptionButton = panel.get_node("%AttackPreference").get_node("%PreferenceOption")
+		_check(guide._target == preference, "targeting lesson")
+		preference.item_selected.emit(3)
+		_check(cannon.target_preference == AttackBuilding.TARGET_PREF_STRONGEST, "highest health")
+	await _check_focus(guide, panel.get_node("%CloseButton").get_global_rect().get_center())
+	_check(not guide.visible and battle.speed == 1.0, "resume after orders")
+	var tech := "tools" if in_stage == 1 else "transport"
+	battle.level.gate.wave_cleared.emit(1, 3)
+	if in_storage_first:
+		hud._buttons["storage"].pressed.emit()
+		hud.get_node("%sail").pressed.emit()
+		_check(not guide.visible and battle.speed == 1.0, "storage leaves tool lesson pending")
+		battle.level.gate.wave_cleared.emit(2, 3)
+	hud._buttons[tech].pressed.emit()
+	hud.get_node("%sail").pressed.emit()
+	_check(guide.visible and battle.speed == 0.0, "discovery starts practice")
+	if in_stage == 1:
+		await _guided_sites(guide, 1)
+		_check(guide._target == hud.get_node("%axe_icon"), "tool efficiency after shop")
+	else:
+		await _check_focus(guide, battle.get_node("%build_button").get_global_rect().get_center())
+		await process_frame
+		await process_frame
+		_check(guide._target == battle.get_node("%card_conveyor"), "select belt")
+		await _check_focus(guide, guide._target.get_global_rect().get_center())
+		_check(guide._target == battle.get_node("%rotate_right"), "belt direction lesson")
+		var direction: Vector2i = battle.mode.building_data.direction
+		await _check_focus(guide, guide._target.get_global_rect().get_center())
+		_check(direction != battle.mode.building_data.direction, "rotate belt preview")
+	guide.get_node("%advance").pressed.emit()
+	_check(not guide.visible and battle.speed == 1.0, "resume after discovery")
+	battle.queue_free()
+	await process_frame
+
+func _guided_sites(in_guide: DefenseGuide, in_count: int):
+	var battle := in_guide._actor
+	await _check_focus(in_guide, battle.get_node("%build_button").get_global_rect().get_center())
+	for i: int in in_count:
+		await process_frame
+		await process_frame
+		if in_guide._target is not BuildingCard:
+			_check(false, "expected building card %d" % i)
+			return
+		await _check_focus(in_guide, in_guide._target.get_global_rect().get_center())
+		if not in_guide._cell:
+			_check(false, "expected site %d" % i)
+			return
+		var cell := in_guide._cell
+		var point := battle.get_camera().unproject_position(Vector3(cell.axis.x, 0, cell.axis.y))
+		_check(not battle.get_node("%tray").get_global_rect().has_point(point), "build tray clears site")
+		await _check_focus(in_guide, point)
+		_check(is_instance_valid(cell.building), "built at %s on screen %s" % [cell.axis, point])
+	await _exit_build(battle, in_guide)
 
 func _check_replacement(in_battle: LevelActor):
 	var data := BuildingData.new()

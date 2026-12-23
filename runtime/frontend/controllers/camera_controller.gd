@@ -80,6 +80,18 @@ func reset_view():
 	global_transform = _home
 	_stop()
 
+func reveal_tile(in_axis: Vector2i, in_safe_area: Rect2):
+	var target := Vector3(in_axis.x, 0.0, in_axis.y)
+	if not is_position_behind(target) and in_safe_area.has_point(unproject_position(target)):
+		return
+	var anchor := ground_point_from_screen(in_safe_area.get_center())
+	if not anchor.is_finite():
+		return
+	_stop()
+	global_position += target - anchor
+	_constrain()
+	_update_viewing_axis()
+
 func _stop():
 	_pointers.clear()
 	_mouse = MOUSE_BUTTON_NONE

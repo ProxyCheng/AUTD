@@ -1,13 +1,24 @@
 class_name DefenseGuide
 extends Control
 
-enum Lesson { Ammo, Speed, Defense }
+enum Lesson { Ammo, Speed, Defense, Crew, Tools, Belt }
 
 const PRESSURE_POINT: float = 0.47
 const MIN_GROUP: int = 3
 const GOLD: Color = Color("ffd479")
 const ORDER: Array[String] = ["crossbow", "cannon"]
 const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3)]
+const QUARRY_ORDER: Array[String] = ["crossbow", "cannon", "tree_workshop", "stone_mine", "crafting_workshop"]
+const QUARRY_SITES: Array[Vector2i] = [Vector2i(5, 4), Vector2i(6, 5), Vector2i(7, 8), Vector2i(7, 7), Vector2i(6, 7)]
+const PASS_SITES: Array[Vector2i] = [Vector2i(6, 3), Vector2i(6, 5)]
+const INSTRUCTIONS: Dictionary[String, String] = { # Building type to placement lesson.
+	"crossbow": "Place a crossbow by the bend to stop the leaders.",
+	"cannon": "Place the cannon where it can hit a group.",
+	"tree_workshop": "A sawmill supplies logs. Workers collect them automatically.",
+	"stone_mine": "Build a mine nearby. Both ammo recipes need stone.",
+	"crafting_workshop": "Build a workshop between the gatherers and towers to shorten deliveries.",
+	"tool_workshop": "Build a tool shop. One log and one stone make one tool.",
+}
 const TITLES: Array[String] = ["1 / 2   Crossbow", "2 / 2   Cannon"]
 const BRIEFINGS: Array[String] = [
 	"The storm took our bridge. Hold the road for three waves until the ferry returns. Select Build.",
@@ -33,23 +44,31 @@ var _cannon: Cannon = null
 var _best_blast: int = 0
 var _reviewed: bool = false
 var _fired: bool = false
+var _stage: int = 0
+var _topic: String = ""
+var _crew_read: bool = false
+var _orders_done: bool = false
 
-func bind(in_actor: LevelActor):
+func bind(in_actor: LevelActor, in_stage: int = 0):
 	_actor = in_actor
+	_stage = in_stage
 	_map_actor = in_actor.get_node("%map")
 	var level := _actor.level
 	_actor.mode_changed.connect(_on_mode_changed)
 	_actor.get_node("%building").blueprint_changed.connect(_refresh)
 	_actor.get_node("%battle_hud").speed_requested.connect(_on_speed_requested)
-	level.room.entities_changed.connect(_on_entities_changed)
 	level.map.cells_changed.connect(_on_cells_changed)
-	level.map.research_changed.connect(_refresh)
-	_actor.get_node("%battle_hud").set_guiding(true)
-	level.gate.wave_changed.connect(_on_wave_changed)
 	level.gate.battle_finished.connect(_on_battle_finished)
 	_actor.get_node("%battle_hud").readings_changed.connect(_on_readings_changed)
 	%advance.pressed.connect(_on_advance_pressed)
 	%skip.pressed.connect(_dismiss)
+	if _stage > 0:
+		_actor.get_node("%battle_hud").briefing_closed.connect(_on_briefing_closed)
+		return
+	level.room.entities_changed.connect(_on_entities_changed)
+	level.map.research_changed.connect(_refresh)
+	_actor.get_node("%battle_hud").set_guiding(true)
+	level.gate.wave_changed.connect(_on_wave_changed)
 	show()
 	_pause_for_building()
 	_refresh()
@@ -71,6 +90,9 @@ func _next_build() -> int:
 	return -1
 
 func _on_mode_changed():
+	if _stage > 0:
+		_refresh()
+		return
 	_lessons.clear()
 	if _actor.mode is BuildingMode:
 		if _next_build() >= 0:
@@ -122,6 +144,11 @@ func _on_blast_resolved(in_hits: int):
 	_refresh()
 
 func _on_speed_requested(in_rate: float):
+	if _stage > 0:
+		if in_rate > 0.0 and visible:
+			_resume_rate = 0.0
+			_finish_topic()
+		return
 	if in_rate > 0.0:
 		_lessons.clear()
 	_pause_delay = 0.0
@@ -147,6 +174,9 @@ func _on_entities_changed(in_added: Array, in_removed: Array):
 
 @warning_ignore("unused_parameter")
 func _on_cells_changed(in_cells: Dictionary):
+	if _stage > 0:
+		_refresh()
+		return
 	var cell := _find("cannon")
 	_cannon = cell.building as Cannon if cell else null
 	if not _cannon:
@@ -189,16 +219,34 @@ func _on_advance_pressed():
 	if _lessons.is_empty():
 		return
 	_lessons.pop_front()
+	if _stage > 0:
+		if _topic == "opening":
+			_crew_read = true
+			_refresh()
+		else:
+			_finish_topic()
+		return
 	if _lessons.is_empty() and _next_build() < 0:
 		_resume()
 	_refresh()
 
 func _show_lesson():
 	var hud: BattleHud = _actor.get_node("%battle_hud")
-	hud.set_guiding(true)
+	if _stage == 0:
+		hud.set_guiding(true)
 	var gate := _actor.level.gate
 	%advance.show()
 	match _lessons.front():
+		Lesson.Crew:
+			_target = hud.get_node("%watch")
+			_step("Assign the crew", tr("Helmets: %s assigned / total. Workers deliver supplies and operate buildings. A yellow ! means a building needs a worker.") % hud.get_node("%workers").text)
+		Lesson.Tools:
+			_target = hud.get_node("%axe_icon")
+			_end_target = hud.get_node("%pickaxe")
+			_step("Tools in storage", "Workers fetch tools automatically. Axes double chopping speed and picks double mining speed. Watch for a sparkling progress bar. Worn tools need replacing.")
+		Lesson.Belt:
+			_target = _actor.get_node("%rotate_right")
+			_step("Conveyor", "A belt takes items from behind and sends them ahead. Rotate the arrow from a workshop toward a tower. Continue to place it freely.")
 		Lesson.Ammo:
 			_target = hud.get_node("%arrow_icon")
 			_end_target = hud.get_node("%cannonball")
@@ -219,9 +267,17 @@ func _target_bounds() -> Rect2:
 	return bounds
 
 func _refresh():
-	if is_queued_for_deletion():
+	if is_queued_for_deletion() or (_stage > 0 and _topic.is_empty()):
 		return
+	var previous := _cell
 	_refresh_step()
+	if _cell and previous != _cell and _actor.speed == 0.0:
+		var bottom := size.y
+		if _actor.mode is BuildingMode:
+			bottom = _actor.get_node("%tray").get_global_rect().position.y
+		var safe := Rect2(0, 80, size.x, bottom - 80).grow(-54.0)
+		if safe.has_area():
+			_actor.get_camera().reveal_tile(_cell.axis, safe)
 	var focus: Building = _cell.building if _cell else null
 	if not _lessons.is_empty() and _lessons.front() == Lesson.Ammo and is_instance_valid(_ammo_tower):
 		focus = _ammo_tower
@@ -235,6 +291,9 @@ func _refresh_step():
 	_end_target = null
 	_cell = null
 	%advance.hide()
+	if _stage > 0:
+		_refresh_island()
+		return
 	if not _lessons.is_empty():
 		_show_lesson()
 		return
@@ -265,6 +324,118 @@ func _refresh_step():
 		_cell = _find("crossbow")
 		_step("Guard the castle", "Workers deliver arrows. Each enemy that slips through costs one life.")
 
+func _on_briefing_closed(in_topic: String):
+	if is_queued_for_deletion() or in_topic not in ["opening", "tools", "transport"]:
+		return
+	_topic = in_topic
+	_pause_for_building()
+	show()
+	_refresh()
+
+func _finish_topic():
+	_topic = ""
+	_lessons.clear()
+	_target = null
+	_cell = null
+	if _actor.mode is BuildingMode:
+		_actor.mode.placement_filter = Callable()
+	_release_focus()
+	hide()
+	_resume()
+
+func _refresh_island():
+	var mode := _actor.mode as BuildingMode
+	var inspector: Control = _actor.get_node("%InspectorPanel")
+	_lessons.clear()
+	if _actor.mode is InspectMode:
+		if _topic == "opening" and is_instance_valid(_cannon) and _actor.selected_target == _cannon and not _orders_done:
+			if _stage == 1 and _cannon.priority < 9:
+				_target = inspector.get_node("%Priority").get_node("%PriorityOption")
+				_step("Assign the crew", "Set building priority to 9. When jobs compete, free workers take higher priorities first.")
+				return
+			if _stage == 2 and _cannon.target_preference != AttackBuilding.TARGET_PREF_STRONGEST:
+				_target = inspector.get_node("%AttackPreference").get_node("%PreferenceOption")
+				_step("Split the targets", "Choose Strongest to hit the enemy with the most health. The crossbow can finish the leaders.")
+				return
+			_orders_done = true
+		_target = inspector.get_node("%CloseButton")
+		_step("Orders issued" if _orders_done else "Return to the road", "Close the panel to continue.")
+		return
+	if _topic == "transport":
+		if _find("conveyor"):
+			_finish_topic()
+		elif mode:
+			mode.placement_filter = _allows_placement
+			if mode.building_data and mode.building_data.type == "conveyor":
+				_lessons.assign([Lesson.Belt])
+				_show_lesson()
+			else:
+				_target = _actor.get_node("%card_conveyor")
+				_step("Conveyor", "Select the highlighted building.")
+		else:
+			_target = _actor.get_node("%build_button")
+			_step("Conveyor", "Open Build to see how conveyors feed towers.")
+		return
+	if _topic == "tools":
+		if not _find("tool_workshop"):
+			_guide_site("tool_workshop", Vector2i(8, 6))
+			return
+	else:
+		var plan := QUARRY_ORDER if _stage == 1 else ORDER
+		var sites := QUARRY_SITES if _stage == 1 else PASS_SITES
+		for i: int in plan.size():
+			if not _find(plan[i]):
+				_guide_site(plan[i], sites[i])
+				return
+	if mode:
+		_target = _actor.get_node("%back_button")
+		_step("Ready for duty", "Select Back to leave build mode.")
+		return
+	if _topic == "tools":
+		_lessons.assign([Lesson.Tools])
+		_show_lesson()
+		return
+	if _stage == 1 and not _crew_read:
+		_lessons.assign([Lesson.Crew])
+		_show_lesson()
+		return
+	_cell = _find("cannon")
+	_cannon = _cell.building
+	var changed := _cannon.priority_changed if _stage == 1 else _cannon.target_preference_changed
+	var configured := _cannon.priority == 9 if _stage == 1 else _cannon.target_preference == AttackBuilding.TARGET_PREF_STRONGEST
+	if _orders_done or configured:
+		_finish_topic()
+		return
+	if not changed.is_connected(_refresh):
+		changed.connect(_refresh)
+	if _stage == 1:
+		_step("Assign the crew", "Select the cannon to give it first call on workers and deliveries.")
+	else:
+		_step("Split the targets", "Select the cannon to change which enemy it attacks first.")
+
+func _guide_site(in_kind: String, in_site: Vector2i):
+	var mode := _actor.mode as BuildingMode
+	var title := tr(in_kind.capitalize())
+	if in_kind == "tree_workshop":
+		title = tr("Sawmill")
+	elif in_kind == "crafting_workshop":
+		title = tr("Workshop")
+	elif in_kind == "tool_workshop":
+		title = tr("Tool Shop")
+	if not mode:
+		_target = _actor.get_node("%build_button")
+		_step(title, tr("Select Build. %s") % tr(INSTRUCTIONS[in_kind]))
+		return
+	mode.placement_filter = _allows_placement
+	if not mode.building_data or mode.building_data.type != in_kind:
+		_target = _actor.get_node("%%card_%s" % in_kind)
+	else:
+		_cell = _open_site(in_site, mode.building_data)
+		if not _cell:
+			_step(title, "No open tile. Free a tile or skip the guide.")
+			return
+	_step(title, INSTRUCTIONS[in_kind])
+
 func _allows_placement(in_axis: Vector2i) -> bool:
 	# Card selection and the Back prompt have no placement target.
 	return _cell and _cell.axis == in_axis
@@ -292,25 +463,25 @@ func _guide_build(in_index: int):
 		_target = _actor.get_node("%%card_%s" % kind)
 		_step(title, "Select the highlighted building.")
 	else:
-		var site := SITES[in_index]
-		for offset: int in [0, 1, -1, 2, -2, 3, -3]:
-			var axis := site + Vector2i(offset, 0)
-			if _actor.level.map.can_place_building(axis, mode.building_data):
-				_cell = _actor.level.map.get_cell(axis)
-				break
-		if not _cell:
-			# Keep a single highlighted destination even if the entire row is full.
-			for candidate: Cell in _actor.level.map.cells.values():
-				if _cell and candidate.axis.distance_squared_to(site) >= _cell.axis.distance_squared_to(site):
-					continue
-				if _actor.level.map.can_place_building(candidate.axis, mode.building_data):
-					_cell = candidate
+		_cell = _open_site(SITES[in_index], mode.building_data)
 		if not _cell:
 			_step(title, "No open tile. Free a tile or skip the guide.")
 		elif in_index == 0:
 			_step(title, "Follow the brown arrows. Place the crossbow on the gold tile inside the bend to cover both sides.")
 		else:
 			_step(title, "Place the cannon on the gold tile. Both towers can fire down the middle stretch.")
+
+func _open_site(in_site: Vector2i, in_data: BuildingData) -> Cell:
+	var map := _actor.level.map
+	if map.can_place_building(in_site, in_data):
+		return map.get_cell(in_site)
+	var nearest: Cell = null
+	for candidate: Cell in map.cells.values():
+		if nearest and candidate.axis.distance_squared_to(in_site) >= nearest.axis.distance_squared_to(in_site):
+			continue
+		if map.can_place_building(candidate.axis, in_data):
+			nearest = candidate
+	return nearest
 
 func _process(in_delta: float):
 	if _pause_delay > 0.0:
@@ -394,6 +565,8 @@ func _update_focus():
 func _place_hint(in_preferred: Vector2, in_focus: Rect2):
 	var hud := _actor.get_node("%battle_hud") as BattleHud
 	var occupied: Array[Rect2] = [in_focus.grow(10.0)]
+	if _actor.mode is BuildingMode:
+		occupied.append(_actor.get_node("%tray").get_global_rect().grow(8.0))
 	for card: Node in hud.get_children():
 		if card is Control and card.is_visible_in_tree():
 			occupied.append(card.get_global_rect().grow(9.0))

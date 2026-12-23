@@ -322,12 +322,14 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="card_tool_workshop" parent="modes/building/ui/tray/layout/cards" instance=ExtResource("20_ctool")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="card_stockpile" parent="modes/building/ui/tray/layout/cards" unique_id=1007150483 instance=ExtResource("8_ktigr")]
 layout_mode = 2
 
 [node name="card_conveyor" parent="modes/building/ui/tray/layout/cards" instance=ExtResource("21_cconv")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="inspect" type="Node" parent="modes" unique_id=1113869200]

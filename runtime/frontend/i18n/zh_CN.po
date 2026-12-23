@@ -611,3 +611,45 @@ msgstr "用弩塔和火炮守住回弯。建伐木场和采石场，再建工坊
 
 msgid "Cover both bends and make shells. Select a cannon to target the strongest enemy. Research conveyors after wave one to deliver ammo."
 msgstr "守住两处弯道，生产炮弹。选中火炮可以让它优先攻击血量最高的敌人。第一波后研究传送带，自动配送弹药。"
+
+msgid "Prepare defenses"
+msgstr "布置防线"
+
+msgid "Place a crossbow by the bend to stop the leaders."
+msgstr "在弯道旁架起弩塔，拦截跑在最前面的敌人。"
+
+msgid "Place the cannon where it can hit a group."
+msgstr "在高亮处架起火炮，敌人拐弯时就能一炮打中一群。"
+
+msgid "A sawmill supplies logs. Workers collect them automatically."
+msgstr "伐木场生产原木，工人会自动搬运。"
+
+msgid "Build a mine nearby. Both ammo recipes need stone."
+msgstr "在附近建采石场。制作箭矢和炮弹都需要石头。"
+
+msgid "Build a workshop between the gatherers and towers to shorten deliveries."
+msgstr "工坊把原木和石头制成弹药。建在采集点和炮塔之间，可以缩短运送路程。"
+
+msgid "Build a tool shop. One log and one stone make one tool."
+msgstr "建造工具坊。每件工具需要 1 根原木和 1 块石头。"
+
+msgid "Helmets: %s assigned / total. Workers deliver supplies and operate buildings. A yellow ! means a building needs a worker."
+msgstr "头盔旁的 %s 表示已派工人数和总人数。工人负责运货和操作建筑。黄色叹号表示建筑还在等工人。"
+
+msgid "Workers fetch tools automatically. Axes double chopping speed and picks double mining speed. Watch for a sparkling progress bar. Worn tools need replacing."
+msgstr "工人会自动取工具。斧头让伐木速度翻倍，镐让采石速度翻倍，加速时进度条会闪光。工具用坏后需要补充。"
+
+msgid "A belt takes items from behind and sends them ahead. Rotate the arrow from a workshop toward a tower. Continue to place it freely."
+msgstr "传送带从后方取货，沿箭头方向送出。试着旋转，让箭头从工坊指向炮塔。点「继续」后可自由摆放。"
+
+msgid "Open Build to see how conveyors feed towers."
+msgstr "点「建造」，看看怎样用传送带给炮塔送弹药。"
+
+msgid "Select the cannon to give it first call on workers and deliveries."
+msgstr "选中火炮，让它在缺人或缺弹时优先得到支援。"
+
+msgid "Select the cannon to change which enemy it attacks first."
+msgstr "选中火炮，调整它优先攻击的目标。"
+
+msgid "Select Build. %s"
+msgstr "点「建造」。%s"

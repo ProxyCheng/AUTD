@@ -227,8 +227,8 @@ func _ready():
 	get_camera().tapped.connect(_on_camera_tapped)
 
 	set_mode(&"roaming")
-	if level_data.resource_path == "res://runtime/configs/level0.tres":
-		%guide.bind(self)
+	if _stage >= 0:
+		%guide.bind(self, _stage)
 
 # 启动背景音乐与环境音;素材与授权见 runtime/frontend/audio/LICENSES/。
 # 资源未登记时 AudioManager 静默跳过,故可先行调用。

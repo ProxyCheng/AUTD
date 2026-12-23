@@ -2,6 +2,7 @@ class_name BattleHud
 extends Control
 
 signal stage_requested(stage: int)
+signal briefing_closed(topic: String)
 
 const ISLANDS: Array[String] = ["1  Ferry Watch", "2  Quarry Bend", "3  Switchback Pass"]
 const PROJECTS: Dictionary[String, String] = { # Project id to localized action.
@@ -104,11 +105,14 @@ func _ready():
 
 func _on_rate_pressed(in_rate: float):
 	_resume_rate = 0.0
-	if in_rate > 0.0 and _briefing:
+	var starting := in_rate > 0.0 and _briefing
+	if starting:
 		_briefing = false
 		_refresh_dispatch()
 	set_speed(in_rate)
 	speed_requested.emit(in_rate)
+	if starting:
+		briefing_closed.emit("opening")
 	AudioManager.sfx(&"ui_click")
 
 func set_speed(in_rate: float):
@@ -321,10 +325,12 @@ func _on_sail_pressed():
 	if _briefing:
 		_on_rate_pressed(1.0)
 	else:
+		var topic := _discovery
 		_discovery = ""
 		_refresh_dispatch()
 		if _resume_rate > 0.0:
 			_on_rate_pressed(_resume_rate)
+		briefing_closed.emit(topic)
 
 func set_guiding(in_guiding: bool):
 	if _guiding == in_guiding:
@@ -357,7 +363,7 @@ func _refresh_dispatch():
 	if _briefing:
 		%dispatch_title.text = tr(ISLANDS[_stage])
 		%dispatch_text.text = "Guard the bend with both towers. Build a sawmill and a mine. A workshop turns logs and stone into ammo. Raise a tower's priority if it needs workers first." if _stage == 1 else "Cover both bends and make shells. Select a cannon to target the strongest enemy. Research conveyors after wave one to deliver ammo."
-		%sail.text = "Start wave"
+		%sail.text = "Prepare defenses"
 	elif offer:
 		%dispatch_title.text = tr("Research   /   %d points") % points
 		%dispatch_text.text = "Choose storage for shorter deliveries or tools for faster gathering. Earn another point next wave." if options.size() > 1 else NOTES[options[0]]
