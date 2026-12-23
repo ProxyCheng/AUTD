@@ -32,8 +32,8 @@ func _ready():
 	labor_manager.owner = owner
 
 func load_data(in_data: LevelData):
-	var map_data = in_data.map
-	map.load_data(map_data)
+	map.configure_research(in_data)
+	map.load_data(in_data.map)
 	if in_data.wave_sizes.is_empty():
 		return
 	for cell: Cell in map.cells.values():
@@ -41,6 +41,7 @@ func load_data(in_data: LevelData):
 			assert(not gate, "Finite levels need one gate")
 			gate = cell.building
 	assert(gate and MainBase.current, "Wave defense requires a gate and a base")
+	gate.wave_cleared.connect(map.award_research)
 	gate.start_waves(in_data)
 
 func tick(in_delta: float):

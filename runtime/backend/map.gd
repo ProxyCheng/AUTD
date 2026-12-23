@@ -6,6 +6,60 @@ var cells: Dictionary = {}
 
 signal cells_changed(axis: Dictionary[Vector2i, bool])
 
+signal research_changed()
+
+const BLUEPRINTS: Dictionary[String, String] = { # Building type to required technology.
+	"crossbow": "crossbow",
+	"cannon": "artillery",
+	"tree_workshop": "production",
+	"stone_mine": "production",
+	"crafting_workshop": "production",
+	"tool_workshop": "tools",
+	"stockpile": "storage",
+	"conveyor": "transport",
+}
+
+var _known: Array[String] = []
+var _options: Array[String] = []
+var _points: int = 0
+var research_points: int:
+	get:
+		return _points
+
+func configure_research(in_plan: LevelData):
+	_known.assign(in_plan.starting_tech)
+	_options.assign(in_plan.research_options)
+	_points = 0
+	research_changed.emit()
+
+func has_blueprint(in_type: String) -> bool:
+	if _known.is_empty() and _options.is_empty():
+		return true
+	return _known.has(BLUEPRINTS.get(in_type, ""))
+
+func available_projects() -> Array[String]:
+	var projects: Array[String] = []
+	for tech: String in _options:
+		if tech == "production" and not _known.has("artillery"):
+			continue
+		projects.append(tech)
+	return projects
+
+@warning_ignore("unused_parameter")
+func award_research(in_wave: int, in_reward: int):
+	if _points < _options.size():
+		_points += 1
+		research_changed.emit()
+
+func research(in_tech: String) -> bool:
+	if _points <= 0 or not available_projects().has(in_tech):
+		return false
+	_points -= 1
+	_options.erase(in_tech)
+	_known.append(in_tech)
+	research_changed.emit()
+	return true
+
 func load_data(in_data: MapData):
 	data = in_data
 	var changed_axis: Dictionary = {}
@@ -36,7 +90,7 @@ func load_data(in_data: MapData):
 			var cell: Cell = get_cell(axis)
 			var cell_data: CellData = data.cells[j].cells[i]
 			if cell_data.building:
-				place_building(axis, cell_data.building, false)
+				_install_building(axis, cell_data.building, false)
 	cells_changed.emit(changed_axis)
 
 # Use the same four road exits as the terrain. Bake once per gate, never per tick.
@@ -78,6 +132,8 @@ func tick(in_delta: float):
 		cell.tick(in_delta)
 
 func can_place_building(in_axis: Vector2i, in_building_data: BuildingData) -> bool:
+	if not in_building_data or not has_blueprint(in_building_data.type):
+		return false
 	var cell: Cell = get_cell(in_axis)
 	if not cell:
 		return false
@@ -87,13 +143,18 @@ func can_place_building(in_axis: Vector2i, in_building_data: BuildingData) -> bo
 		return false
 	return true
 
-func place_building(in_axis: Vector2i, in_building_data: BuildingData, emit_signal: bool = true) -> Building:
+func place_building(in_axis: Vector2i, in_building_data: BuildingData, in_emit_signal: bool = true) -> Building:
+	if not can_place_building(in_axis, in_building_data):
+		return null
+	return _install_building(in_axis, in_building_data, in_emit_signal)
+
+func _install_building(in_axis: Vector2i, in_building_data: BuildingData, in_emit_signal: bool) -> Building:
 	var cell: Cell = get_cell(in_axis)
 	cell.building = Building.create(in_building_data.type)
 	cell.building.load_data(in_building_data, cell)
 	cell.add_child(cell.building)
 	cell.building.owner = cell.owner
-	if emit_signal:
+	if in_emit_signal:
 		cells_changed.emit({ in_axis: true })
 	return cell.building
 
