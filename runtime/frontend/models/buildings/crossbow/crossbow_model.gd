@@ -43,7 +43,9 @@ func _on_resting():
 func _on_progress(in_progress: float):
 	var amount := clampf(in_progress, 0.0, 1.0)
 	if _state == "firing":
-		amount = amount * amount * amount
+		# The limbs pass through rest once, then settle before loading.
+		var t := 1.0 - amount
+		amount = cos(t * TAU * 0.92) * pow(1.0 - t, 3.0)
 	_pose(amount)
 
 func set_load_progress(in_progress: float):
@@ -53,7 +55,7 @@ func set_load_progress(in_progress: float):
 
 func _pose(in_draw: float):
 	_draw = in_draw
-	%wheel.rotation.x = _draw * WINDING
+	%wheel.rotation.x = maxf(_draw, 0.0) * WINDING
 	%left_arm.rotation.z = -0.25 * _draw
 	%right_arm.rotation.z = 0.25 * _draw
 	var nock := REST.lerp(DRAW, _draw)

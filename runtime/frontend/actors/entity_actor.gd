@@ -193,7 +193,7 @@ func _on_entity_type_changed():
 			model.struck.connect(_on_struck)
 		elif model is SlimeModel:
 			model.landed.connect(_on_slime_landed)
-		if model is LaborModel or model is SlimeModel:
+		if model is LaborModel or model is SlimeModel or model is CannonballModel:
 			var battle := owner as LevelActor
 			if battle:
 				battle.speed_changed.connect(model.set_rate)

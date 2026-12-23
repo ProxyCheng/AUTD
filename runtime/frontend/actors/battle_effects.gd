@@ -48,22 +48,31 @@ func launch(in_shot: Ballistic):
 	var origin := Vector3(in_shot.position.x, height, in_shot.position.y)
 	var forward := Vector3(in_shot.direction.x, 0, in_shot.direction.y)
 	var heavy := in_shot is Cannonball
-	var count := 10 if heavy else 4
+	if heavy:
+		_emit(origin, forward * 3.5, Vector3(0.4, 0.96, 0.4), LIGHT, 0.09, 0.0)
+	else:
+		# Two pale streaks follow the bolt without the powder flash.
+		var side := forward.cross(Vector3.UP)
+		for sign_x: float in [-1.0, 1.0]:
+			_emit(origin + side * sign_x * 0.045, forward * 3.8 + side * sign_x,
+				Vector3(0.035, 0.38, 0.035), LIGHT, 0.1, 0.0)
+		return
+	var count := 10
 	for i: int in count:
 		var velocity := forward * 2.6 + _ray(i, count) * 1.2 + Vector3.UP * _random.randf_range(-0.5, 1.1)
-		var size := Vector3(0.16, 0.55, 0.16) if heavy else Vector3(0.035, 0.18, 0.035)
+		var size := Vector3(0.16, 0.55, 0.16)
 		_emit(origin, velocity, size, LIGHT if i % 2 else SPARK, 0.13, -3.0)
-		if heavy:
-			_emit(origin, velocity * 0.32 + Vector3.UP, Vector3.ONE * 0.24, SOOT, 0.34, -0.6)
+		_emit(origin, velocity * 0.32 + Vector3.UP, Vector3.ONE * 0.24, SOOT, 0.34, -0.6)
 
 func arrow_trail(in_start: Vector3, in_end: Vector3):
 	var delta := in_end - in_start
 	if delta.is_zero_approx():
 		return
-	var count := clampi(ceili(delta.length() / 0.12), 1, 12)
+	var count := clampi(ceili(delta.length() / 0.18), 1, 12)
+	var length := delta.length() / count + 0.025
 	for i: int in count:
-		var point := in_start.lerp(in_end, float(i) / count)
-		_emit(point, delta.normalized() * 0.1, Vector3(0.03, 0.17, 0.03), LIGHT, 0.085, 0.0)
+		var point := in_start.lerp(in_end, (i + 0.5) / count)
+		_emit(point, delta.normalized() * 0.1, Vector3(0.042, length, 0.042), LIGHT, 0.105, 0.0)
 
 func hit(in_position: Vector3):
 	_emit(in_position, Vector3.UP, Vector3.ONE * 0.28, LIGHT, 0.11, 0.0)
@@ -84,7 +93,12 @@ func defeat(in_position: Vector3, in_slime: bool):
 			LIGHT if i % 4 == 0 else color, 0.5, -12.0)
 
 func blast(in_position: Vector3):
-	# A fast bright core opens into slower rising smoke.
+	# Throw hot fragments over the expanding ring before the smoke clears.
+	for i: int in 12:
+		var ray := _ray(i, 12)
+		var velocity := ray * _random.randf_range(2.4, 4.1) + Vector3.UP * _random.randf_range(1.4, 3.1)
+		_emit(in_position + Vector3.UP * 0.1, velocity, Vector3(0.06, 0.24, 0.06),
+			SPARK if i % 3 else LIGHT, 0.38, -14.0)
 	for i: int in 9:
 		var ray := _ray(i, 9)
 		var origin := in_position + Vector3.UP * 0.15

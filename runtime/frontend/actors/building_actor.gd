@@ -288,6 +288,10 @@ func _on_type_changed():
 	if building_model:
 		add_child(building_model)
 		building_model.owner = owner
+		var battle := owner as LevelActor
+		if battle and building_model is CannonModel:
+			battle.speed_changed.connect(building_model.set_rate)
+			building_model.set_rate(battle.speed)
 		# 组统一定位/测量;容量条与工作量条均为其子条,随组竖排
 		work_progress.setup(self, building_model)
 		# 点击拾取的本地包围盒:与 entity_actor 同一度量工具(actor 本地空间,不含自身朝向)。

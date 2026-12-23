@@ -60,6 +60,6 @@ func _play_shockwave():
 	var tween: Tween = create_tween()
 	_timelines.append(tween)
 	tween.set_parallel(true)
-	tween.tween_property(_shockwave, "scale", target_scale, SHOCKWAVE_DURATION)
+	tween.tween_property(_shockwave, "scale", target_scale, SHOCKWAVE_DURATION).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if material:
-		tween.tween_property(material, "albedo_color:a", 0.0, SHOCKWAVE_DURATION)
+		tween.tween_property(material, "albedo_color:a", 0.0, SHOCKWAVE_DURATION).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

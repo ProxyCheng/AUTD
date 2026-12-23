@@ -28,6 +28,9 @@ func set_flight(in_progress: float, in_direction: Vector2, in_move_speed: float,
 # 模型实例会被复用,若不清理,复用瞬间模型从上一发落点瞬移到新发射点,残留粒子会跟着
 # 被拖过去(或隐藏后重新显示)连成一条直线。restart() 清粒子并重启发射,随后 set_flight
 # 再按新一发的进度决定是否继续喷。
+func set_rate(in_rate: float):
+	_trail.speed_scale = in_rate
+
 func on_rebind():
 	if _trail:
 		_trail.restart()

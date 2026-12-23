@@ -1,22 +1,10 @@
 class_name CannonModel
 extends TurretModel
 
-# 火炮表现模型。水平转向 / 俯仰 / 备弹垛的驱动方式见基类 TurretModel。
-#
-# cannon.tscn 是纯刚体模型(无骨骼、无 AnimationPlayer),没有关键帧可播,故开火/装填动画
-# 全部由本脚本按 backend 的 state/progress 采样驱动:
-#   * 蓄力(charging):引信 %fuse 绕自身 X 轴 0→FUSE_TURN_DEGREES,看起来像引信逐渐烧短;
-#   * 开火(firing)  :炮管 %body 沿轴缩短、截面变粗,再弹回,读作把炮弹使劲挤出去;
-#   * 装填(loading) :炮弹先在备弹垛上那格就位,炮筒俯仰到竖直,再沿倒 U 轨迹飞入炮口,最后俯仰回瞄准角。
-# 蓄力数值本身仍由建筑头顶的 work_progress 条呈现。
-#
-# 本模型特有节点:cog_top → deck/bracket/body(俯仰),body → fuse(引信)。
-
-# —— 开火动画参数(纯表现,可直接调)——
-# 引信绕自身 X 轴的总转角(度):随蓄力进度 0→本值,读作引信逐渐烧短。
+# Progress counts down from one during the firing stroke.
 const FUSE_TURN_DEGREES: float = 32.0
-# 开火瞬间炮管形变幅度:沿炮管轴缩短、截面变粗(近似体积守恒),随后弹回。
-const RECOIL_SQUASH: float = 0.12
+const RECOIL_TRAVEL: float = 0.155
+@onready var _battery: Vector3 = %body.position
 
 # —— 装填动画参数(纯表现,可直接调)——
 # (整段时长不在这里:由 backend 的 load_progress 驱动,见 _apply_loading。)
@@ -92,7 +80,7 @@ func bind_bag(in_bag: Bag):
 func _on_firing():
 	# 引信烧到底(重绑进入开火态时也自洽,不依赖 progress 是否变化过)
 	%fuse.rotation_degrees.x = FUSE_TURN_DEGREES
-	_apply_barrel_squash(1.0)
+	_recoil(1.0)
 	_show_load_ball(false)
 
 func _on_resting():
@@ -102,7 +90,7 @@ func _on_resting():
 # 蓄力进度驱动引信烧短。开火/装填阶段的引信由状态钩子管理,这里不跟(避免"回卷")。
 func _on_progress(in_progress: float):
 	if _state == "firing":
-		_apply_barrel_squash(in_progress * in_progress)
+		_recoil(smoothstep(0.12, 1.0, in_progress))
 	elif _state != "loading":
 		%fuse.rotation_degrees.x = in_progress * FUSE_TURN_DEGREES
 
@@ -111,14 +99,15 @@ func set_load_progress(in_progress: float):
 	if _state == "loading":
 		_apply_loading(_load_progress)
 
-func _apply_barrel_squash(in_amount: float):
-	%body.scale = Vector3(
-		1.0 + RECOIL_SQUASH * in_amount,
-		1.0 - RECOIL_SQUASH * in_amount,
-		1.0 + RECOIL_SQUASH * in_amount)
+func _recoil(in_amount: float):
+	# The muzzle points down local -Y. Slide the entire barrel along its pitch.
+	%body.position = _battery + %body.basis.y * RECOIL_TRAVEL * in_amount
 
 func _reset_barrel():
-	%body.scale = Vector3.ONE
+	%body.position = _battery
+
+func set_rate(in_rate: float):
+	_fume.speed_scale = in_rate
 
 # —— 装填动画 ——
 
