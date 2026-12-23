@@ -1,5 +1,7 @@
 # 自动化塔防游戏 - 美术风格指南
 
+> 当前 3D 资产制作、批量预览与验收请看[美术生产管线](art_pipeline/README.md)。下文保留早期设计参考。
+
 > 版本：v1.0  
 > 日期：2026年2月11日  
 > 配套文档：game_design_document.md, technical_design_document.md
