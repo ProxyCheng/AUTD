@@ -1,0 +1,174 @@
+class_name AssetLoader
+extends Node
+
+# Warms every resource that gameplay loads lazily into the ResourceLoader cache
+# before the match starts, so building, entity, item and behavior-tree scenes
+# never block the main thread on first use.
+#
+# Where the engine has worker threads (desktop builds) resources load in the
+# background through ResourceLoader's threaded API. The single-threaded web
+# build can only parse on the main thread, so it loads one resource per frame
+# behind a progress overlay to keep the loading state visible and the cost out
+# of gameplay.
+
+const OVERLAY_SCENE: PackedScene = preload("res://runtime/frontend/ui/loading_overlay.tscn")
+
+const BUILDING_TYPES: Array[String] = [
+	"cannon",
+	"conveyor",
+	"crafting_workshop",
+	"crossbow",
+	"enemy_spawner",
+	"main_base",
+	"stockpile",
+	"stone_mine",
+	"tool_workshop",
+	"tree_workshop",
+]
+
+const ENTITY_TYPES: Array[String] = [
+	"arrow",
+	"axe",
+	"cannonball",
+	"hammer",
+	"labor",
+	"log",
+	"pickaxe",
+	"slime",
+	"stone",
+]
+
+const EXTRA_SCENES: Array[String] = [
+	"res://runtime/frontend/models/entities/cannonball/cannonball_burst.tscn",
+	"res://runtime/frontend/ui/workshop_recipe_row.tscn",
+]
+
+const BEHAVIOR_TREES: Array[String] = [
+	"res://runtime/backend/entities/ai/enemy_siege.tres",
+	"res://runtime/backend/entities/ai/idle.tres",
+	"res://runtime/backend/entities/ai/man_building.tres",
+	"res://runtime/backend/entities/ai/shed_load.tres",
+	"res://runtime/backend/entities/ai/transport_haul.tres",
+]
+
+const BASE_SCRIPTS: Array[String] = [
+	"res://runtime/backend/buildings/building.gd",
+	"res://runtime/backend/buildings/attack_building.gd",
+	"res://runtime/backend/buildings/turret.gd",
+	"res://runtime/backend/buildings/workshop.gd",
+	"res://runtime/backend/entities/entity.gd",
+	"res://runtime/backend/entities/creature.gd",
+	"res://runtime/backend/entities/ballistic.gd",
+	"res://runtime/backend/entities/tool.gd",
+	"res://runtime/backend/entities/enemy.gd",
+	"res://runtime/backend/entities/labor.gd",
+]
+
+var _cache: Dictionary = {}  # { resource_path: String -> Resource }
+var _overlay_layer: CanvasLayer = null
+var _overlay: LoadingOverlay = null
+
+# Paths loaded on demand during play, derived from the type registries used by
+# the frontend actors and backend factories.
+static func resource_paths() -> Array[String]:
+	var paths: Array[String] = []
+	var seen: Dictionary = {}  # { resource_path: String -> true }
+	for building_type: String in BUILDING_TYPES:
+		_add_path(paths, seen, "res://runtime/frontend/models/buildings/%s/%s.tscn" % [building_type, building_type])
+		_add_path(paths, seen, "res://runtime/backend/buildings/%s.gd" % building_type)
+	for entity_type: String in ENTITY_TYPES:
+		_add_path(paths, seen, "res://runtime/frontend/models/entities/%s/%s.tscn" % [entity_type, entity_type])
+		_add_path(paths, seen, "res://runtime/backend/entities/%s.gd" % entity_type)
+	for item_type: String in ItemStack.ITEM_MODEL_SCENES.keys():
+		_add_path(paths, seen, String(ItemStack.ITEM_MODEL_SCENES[item_type]))
+	for path: String in EXTRA_SCENES:
+		_add_path(paths, seen, path)
+	for path: String in BEHAVIOR_TREES:
+		_add_path(paths, seen, path)
+	for path: String in BASE_SCRIPTS:
+		_add_path(paths, seen, path)
+	return paths
+
+static func _add_path(in_paths: Array[String], in_seen: Dictionary, in_path: String) -> void:
+	if in_seen.has(in_path):
+		return
+	in_seen[in_path] = true
+	if ResourceLoader.exists(in_path):
+		in_paths.append(in_path)
+
+# Loads the whole manifest and keeps a strong reference so resources stay in
+# ResourceLoader's cache for the rest of the scene's lifetime.
+func warm_up():
+	var paths: Array[String] = resource_paths()
+	if paths.is_empty():
+		return
+	_show_overlay()
+	await get_tree().process_frame
+	if OS.has_feature("threads"):
+		await _warm_threaded(paths)
+	else:
+		await _warm_sequential(paths)
+	_hide_overlay()
+
+func _warm_threaded(in_paths: Array[String]):
+	var pending: Array[String] = []
+	for path: String in in_paths:
+		if _cache.has(path):
+			continue
+		if ResourceLoader.load_threaded_request(path) == OK:
+			pending.append(path)
+		else:
+			_load_now(path)
+	_update_overlay(in_paths.size() - pending.size(), in_paths.size())
+	while not pending.is_empty():
+		await get_tree().process_frame
+		var remaining: Array[String] = []
+		for path: String in pending:
+			var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(path)
+			if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				remaining.append(path)
+			elif status == ResourceLoader.THREAD_LOAD_LOADED:
+				_cache[path] = ResourceLoader.load_threaded_get(path)
+			else:
+				push_warning("AssetLoader: failed to load %s" % path)
+		pending = remaining
+		_update_overlay(in_paths.size() - pending.size(), in_paths.size())
+
+func _warm_sequential(in_paths: Array[String]):
+	var total: int = in_paths.size()
+	for index: int in total:
+		var path: String = in_paths[index]
+		if not _cache.has(path):
+			_load_now(path)
+		_update_overlay(index + 1, total)
+		# Yield after each blocking load so the overlay redraws and input is processed.
+		await get_tree().process_frame
+
+func _load_now(in_path: String):
+	var res: Resource = load(in_path)
+	if res:
+		_cache[in_path] = res
+	else:
+		push_warning("AssetLoader: failed to load %s" % in_path)
+
+func _show_overlay():
+	if not _overlay:
+		_overlay_layer = CanvasLayer.new()
+		_overlay_layer.layer = 20
+		add_child(_overlay_layer)
+		_overlay = OVERLAY_SCENE.instantiate() as LoadingOverlay
+		_overlay_layer.add_child(_overlay)
+	_overlay.show()
+	_update_overlay(0, resource_paths().size())
+
+func _update_overlay(in_done: int, in_total: int):
+	if not _overlay:
+		return
+	var progress: float = float(in_done) / float(maxi(in_total, 1))
+	_overlay.set_progress(progress, "%d / %d" % [in_done, in_total])
+
+func _hide_overlay():
+	if _overlay_layer:
+		_overlay_layer.queue_free()
+		_overlay_layer = null
+		_overlay = null

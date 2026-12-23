@@ -208,6 +208,12 @@ func _ready():
 	AudioManager.current = %audio
 	%effects.rate = speed
 	speed_changed.connect(_on_effect_rate_changed)
+	# Warm lazy-loaded gameplay resources before the first tick starts; guarded
+	# by _process's level check so no simulation runs behind the loading cover.
+	var assets: AssetLoader = AssetLoader.new()
+	assets.name = "assets"
+	add_child(assets)
+	await assets.warm_up()
 	bind(Level.new())
 	Level.current = level
 	get_camera().set_map_size(level_data.map.size)
@@ -263,6 +269,8 @@ func _on_battle_finished(in_won: bool):
 	set_process(false)
 
 func _process(in_delta: float):
+	if not level:
+		return
 	# A zero-duration tick can still advance tasks and issue orders.
 	if speed > 0.0:
 		level.tick(in_delta * speed)
