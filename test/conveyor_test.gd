@@ -302,6 +302,22 @@ func _init():
 	_check("9b goods really flowed to the sink (the chain is not dead-locked)",
 			dst9.bag.count > 0)
 
-	Level.current = null      # leaving the static pointer unset would persist to exit and report a pile of ObjectDB leaks
+	var workshop := _place(Vector2i(5, 0), "crafting_workshop", Vector2i.RIGHT) as Workshop
+	var feed := _place(Vector2i(6, 0), "conveyor", Vector2i.RIGHT) as Conveyor
+	var cannon := _place(Vector2i(7, 0), "cannon", Vector2i.RIGHT) as Cannon
+	var arrows: Bag = workshop.output_bags["arrow"]
+	var shells: Bag = workshop.output_bags["cannonball"]
+	arrows.add_count(1)
+	feed.tick(DELTA)
+	_check("10a wait for shells without pulling arrows", arrows.count == 1 and feed.bag.count == 0)
+	shells.add_count(1)
+	for i: int in FRAMES_FILL:
+		feed.tick(DELTA)
+	_check("10b deliver matching ammo only", arrows.count == 1 and cannon.input_bag.count == 1 and feed.bag.count == 0)
+
+	storage.free()
+	demand.free()
+	supply.free()
+	Level.current = null
 	print("RESULT failed=", failed)
 	quit(failed)

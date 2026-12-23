@@ -351,17 +351,21 @@ func _tick_pick(in_delta: float):
 	_picking.progress = 0.0
 	_picking = null
 
-# empty entrance + room + spacing clear: take one item from the input-end neighbour (any type;
-# the source picks the type it has and can provide) and play the pickup action.
+# A direct turret feed must not queue incompatible workshop outputs ahead of ammo.
+# Use the ammo type even when the magazine is full so the belt can buffer refills.
 func _try_extract():
 	if _picking != null or not _can_intake():
 		return
 	var source: Building = _neighbour(get_input_direction())
-	if source == null or not source.can_provide(""):
+	if not source:
+		return
+	var turret := _neighbour(direction) as Turret
+	var requested := turret.ammo_type() if turret else ""
+	if not source.can_provide(requested):
 		return
 	# the item is deducted on this frame; _sync_transit appends it at the back. Mark that fresh
 	# item as the picking one and start its action.
-	if source.provide_to(bag, "", 1) <= 0:
+	if source.provide_to(bag, requested, 1) <= 0:
 		return
 	var item: TransitItem = _transit.back()
 	item.phase = "picking"
