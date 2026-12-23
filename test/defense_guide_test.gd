@@ -55,7 +55,30 @@ func _run():
 	var tower := level.map.get_cell(Vector2i(4, 3)).building as Crossbow
 	var notice: Control = battle.get_building_actor(tower).get_node("%notice")
 	_check(tower.missing_input == "arrow" and notice.visible, "tower needs local ammo")
+	var camera := battle.get_camera()
+	var map_actor := battle.get_node("%map") as MapActor
+	var original := battle.get_building_actor(tower)
+	camera.set_process(false)
+	battle.select_target(tower)
+	_look_away(camera)
+	_check(not map_actor.land_actors.has(tower.axis), "tower tile outside view")
+	_check(original.selected and battle.get_building_actor(tower) == original, "selection survives culling")
+	battle.clear_selection()
+	_check(not original.selected and battle.get_building_actor(tower) == original, "ammo tutorial still holds tower")
+	battle.select_target(tower)
+	camera.reset_view()
+	camera._update_viewing_axis()
+	_check(original.selected and battle.get_building_actor(tower) == original, "return keeps same actor and ring")
+	_look_away(camera)
 	await _lesson(guide, "%arrow_icon")
+	await process_frame
+	_check(original.selected and battle.get_building_actor(tower) == original, "selection survives lesson change")
+	battle.clear_selection()
+	_check(not battle.get_building_actor(tower) and not original.visible, "last release recycles offscreen tower")
+	camera.reset_view()
+	camera._update_viewing_axis()
+	notice = battle.get_building_actor(tower).get_node("%notice")
+	camera.set_process(true)
 	await _lesson(guide, "%clock")
 	_check(battle.speed == 1.0, "start after crossbow")
 	battle.speed = 2.0
@@ -134,8 +157,36 @@ func _run():
 			battle.get_node("%battle_hud").get_node("%pause").pressed.emit()
 		guide.get_node("%skip").pressed.emit()
 		_check(battle.speed == (0.0 if manual_pause else 1.0), "skip respects speed choice")
+	_check_replacement(battle)
 	print("RESULT failed=", _failed)
 	quit(_failed)
+
+func _check_replacement(in_battle: LevelActor):
+	var data := BuildingData.new()
+	data.type = "crossbow"
+	var site := Vector2i(4, 3)
+	var map := in_battle.level.map
+	var tower := map.place_building(site, data)
+	var camera := in_battle.get_camera()
+	camera._update_viewing_axis()
+	_look_away(camera)
+	_check(not in_battle.get_building_actor(tower), "ordinary tower recycled")
+	in_battle.select_target(tower)
+	var actor := in_battle.get_building_actor(tower)
+	_check(actor and actor.selected, "selection restores an offscreen tower")
+	map.remove_building(site)
+	var replacement := map.place_building(site, data)
+	_check(not in_battle.get_building_actor(replacement), "replacement does not inherit pin")
+	camera.reset_view()
+	camera._update_viewing_axis()
+	_check(not in_battle.get_building_actor(tower), "stale lookup cannot return replacement")
+	_check(not in_battle.get_building_actor(replacement).selected, "replacement starts unselected")
+	in_battle.clear_selection()
+
+func _look_away(in_camera: CameraController):
+	var axis := in_camera.global_basis.z
+	in_camera.global_position = Vector3(9, 0, 9) + axis * (CameraController.MIN_HEIGHT / axis.y)
+	in_camera._update_viewing_axis()
 
 func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
 	if in_index in [1, 2]:

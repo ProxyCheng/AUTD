@@ -11,13 +11,22 @@ var land_actors: Dictionary = {}
 var land_actors_pool: Dictionary = {}
 var building_actors: Dictionary = {}
 var building_actors_pool: Dictionary = {}
+var _pins: Dictionary[StringName, Building] = {} # Independent focus source to current building.
 
 func bind(in_map: Map):
 	if map and map.cells_changed.is_connected(_on_cells_changed):
 		map.cells_changed.disconnect(_on_cells_changed)
+	_pins.clear()
+	for axis: Vector2i in building_actors.keys():
+		_recycle_building_actor(axis)
+	for axis: Vector2i in land_actors.keys():
+		_recycle_land_actor(axis)
 	%route_marks.mesh = null
 	map = in_map
-	map.cells_changed.connect(_on_cells_changed)
+	if map:
+		map.cells_changed.connect(_on_cells_changed)
+		if map.data:
+			_on_cells_changed(map.cells)
 
 # Bake low chevrons into one mesh. The route stays aligned with the road
 # through camera rotation, and towers and units can occlude the markings.
@@ -53,19 +62,28 @@ func set_grid_visible(in_visible: bool):
 	for actor: LandActor in land_actors.values():
 		actor.set_grid_visible(in_visible)
 
-# 选中变化 → 遍历当前全部建筑 actor,仅与选中 building 相同的 actor 高亮。
-# 选中目标已泛化为 Object(可为工人等 Entity):cast 成 Building 失败时为 null,
-# 全部去环(单一 selected_target 保证不会出现建筑环与实体环并存)。
 func _on_selected_changed(in_target: Object):
-	var building: Building = in_target as Building
-	for axis: Vector2i in building_actors.keys():
-		var actor: BuildingActor = building_actors.get(axis)
-		var is_selected: bool = building != null and axis == building.axis
-		actor.set_selected(is_selected)
+	set_building_pin(&"selection", in_target as Building)
 
-# 点击拾取的候选建筑 actor:当前已放置(可见)的建筑。
-# 遍历 building_actors(而非 backend cells):该表只存已放置 actor,回收时先 erase,
-# 故每条记录都有有效 building,天然只拾取在场者。
+# Multiple sources can retain the same actor without sharing a release counter.
+func set_building_pin(in_source: StringName, in_building: Building):
+	var previous: Building = _pins.get(in_source)
+	if not map:
+		return
+	if is_instance_valid(in_building):
+		var cell := map.get_cell(in_building.axis)
+		if not cell or cell.building != in_building:
+			return
+		if previous == in_building:
+			return
+		_pins[in_source] = in_building
+	elif not _pins.erase(in_source):
+		return
+	if is_instance_valid(previous):
+		_sync_building(previous.axis)
+	if is_instance_valid(in_building):
+		_sync_building(in_building.axis)
+
 func pick_candidates() -> Array[Node3D]:
 	var candidates: Array[Node3D] = []
 	for actor: BuildingActor in building_actors.values():
@@ -82,12 +100,15 @@ func _ready():
 		la.selected_changed.connect(_on_selected_changed)
 
 func _on_viewing_axis_changed(in_new_axis: Dictionary, in_old_axis: Dictionary):
+	if not map:
+		return
 	for axis: Vector2i in in_old_axis.keys():
 		_recycle_land_actor(axis)
-		_recycle_building_actor(axis)
+		if building_actors.has(axis):
+			_sync_building(axis)
 	for axis: Vector2i in in_new_axis.keys():
 		_place_land_actor(axis)
-		_place_building_actor(axis)
+		_sync_building(axis)
 
 func _on_cells_changed(in_axis: Dictionary):
 	if map.data.size != _coast_size:
@@ -100,17 +121,20 @@ func _on_cells_changed(in_axis: Dictionary):
 	var camera := get_viewport().get_camera_3d() as CameraController
 	var neighbors: Dictionary[Vector2i, bool] = {} # Adjacent visible tiles needing a new edge mask.
 	for axis: Vector2i in in_axis.keys():
-		# A removed building may already be outside the camera view.
-		_recycle_building_actor(axis)
+		# A replacement at the same coordinates must not inherit the old pins.
+		var cell := map.get_cell(axis)
+		for source: StringName in _pins.keys():
+			var pinned := _pins[source]
+			if not is_instance_valid(pinned) or (pinned.axis == axis and (not cell or cell.building != pinned)):
+				_pins.erase(source)
 		_recycle_land_actor(axis)
 		for side: Vector2i in LandActor.TERRAIN.SIDES:
 			var adjacent: Vector2i = axis + side
 			if not in_axis.has(adjacent) and land_actors.has(adjacent):
 				neighbors[adjacent] = true
-		if not camera or not camera.is_axis_visible(axis):
-			continue
-		_place_land_actor(axis)
-		_place_building_actor(axis)
+		if camera and camera.is_axis_visible(axis):
+			_place_land_actor(axis)
+		_sync_building(axis)
 	for axis: Vector2i in neighbors:
 		land_actors[axis].refresh(map, _grid_visible)
 
@@ -157,19 +181,26 @@ func _place_land_actor(in_axis: Vector2i):
 func _recycle_building_actor(in_axis: Vector2i):
 	_recycle_actor(in_axis, building_actors, building_actors_pool)
 
-func _place_building_actor(in_axis: Vector2i):
+# Land follows the camera only. A retained building can outlive its land actor.
+func _sync_building(in_axis: Vector2i):
 	var cell := map.get_cell(in_axis)
-	if not cell:
+	var building: Building = cell.building if cell else null
+	var actor: BuildingActor = building_actors.get(in_axis)
+	var needed := is_instance_valid(building) and (land_actors.has(in_axis) or _pins.values().has(building))
+	if actor and (not needed or actor.building != building):
+		_recycle_building_actor(in_axis)
+		actor = null
+	if not needed:
 		return
-	var building: Building = cell.get_building()
-	var building_actor_scene: PackedScene = preload("res://runtime/frontend/actors/building_actor.tscn")
-	_place_actor(in_axis, building, building_actor_scene, building_actors, building_actors_pool)
+	if not actor:
+		var scene: PackedScene = preload("res://runtime/frontend/actors/building_actor.tscn")
+		_place_actor(in_axis, building, scene, building_actors, building_actors_pool)
+		actor = building_actors[in_axis]
+	actor.set_selected(_pins.get(&"selection") == building)
 
-# 按 backend 建筑取当前在场的 actor(不可见/未放置 → null);供跨 actor 的世界空间表现定位
-# (如物品搬运飞行的落点)。本表只存已放置 actor、回收时先 erase,故命中的 actor 必有效。
 func get_building_actor(in_building: Building) -> BuildingActor:
-	if not in_building:
+	if not is_instance_valid(in_building):
 		return null
 	var actor: BuildingActor = building_actors.get(in_building.axis)
-	return actor
+	return actor if actor and actor.building == in_building else null
 	

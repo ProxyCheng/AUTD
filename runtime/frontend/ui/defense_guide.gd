@@ -21,6 +21,7 @@ const BRIEFINGS: Array[String] = [
 @onready var _mask: ShaderMaterial = %spotlight.material
 
 var _actor: LevelActor = null
+var _map_actor: MapActor = null
 var _lessons: Array[Lesson] = []
 var _explained_ammo: bool = false
 var _ammo_tower: Building = null
@@ -40,6 +41,7 @@ var _fired: bool = false
 
 func bind(in_actor: LevelActor):
 	_actor = in_actor
+	_map_actor = in_actor.get_node("%map")
 	var level := _actor.level
 	_actor.mode_changed.connect(_on_mode_changed)
 	_actor.get_node("%building").blueprint_changed.connect(_refresh)
@@ -183,6 +185,14 @@ func _dismiss():
 	_resume()
 	hide()
 	queue_free()
+	_release_focus()
+
+func _exit_tree():
+	_release_focus()
+
+func _release_focus():
+	if is_instance_valid(_map_actor) and _map_actor.is_inside_tree():
+		_map_actor.set_building_pin(&"tutorial", null)
 
 func _step(in_title: String, in_body: String):
 	%heading.text = in_title
@@ -243,6 +253,15 @@ func _target_bounds() -> Rect2:
 	return bounds
 
 func _refresh():
+	if is_queued_for_deletion():
+		return
+	_refresh_step()
+	var focus: Building = _cell.building if _cell else null
+	if not _lessons.is_empty() and _lessons.front() == Lesson.Ammo and is_instance_valid(_ammo_tower):
+		focus = _ammo_tower
+	_map_actor.set_building_pin(&"tutorial", focus)
+
+func _refresh_step():
 	queue_redraw()
 	%spotlight.hide()
 	%panel.position = _panel_home
