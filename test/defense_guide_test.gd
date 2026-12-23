@@ -47,7 +47,7 @@ func _run():
 		await process_frame
 		var score := tr("Wave %d/%d     Lives %d     Kills %d") % [1, 3, 3, 0]
 		_check(hud.get_node("%score").text == score and score.begins_with("Wave") == (locale == "en"), "translated HUD")
-		_check((guide.tr("Assign the crew") == "Assign the crew") == (locale == "en"), "translated orders")
+		_check((guide.tr("1 / 2   Crossbow") == "1 / 2   Crossbow") == (locale == "en"), "translated opening")
 	TranslationServer.set_locale(original_locale)
 	_check(guide.visible and battle.speed == 0.0, "opening pause")
 	await _build(battle, guide, 0)
@@ -109,7 +109,7 @@ func _run():
 	_check(saw_porter and saw_gunner, "crew hats follow dispatch")
 	_check(level.gate.wave == 2 and guide._unlocked == 1 and battle.speed == 0.0, "first wave held without cannon")
 	await _lesson(guide, "%defense")
-	await _lesson(guide, "%watch")
+	_check(not hud.get_node("%log").visible and not hud.get_node("%axe_icon").visible, "only ammo shown")
 	_check(battle.speed == 2.0, "let the rush approach")
 	for i: int in 1200:
 		level.tick(0.05)
@@ -124,41 +124,22 @@ func _run():
 	await _build(battle, guide, 1)
 	await _exit_build(battle, guide)
 	var cannon := level.map.get_cell(Vector2i(6, 3)).building as Cannon
-	await _check_focus(guide, battle.get_camera().unproject_position(Vector3(6, 0.5, 3)))
-	_check(battle.selected_target == cannon, "inspect cannon")
-	var panel: Control = battle.get_node("%InspectorPanel")
-	var priority: OptionButton = panel.get_node("%Priority").get_node("%PriorityOption")
-	var preference: OptionButton = panel.get_node("%AttackPreference").get_node("%PreferenceOption")
+	_check(battle.speed == 2.0 and battle.mode is RoamingMode, "resume without inspector")
+	_check(cannon.priority == 5 and cannon.target_preference == AttackBuilding.TARGET_PREF_DEFAULT, "default orders")
 	await process_frame
 	await process_frame
-	_check(hud.get_node("%workers").text == "%d/20" % level.labor_manager.assigned_count, "assigned crew")
-	_check(guide._target == priority, "assign crew")
-	priority.item_selected.emit(2)
-	_check(guide._target == priority, "lower priority does not advance")
-	priority.item_selected.emit(8)
-	_check(cannon.priority == 9 and guide._target == preference, "targeting lesson")
-	preference.item_selected.emit(3)
-	_check(cannon.target_preference == AttackBuilding.TARGET_PREF_STRONGEST, "highest health")
-	await _check_focus(guide, panel.get_node("%CloseButton").get_global_rect().get_center())
-	_check(battle.speed == 2.0, "resume after orders")
+	_check(hud.get_node("%workers").text == "%d/5" % level.labor_manager.assigned_count, "assigned crew")
 	for i: int in 1500:
 		level.tick(0.05)
 		guide._process(0.025)
-		if battle.speed == 0.0:
+		if battle.speed == 0.0 or level.gate.wave == 3:
 			break
 		if i % 40 == 0:
 			await process_frame
 	print("Best blast ", guide._best_blast, " lives ", level.gate.lives)
-	_check(level.gate.wave == 3 and battle.speed == 0.0, "supply break")
+	_check(level.gate.wave == 3 and battle.speed == 2.0, "no production break")
 	_check(guide._best_blast > 1, "cannon hit a group")
-
-	await _lesson(guide, "%defense")
-	await _lesson(guide, "%log_icon")
-	await _lesson(guide, "%axe_icon")
-	for i: int in range(2, 5):
-		await _build(battle, guide, i)
-	await _exit_build(battle, guide)
-	_check(battle.speed == 2.0 and guide._managed, "production ready")
+	_check(not hud.get_node("%dispatch").visible and not level.map.has_blueprint("stone_mine"), "no production prompt")
 	guide.get_node("%skip").pressed.emit()
 	await process_frame
 	_check(not is_instance_valid(guide), "dismiss")
@@ -224,7 +205,7 @@ func _look_away(in_camera: CameraController):
 	in_camera._update_viewing_axis()
 
 func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
-	if in_index in [1, 2]:
+	if in_index == 1:
 		await process_frame
 		await process_frame
 		var research: Button = in_battle.get_node("%battle_hud").research_button()

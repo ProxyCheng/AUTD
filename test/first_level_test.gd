@@ -72,13 +72,13 @@ func _simulate(in_reinforce: bool, in_step: float):
 	locked.type = "cannon"
 	_check(not level.map.has_blueprint("cannon") and not level.map.research("artillery"), "no early research")
 	_check(not level.map.place_building(CANNON_CELL, locked), "cannot build locked cannon")
+	_check(level.room.entities.size() == 5, "small starting crew")
 	var first_kill := -1.0
 	_check(not level.map.get_cell(Vector2i(4, 3)).building, "empty approach")
 	_build(level, "crossbow", Vector2i(4, 3))
 	var built := false
 	var pressure := false
 	var peak := 0.0
-	var supplied := false
 	for i: int in ceili(200.0 / in_step):
 		level.tick(in_step)
 		if first_kill < 0.0 and gate.kills > 0:
@@ -95,16 +95,9 @@ func _simulate(in_reinforce: bool, in_step: float):
 			var data := BuildingData.new()
 			data.type = "cannon"
 			_check(level.map.can_place_building(CANNON_CELL, data), "cannon site")
-			var cannon := level.map.place_building(CANNON_CELL, data) as Cannon
-			cannon.priority = 9
-			cannon.set_target_preference(AttackBuilding.TARGET_PREF_STRONGEST)
+			level.map.place_building(CANNON_CELL, data)
+			_check(level.map.available_projects().is_empty(), "production starts on island two")
 			built = true
-		if gate.wave == 3 and not supplied:
-			_check(level.map.research("production"), "research supply chain")
-			_build(level, "tree_workshop", Vector2i(3, 5))
-			_build(level, "stone_mine", Vector2i(4, 5))
-			_build(level, "crafting_workshop", Vector2i(3, 4))
-			supplied = true
 		if gate.finished:
 			break
 		if i % 60 == 0:
@@ -136,6 +129,7 @@ func _later_island(in_stage: int):
 	level.load_data(LevelActor.CAMPAIGN[in_stage])
 	var gate := level.gate
 	var quarry := in_stage == 1
+	_check(level.room.entities.size() == (12 if quarry else 20), "island crew")
 	_check(gate.road and gate.road.get_baked_length() > 12.0, "connected road")
 	_check(not level.map.has_blueprint("conveyor"), "transport starts locked")
 	_check(level.map.has_blueprint("tool_workshop") != quarry, "prior research carried forward")

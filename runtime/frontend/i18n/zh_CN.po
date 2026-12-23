@@ -3,11 +3,11 @@ msgstr ""
 "Language: zh_CN\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "1 / 5   Crossbow"
-msgstr "1 / 5   架起弩塔"
+msgid "1 / 2   Crossbow"
+msgstr "1 / 2   架起弩塔"
 
-msgid "2 / 5   Cannon"
-msgstr "2 / 5   增援火炮"
+msgid "2 / 2   Cannon"
+msgstr "2 / 2   增援火炮"
 
 msgid "3 / 5   Sawmill"
 msgstr "3 / 5   采集原木"
@@ -36,8 +36,8 @@ msgstr "这次史莱姆挤成了一团。看看弩塔装填一次，有多少只
 msgid "The line held!"
 msgstr "炮火支援！"
 
-msgid "One cannonball hit %d enemies. The next wave is tougher. Keep both towers supplied."
-msgstr "一发炮弹击中了 %d 只史莱姆！下一波更难对付，得保证两座塔的弹药供应。"
+msgid "One cannonball hit %d enemies! Your crew will reload it automatically."
+msgstr "一炮击中了 %d 只史莱姆！工人会自动装填下一发。"
 
 msgid "The ferry is still out at sea. Select Build to start making our own arrows."
 msgstr "海上还看不见渡船。得靠自己造箭了。点「建造」，先建一座伐木场。"
@@ -408,6 +408,9 @@ msgstr "守卫成功"
 msgid "Base overrun"
 msgstr "城堡失守"
 
+msgid "%d left   /   Hold the bend"
+msgstr "剩余 %d 个敌人   /   守住弯道"
+
 msgid "%d left   /   Keep your towers supplied"
 msgstr "剩余 %d 个敌人   /   注意弹药补给"
 
@@ -456,8 +459,8 @@ msgstr "继续"
 msgid "Ammo in storage"
 msgstr "库存里有多少弹药？"
 
-msgid "Arrows: %s. Cannonballs: %s. Workers carry ammo to each tower and operate it. A red ! shows what is missing there."
-msgstr "箭矢 %s 支，炮弹 %s 枚。工人要先把弹药运到塔里，再上岗操作。建筑头顶的红色叹号旁会显示缺少的物品。"
+msgid "%s arrows, %s cannonballs. Workers deliver ammo and operate towers automatically."
+msgstr "库存有 %s 支箭、%s 枚炮弹。工人会自动运送弹药、操作炮塔。"
 
 msgid "Control time"
 msgstr "掌握时间"
@@ -603,8 +606,8 @@ msgstr "采石湾守住了！"
 msgid "All islands defended!"
 msgstr "三座岛屿全部守住了！"
 
-msgid "The quarry is cut off. Cover the U-bend with both towers. Build an ammo line, then research storage or tools after the first wave."
-msgstr "采石湾的外援断了。用弩塔和火炮守住回弯，建立弹药生产线。守住第一波后，选择先研究仓储还是工具。"
+msgid "Guard the bend with both towers. Build a sawmill and a mine. A workshop turns logs and stone into ammo. Raise a tower's priority if it needs workers first."
+msgstr "用弩塔和火炮守住回弯。建伐木场和采石场，再建工坊把木头和石头制成弹药。炮塔缺人时，选中它调高优先级。"
 
-msgid "Four waves are coming. Cover both bends and make shells. After wave one, research conveyors to feed your guns."
-msgstr "敌人将分四波穿越山道。守住两处弯道，开工生产炮弹。守住第一波后，研究传送带给炮塔供弹。"
+msgid "Cover both bends and make shells. Select a cannon to target the strongest enemy. Research conveyors after wave one to deliver ammo."
+msgstr "守住两处弯道，生产炮弹。选中火炮可以让它优先攻击血量最高的敌人。第一波后研究传送带，自动配送弹药。"

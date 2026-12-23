@@ -243,7 +243,9 @@ func _refresh_wave():
 	if gate.finished:
 		%tip.text = "Defense complete" if gate.lives > 0 else "Base overrun"
 	elif gate.remaining < gate.wave_size:
-		var hint := "%d left   /   Keep your towers supplied" if gate.wave < gate.wave_count or _stage > 0 else "%d left   /   The ferry is in sight!"
+		var hint := "%d left   /   Keep your towers supplied"
+		if _stage == 0:
+			hint = "%d left   /   The ferry is in sight!" if gate.wave == gate.wave_count else "%d left   /   Hold the bend"
 		%tip.text = tr(hint) % gate.remaining
 	elif _reward_wave > 0:
 		%tip.text = tr("Wave %d cleared!   +%d cannonballs at base") % [_reward_wave, _reward_amount]
@@ -286,6 +288,9 @@ func _on_retry_pressed():
 
 func setup_campaign(in_stage: int, in_furthest: int):
 	_stage = in_stage
+	for item: Control in [%log_icon, %log, %stone_icon, %stone, %axe_icon, %axe, %pickaxe_icon, %pickaxe]:
+		item.visible = _stage != 0
+	%stock.size.x = %defense.size.x if _stage == 0 else 510.0
 	_furthest = in_furthest
 	_briefing = _stage > 0
 	_refresh_islands()
@@ -351,7 +356,7 @@ func _refresh_dispatch():
 		_buttons[tech].text = tr(PROJECTS[tech])
 	if _briefing:
 		%dispatch_title.text = tr(ISLANDS[_stage])
-		%dispatch_text.text = "The quarry is cut off. Cover the U-bend with both towers. Build an ammo line, then research storage or tools after the first wave." if _stage == 1 else "Four waves are coming. Cover both bends and make shells. After wave one, research conveyors to feed your guns."
+		%dispatch_text.text = "Guard the bend with both towers. Build a sawmill and a mine. A workshop turns logs and stone into ammo. Raise a tower's priority if it needs workers first." if _stage == 1 else "Cover both bends and make shells. Select a cannon to target the strongest enemy. Research conveyors after wave one to deliver ammo."
 		%sail.text = "Start wave"
 	elif offer:
 		%dispatch_title.text = tr("Research   /   %d points") % points

@@ -13,3 +13,5 @@ var priority: int = 5
 # 初始物品表 { 物品类型: 件数 }:目前仅 MainBase 在建仓时消费(见 main_base.gd 的 _ready)。
 @export
 var initial_items: Dictionary[String, int] = {}
+# Initial crew spawned by a main base.
+@export_range(0, 100, 1, "or_greater") var initial_workers: int = 20

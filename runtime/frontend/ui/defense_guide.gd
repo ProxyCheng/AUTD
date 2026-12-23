@@ -1,20 +1,17 @@
 class_name DefenseGuide
 extends Control
 
-enum Lesson { Ammo, Speed, Defense, Crew, Blast, Materials, Tools }
+enum Lesson { Ammo, Speed, Defense }
 
 const PRESSURE_POINT: float = 0.47
 const MIN_GROUP: int = 3
 const GOLD: Color = Color("ffd479")
-const ORDER: Array[String] = ["crossbow", "cannon", "tree_workshop", "stone_mine", "crafting_workshop"]
-const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3), Vector2i(3, 5), Vector2i(4, 5), Vector2i(3, 4)]
-const TITLES: Array[String] = ["1 / 5   Crossbow", "2 / 5   Cannon", "3 / 5   Sawmill", "4 / 5   Stone Mine", "5 / 5   Workshop"]
+const ORDER: Array[String] = ["crossbow", "cannon"]
+const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3)]
+const TITLES: Array[String] = ["1 / 2   Crossbow", "2 / 2   Cannon"]
 const BRIEFINGS: Array[String] = [
 	"The storm took our bridge. Hold the road for three waves until the ferry returns. Select Build.",
-	"The crossbow hits one at a time. Select Build and use a cannon to blast the group.",
-	"The ferry is still out at sea. Select Build to start making our own arrows.",
-	"Select Stone Mine. Miners will supply stone for arrows and cannonballs.",
-	"Select Workshop. Workers turn logs and stone into arrows here."
+	"The crossbow hits one at a time. Select Build and use a cannon to blast the group."
 ]
 
 @onready var _panel_home: Vector2 = %panel.position
@@ -32,11 +29,9 @@ var _phase: float = 0.0
 var _pause_delay: float = 0.0
 var _resume_rate: float = 0.0
 var _unlocked: int = 1
-var _managed: bool = false
 var _cannon: Cannon = null
 var _best_blast: int = 0
 var _reviewed: bool = false
-var _held_without_cannon: bool = false
 var _fired: bool = false
 
 func bind(in_actor: LevelActor):
@@ -71,8 +66,6 @@ func _find(in_type: String) -> Cell:
 
 func _next_build() -> int:
 	for i: int in _unlocked:
-		if i == 1 and _held_without_cannon:
-			continue
 		if not _find(ORDER[i]):
 			return i
 	return -1
@@ -82,7 +75,7 @@ func _on_mode_changed():
 	if _actor.mode is BuildingMode:
 		if _next_build() >= 0:
 			_pause_for_building()
-	elif _actor.mode is RoamingMode and _next_build() < 0 and (_unlocked == 1 or _managed):
+	elif _actor.mode is RoamingMode and _next_build() < 0:
 		if _unlocked == 1 and not _explained_ammo and _resume_rate > 0.0:
 			_explained_ammo = true
 			_ammo_tower = _find("crossbow").building
@@ -101,14 +94,7 @@ func _on_wave_changed():
 	var gate := _actor.level.gate
 	if gate.finished or is_queued_for_deletion():
 		return
-	if gate.wave >= 3 and _unlocked < ORDER.size():
-		_held_without_cannon = not _cannon
-		_managed = _managed or _held_without_cannon
-		_unlocked = ORDER.size()
-		if _next_build() >= 0:
-			# Give the player time to see the blast and the cleared road.
-			_pause_delay = 1.2
-	elif gate.wave == 2 and not _reviewed:
+	if gate.wave == 2 and not _reviewed:
 		_reviewed = true
 		# Let the last impact play before reviewing the first wave.
 		if _actor.speed > 0.0 and _actor.mode is RoamingMode:
@@ -162,17 +148,10 @@ func _on_entities_changed(in_added: Array, in_removed: Array):
 @warning_ignore("unused_parameter")
 func _on_cells_changed(in_cells: Dictionary):
 	var cell := _find("cannon")
-	var current: Cannon = cell.building as Cannon if cell else null
-	if current != _cannon:
-		if is_instance_valid(_cannon):
-			_cannon.priority_changed.disconnect(_refresh)
-			_cannon.target_preference_changed.disconnect(_refresh)
-		_cannon = current
-		if _cannon:
-			_cannon.priority_changed.connect(_refresh)
-			_cannon.target_preference_changed.connect(_refresh)
-		else:
-			_fired = false
+	_cannon = cell.building as Cannon if cell else null
+	if not _cannon:
+		_fired = false
+		_best_blast = 0
 	_refresh()
 
 @warning_ignore("unused_parameter")
@@ -200,7 +179,7 @@ func _step(in_title: String, in_body: String):
 	%heading.text = in_title
 	%body.text = in_body
 	%status.text = "PAUSED" if _actor.speed == 0.0 else "FERRY WATCH"
-	%skip.text = "Done" if _unlocked == ORDER.size() and _next_build() < 0 and _managed and _actor.mode is RoamingMode else "Skip"
+	%skip.text = "Done" if _unlocked == ORDER.size() and _next_build() < 0 and _best_blast > 1 and _actor.mode is RoamingMode else "Skip"
 
 func _on_readings_changed():
 	if not _lessons.is_empty():
@@ -210,7 +189,7 @@ func _on_advance_pressed():
 	if _lessons.is_empty():
 		return
 	_lessons.pop_front()
-	if _lessons.is_empty() and _next_build() < 0 and (_unlocked == 1 or _managed):
+	if _lessons.is_empty() and _next_build() < 0:
 		_resume()
 	_refresh()
 
@@ -223,28 +202,13 @@ func _show_lesson():
 		Lesson.Ammo:
 			_target = hud.get_node("%arrow_icon")
 			_end_target = hud.get_node("%cannonball")
-			_step("Ammo in storage", tr("Arrows: %s. Cannonballs: %s. Workers carry ammo to each tower and operate it. A red ! shows what is missing there.") % [hud.get_node("%arrow").text, _end_target.text])
+			_step("Ammo in storage", tr("%s arrows, %s cannonballs. Workers deliver ammo and operate towers automatically.") % [hud.get_node("%arrow").text, _end_target.text])
 		Lesson.Speed:
 			_target = hud.get_node("%clock")
 			_step("Control time", "Pause to build or inspect. 1x runs at normal speed. 2x and 3x speed up workers and enemies alike.")
 		Lesson.Defense:
 			_target = hud.get_node("%defense")
 			_step("Read the battle", tr("Wave %d of %d. Lives: %d. Kills: %d. The bar counts enemies defeated or past your towers this wave. Each breach costs one life.") % [gate.wave, gate.wave_count, gate.lives, gate.kills])
-		Lesson.Crew:
-			_target = hud.get_node("%watch")
-			var countdown := tr("Next enemy in %d s.") % gate.seconds_to_spawn if gate.seconds_to_spawn >= 0 else tr("No more spawns this wave.")
-			_step("Crew and enemies", tr("Helmet: %s assigned / total. A yellow ! means no operator yet. Red mask: %s enemies on the road. %s") % [hud.get_node("%workers").text, hud.get_node("%enemies").text, countdown])
-		Lesson.Blast:
-			_target = hud.get_node("%defense")
-			_step("The line held!", tr("One cannonball hit %d enemies. The next wave is tougher. Keep both towers supplied.") % _best_blast)
-		Lesson.Materials:
-			_target = hud.get_node("%log_icon")
-			_end_target = hud.get_node("%stone")
-			_step("Raw materials", tr("Logs: %s. Stone: %s. The workshop needs a worker, one log and one stone per arrow. Goods being carried are not counted.") % [hud.get_node("%log").text, _end_target.text])
-		Lesson.Tools:
-			_target = hud.get_node("%axe_icon")
-			_end_target = hud.get_node("%pickaxe")
-			_step("Tools in storage", tr("Axes: %s for logging. Picks: %s for mining. Workers can work without tools, but more slowly. A blue ! means output storage is full.") % [hud.get_node("%axe").text, _end_target.text])
 	%status.text = "HUD GUIDE"
 	%skip.text = "Skip guide"
 
@@ -278,40 +242,22 @@ func _refresh_step():
 	var next := _next_build()
 	var inspector: Control = _actor.get_node("%InspectorPanel")
 	if mode is InspectMode:
-		if _unlocked > 1 and _cannon and _actor.selected_target == _cannon and not _managed:
-			if _cannon.priority != 9:
-				_target = inspector.get_node("%Priority").get_node("%PriorityOption")
-				_step("Assign the crew", "Set building priority to 9. When jobs compete, free workers take higher priorities first.")
-				return
-			if _cannon.target_preference != AttackBuilding.TARGET_PREF_STRONGEST:
-				_target = inspector.get_node("%AttackPreference").get_node("%PreferenceOption")
-				_step("Split the targets", "Choose Strongest to hit the enemy with the most health. The crossbow can finish the leaders.")
-				return
-			_managed = true
 		_target = inspector.get_node("%CloseButton")
-		if _managed and _actor.selected_target == _cannon:
-			_step("Orders issued", "Close the panel. The helmet above shows assigned workers out of your total crew.")
-		else:
-			_step("Return to the road", "Close the panel to continue.")
+		_step("Return to the road", "Close the panel to continue.")
 	elif next >= 0:
 		_guide_build(next)
 	elif mode is BuildingMode:
 		_target = _actor.get_node("%back_button")
 		_step("Ready for duty", "Select Back to leave build mode.")
-	elif _unlocked > 1 and not _managed and _cannon:
-		_cell = _find("cannon")
-		_step("Crew orders", "Select the cannon on the island to assign workers and choose targets.")
 	elif _actor.speed == 0.0:
 		_target = _actor.get_node("%battle_hud").get_node("%normal")
 		_step("Start the crew", "Choose normal speed to let workers deliver supplies.")
 	elif _actor.level.gate.wave == 3:
 		_step("A sail on the horizon", "The ferry is in sight! Hold the road through the last wave.")
-	elif _unlocked == ORDER.size():
-		_step("Supply line restored", "Select the workshop to reorder recipes. Move cannonballs first if the cannon runs low.")
 	elif _unlocked == 1 and _actor.level.gate.wave == 2:
 		_step("Watch the bend", "The slimes are closing ranks. Watch how many pass the bend while the crossbow reloads.")
 	elif _unlocked == 2 and _best_blast > 1:
-		_step("The line held!", tr("One cannonball hit %d enemies. The next wave is tougher. Keep both towers supplied.") % _best_blast)
+		_step("The line held!", tr("One cannonball hit %d enemies! Your crew will reload it automatically.") % _best_blast)
 	elif _unlocked == 2:
 		_cell = _find("cannon")
 		_step("Cannon online!" if _fired else "Watch the cannon", "The crew reloads between blasts. Each shot can hit several enemies.")
@@ -334,20 +280,17 @@ func _guide_build(in_index: int):
 		hud.set_guiding(false)
 		_target = hud.research_button()
 		if _target:
-			if not _actor.level.map.has_blueprint("cannon"):
-				_step("Research artillery", "The pack is breaking through! Spend your first research point on the cannon.")
-			else:
-				_step("Research industry", "Each wave earns a research point. Unlock the sawmill, mine and workshop together.")
+			_step("Research artillery", "The pack is breaking through! Spend your first research point on the cannon.")
 			return
 	hud.set_guiding(true)
 	if not mode:
 		_target = _actor.get_node("%build_button")
 		if in_index == 1 and _actor.level.gate.wave == 2:
 			title = tr("Under pressure!  %d left") % _actor.level.gate.enemies_on_road
-		_step(title, BRIEFINGS[in_index] if in_index < 3 else "Select Build to finish the supply line.")
+		_step(title, BRIEFINGS[in_index])
 	elif not mode.building_data or mode.building_data.type != kind:
 		_target = _actor.get_node("%%card_%s" % kind)
-		_step(title, BRIEFINGS[in_index] if in_index > 2 else "Select the highlighted building.")
+		_step(title, "Select the highlighted building.")
 	else:
 		var site := SITES[in_index]
 		for offset: int in [0, 1, -1, 2, -2, 3, -3]:
@@ -366,10 +309,8 @@ func _guide_build(in_index: int):
 			_step(title, "No open tile. Free a tile or skip the guide.")
 		elif in_index == 0:
 			_step(title, "Follow the brown arrows. Place the crossbow on the gold tile inside the bend to cover both sides.")
-		elif in_index == 1:
-			_step(title, "Place the cannon on the gold tile. Both towers can fire down the middle stretch.")
 		else:
-			_step(title, "Place the building on the gold tile.")
+			_step(title, "Place the cannon on the gold tile. Both towers can fire down the middle stretch.")
 
 func _process(in_delta: float):
 	if _pause_delay > 0.0:
@@ -377,12 +318,7 @@ func _process(in_delta: float):
 		if _pause_delay <= 0.0 and _actor.speed > 0.0:
 			_pause_for_building()
 			if _actor.mode is RoamingMode:
-				if _actor.level.gate.wave == 2:
-					_lessons.assign([Lesson.Defense, Lesson.Crew])
-				else:
-					_lessons.assign([Lesson.Materials, Lesson.Tools])
-					if _best_blast > 1:
-						_lessons.push_front(Lesson.Blast)
+				_lessons.assign([Lesson.Defense])
 			_refresh()
 	if visible and (_target or _cell):
 		_phase += in_delta * 4.0

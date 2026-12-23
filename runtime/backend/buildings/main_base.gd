@@ -34,8 +34,8 @@ func _ready():
 	# 主基地刻意不设 stored_count/capacity 镜像:Building.occupancy_fill 对两者做鸭子判定,
 	# 缺失时返回 -1 → 前端隐藏容量条(有限容量条对无限仓库无意义)。
 	_register_bag()
-	for i in range(20):
-		var labor = Entity.create("labor")
+	for i: int in data.initial_workers:
+		var labor := Entity.create("labor")
 		labor.position = Vector2(axis.x, axis.y)
 		Level.current.room.add_entity(labor)
 
