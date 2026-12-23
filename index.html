@@ -4,6 +4,7 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>AUTD</title>
+		<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MiIgaGVpZ2h0PSI3MiIgdmlld0JveD0iMCAwIDcyIDcyIj4KICA8ZyBzdHJva2U9IiMyOTM5NDYiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGZpbGw9IiNhYTY2MzciIGQ9Ik0yMSA1MyA0OCAxNWw5IDgtMjggMzktMTAgMXoiLz4KICAgIDxwYXRoIGZpbGw9IiNlOWFjNTciIHN0cm9rZT0ibm9uZSIgZD0iTTIzIDU0IDQ5IDE5bDMgMy0yNiAzNnoiLz4KICAgIDxwYXRoIGZpbGw9Im5vbmUiIGQ9Im0xMiAxNCAyMCAzMyAyOCAxMCIvPgogICAgPHBhdGggZmlsbD0iIzQyOGE5YyIgZD0iTTkgMTcgMjAgOWwxNSA0IDIyIDE3IDcgMTctMyAxMy02LTE1LTktMTEtMjEtMTV6Ii8+CiAgICA8cGF0aCBmaWxsPSIjZTliNDViIiBkPSJtMzEgMjYgOS0xMSAxMiAxMC05IDExeiIvPgogICAgPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmNWNlIiBkPSJNMzQgMzcgNTIgMTQiLz4KICAgIDxwYXRoIGZpbGw9IiNlNmY0ZWMiIGQ9Im00NSAxMyAxNi03LTQgMTd6Ii8+CiAgPC9nPgo8L3N2Zz4K">
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -11,88 +12,211 @@ html, body, #canvas {
 	border: 0;
 }
 
+html, body {
+	width: 100%;
+	height: 100%;
+	background: #071116;
+}
+
 body {
 	color: white;
-	background-color: black;
 	overflow: hidden;
 	touch-action: none;
+	font-family: "Segoe UI", "Microsoft YaHei", "Noto Sans SC", "PingFang SC", Arial, sans-serif;
 }
 
 #canvas {
+	position: absolute;
+	inset: 0;
 	display: block;
+	width: 100%;
+	height: 100%;
 }
 
 #canvas:focus {
 	outline: none;
 }
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
 #status {
-	background-color: #242424;
+	position: fixed;
+	inset: 0;
+	z-index: 10;
 	display: flex;
-	flex-direction: column;
-	justify-content: center;
 	align-items: center;
+	justify-content: center;
+	overflow: hidden;
 	visibility: hidden;
+	opacity: 1;
+	background:
+		radial-gradient(ellipse 60% 45% at 50% 38%, rgba(250, 176, 69, 0.12), rgba(250, 176, 69, 0) 70%),
+		radial-gradient(ellipse 110% 85% at 50% 48%, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.32) 100%),
+		linear-gradient(180deg, #0a1418 0%, #173038 100%);
+	transition: opacity 0.24s ease;
 }
 
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
+#status.done {
+	opacity: 0;
+	pointer-events: none;
 }
 
-#status-splash.show-image--false {
+#status::before {
+	content: "";
+	position: absolute;
+	inset: -20% -10%;
+	background:
+		radial-gradient(ellipse 34% 18% at 28% 82%, rgba(89, 179, 194, 0.11), rgba(89, 179, 194, 0) 70%),
+		radial-gradient(ellipse 38% 20% at 74% 88%, rgba(89, 179, 194, 0.09), rgba(89, 179, 194, 0) 70%);
+	animation: waves 9s ease-in-out infinite alternate;
+	pointer-events: none;
+}
+
+@keyframes waves {
+	from {
+		transform: translate(-1.5%, 0.8%);
+	}
+	to {
+		transform: translate(1.5%, -0.8%);
+	}
+}
+
+.panel {
+	position: relative;
+	z-index: 1;
 	display: none;
+	flex-direction: column;
+	align-items: center;
+	width: 460px;
+	max-width: calc(100vw - 48px);
+	text-align: center;
 }
 
-#status-splash.fullsize--true {
-	height: 100%;
+.emblem {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 84px;
+	height: 84px;
+	box-sizing: border-box;
+	border: 2px solid rgba(222, 173, 99, 0.85);
+	border-radius: 50%;
+	background: rgb(14, 27, 33);
+	box-shadow: 0 0 26px rgba(250, 176, 69, 0.16);
+}
+
+.emblem svg {
+	width: 54px;
+	height: 54px;
+	display: block;
+}
+
+.title {
+	margin-top: 18px;
+	color: #ffd47a;
+	font-size: clamp(34px, 9vw, 44px);
+	font-weight: 800;
+	line-height: 1.15;
+	letter-spacing: 0.04em;
+	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.subtitle {
+	margin-top: 2px;
+	padding-left: 0.18em;
+	color: #8cc7d1;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.18em;
+}
+
+.divider {
+	width: 320px;
+	max-width: 74vw;
+	height: 1px;
+	margin-top: 26px;
+	background: rgba(222, 173, 99, 0.35);
+}
+
+.track {
+	position: relative;
 	width: 100%;
-	object-fit: contain;
+	height: 16px;
+	margin-top: 18px;
+	box-sizing: border-box;
+	overflow: hidden;
+	border: 1px solid rgba(84, 128, 138, 0.55);
+	border-radius: 8px;
+	background: #091115;
 }
 
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
+.fill {
+	width: 0%;
+	height: 100%;
+	border-radius: 7px;
+	background: #ffd47a;
+	transition: width 0.12s linear;
 }
 
-#status-progress, #status-notice {
-	display: none;
+.status-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	width: 100%;
+	margin-top: 10px;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.4;
 }
 
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
+#status-text {
+	color: rgba(184, 209, 217, 0.9);
+}
+
+#status-percent {
+	color: #ffd47a;
+	font-variant-numeric: tabular-nums;
 }
 
 #status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
+	display: none;
+	position: relative;
 	z-index: 1;
+	max-width: min(720px, calc(100vw - 48px));
+	box-sizing: border-box;
+	margin: 0 24px;
+	padding: 16px 20px;
+	border: 1px solid #9b3943;
+	border-radius: 10px;
+	background: rgba(91, 57, 67, 0.92);
+	color: #f0dede;
+	font-size: 14px;
+	line-height: 1.45;
+	text-align: center;
+	overflow: hidden;
+}
+
+noscript {
+	position: fixed;
+	inset: 0;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: #0a1418;
+	color: #e6f4ec;
+	text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#status::before {
+		animation: none;
+	}
+	#status, .fill {
+		transition: none;
+	}
 }
 		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
-<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-
+		
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -104,36 +228,95 @@ body {
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
+			<div class="panel" id="status-panel">
+				<div class="emblem" aria-hidden="true">
+					<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+						<g stroke="#293946" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+							<path fill="#aa6637" d="M21 53 48 15l9 8-28 39-10 1z"/>
+							<path fill="#e9ac57" stroke="none" d="M23 54 49 19l3 3-26 36z"/>
+							<path fill="none" d="m12 14 20 33 28 10"/>
+							<path fill="#428a9c" d="M9 17 20 9l15 4 22 17 7 17-3 13-6-15-9-11-21-15z"/>
+							<path fill="#e9b45b" d="m31 26 9-11 12 10-9 11z"/>
+							<path fill="none" stroke="#fff5ce" d="M34 37 52 14"/>
+							<path fill="#e6f4ec" d="m45 13 16-7-4 17z"/>
+						</g>
+					</svg>
+				</div>
+				<div class="title">AUTD</div>
+				<div class="subtitle" id="status-subtitle"></div>
+				<div class="divider"></div>
+				<div class="track"><div class="fill" id="status-fill"></div></div>
+				<div class="status-row">
+					<span id="status-text"></span>
+					<span id="status-percent">0%</span>
+				</div>
+			</div>
 			<div id="status-notice"></div>
 		</div>
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10476732,"index.wasm":1350802},"focusCanvas":true,"gdextensionLibs":["liblimboai.web.template_release.wasm32.nothreads.wasm"],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10476860,"index.wasm":1350802},"focusCanvas":true,"gdextensionLibs":["liblimboai.web.template_release.wasm32.nothreads.wasm"],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
 	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
+	const statusPanel = document.getElementById('status-panel');
+	const statusFill = document.getElementById('status-fill');
+	const statusPercent = document.getElementById('status-percent');
+	const statusText = document.getElementById('status-text');
 	const statusNotice = document.getElementById('status-notice');
+
+	// Keep this shell pure ASCII (see AGENTS.md): localized labels use code points.
+	const zh = function () {
+		return String.fromCodePoint.apply(null, arguments);
+	};
+	const isChinese = (navigator.language || '').toLowerCase().indexOf('zh') === 0;
+	const strings = isChinese ? {
+		subtitle: zh(0x6d77, 0x5c9b, 0x9632, 0x7ebf),
+		loading: zh(0x6b63, 0x5728, 0x52a0, 0x8f7d, 0x8d44, 0x6e90) + '...',
+		unknownError: zh(0x53d1, 0x751f, 0x4e86, 0x672a, 0x77e5, 0x9519, 0x8bef, 0x3002),
+	} : {
+		subtitle: 'ISLAND DEFENSE',
+		loading: 'Loading resources...',
+		unknownError: 'An unknown error occurred.',
+	};
+	document.documentElement.lang = isChinese ? 'zh-CN' : 'en';
+	document.getElementById('status-subtitle').textContent = strings.subtitle;
+	statusText.textContent = strings.loading;
 
 	let initializing = true;
 	let statusMode = '';
+
+	function setProgress(current, total) {
+		if (current > 0 && total > 0) {
+			const fraction = Math.min(1, current / total);
+			statusFill.style.width = (fraction * 100).toFixed(2) + '%';
+			statusPercent.textContent = Math.round(fraction * 100) + '%';
+		} else {
+			statusFill.style.width = '0%';
+			statusPercent.textContent = '0%';
+		}
+	}
 
 	function setStatusMode(mode) {
 		if (statusMode === mode || !initializing) {
 			return;
 		}
 		if (mode === 'hidden') {
-			statusOverlay.remove();
 			initializing = false;
+			statusMode = mode;
+			statusOverlay.classList.add('done');
+			window.setTimeout(function () {
+				if (statusOverlay.parentNode) {
+					statusOverlay.parentNode.removeChild(statusOverlay);
+				}
+			}, 260);
 			return;
 		}
 		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusPanel.style.display = mode === 'progress' ? 'flex' : 'none';
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
 		statusMode = mode;
 	}
@@ -143,7 +326,7 @@ const engine = new Engine(GODOT_CONFIG);
 			statusNotice.removeChild(statusNotice.lastChild);
 		}
 		const lines = text.split('\n');
-		lines.forEach((line) => {
+		lines.forEach(function (line) {
 			statusNotice.appendChild(document.createTextNode(line));
 			statusNotice.appendChild(document.createElement('br'));
 		});
@@ -156,7 +339,7 @@ const engine = new Engine(GODOT_CONFIG);
 		} else if (typeof err === 'string') {
 			setStatusNotice(err);
 		} else {
-			setStatusNotice('An unknown error occurred.');
+			setStatusNotice(strings.unknownError);
 		}
 		setStatusMode('notice');
 		initializing = false;
@@ -176,20 +359,22 @@ const engine = new Engine(GODOT_CONFIG);
 			}
 			// There's a chance that installing the service worker would fix the issue
 			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
+				serviceWorkerRegistrationPromise.then(function (registration) {
 					if (registration != null) {
 						return Promise.reject(new Error('Service worker already exists.'));
 					}
 					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
+				}).then(function () {
+					return engine.installServiceWorker();
 				}),
-			]).then(() => {
+				// For some reason, `getRegistration()` can stall
+				new Promise(function (resolve) {
+					setTimeout(function () { resolve(); }, 2000);
+				}),
+			]).then(function () {
 				// Reload if there was no error.
 				window.location.reload();
-			}).catch((err) => {
+			}).catch(function (err) {
 				console.error('Error while registering service worker:', err);
 			});
 		} else {
@@ -201,15 +386,9 @@ const engine = new Engine(GODOT_CONFIG);
 		setStatusMode('progress');
 		engine.startGame({
 			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
+				setProgress(current, total);
 			},
-		}).then(() => {
+		}).then(function () {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
 	}
