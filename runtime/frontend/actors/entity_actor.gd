@@ -55,6 +55,8 @@ func bind(in_entity: Entity):
 	if not entity:
 		if model is LaborModel:
 			model.set_state("")
+		elif model is SlimeModel:
+			model.set_process(false)
 		if head_bars:
 			head_bars.bind_source(null)
 		_bind_carried()
@@ -77,6 +79,8 @@ func bind(in_entity: Entity):
 	entity.position_changed.connect(_on_entity_position_changed)
 	entity.direction_changed.connect(_on_entity_direction_changed)
 	entity.state_changed.connect(_on_entity_state_changed)
+	if model is SlimeModel and state == "die":
+		model.hide_remains()
 	head_bars.bind_source(entity)
 	_bind_carried()
 	_bind_tool()
@@ -133,7 +137,7 @@ func _on_entity_position_changed(in_rebinding: bool = false):
 	var next := Vector3(entity.position.x, 0, entity.position.y)
 	if not in_rebinding and state == "walk" and entity is not Ballistic:
 		var travel := position.distance_to(next)
-		if model is LaborModel:
+		if model is LaborModel or model is SlimeModel:
 			model.advance_step(travel)
 		else:
 			_step_distance += travel
@@ -187,6 +191,9 @@ func _on_entity_type_changed():
 			model.pose_changed.connect(_on_pose_changed)
 			model.foot_planted.connect(_on_foot_planted)
 			model.struck.connect(_on_struck)
+		elif model is SlimeModel:
+			model.landed.connect(_on_slime_landed)
+		if model is LaborModel or model is SlimeModel:
 			var battle := owner as LevelActor
 			if battle:
 				battle.speed_changed.connect(model.set_rate)
@@ -208,19 +215,28 @@ func _refresh_model_metrics():
 	if head_bars:
 		head_bars.setup(self, model)
 
+func _on_slime_landed():
+	if entity and is_visible_in_tree():
+		AudioManager.sfx_at(&"footstep", global_position, randf_range(0.74, 0.84), -18.0, true)
+
 func _on_damage_taken(in_damage: Damage):
 	if in_damage.amount > 0.0:
+		if model is SlimeModel:
+			model.recoil()
+			AudioManager.sfx_at(&"hit", global_position, randf_range(1.15, 1.28), -3.0, true)
 		impact.emit(global_position + Vector3.UP * model_height * 0.55, false, entity is Slime)
 
 func _on_entity_state_changed():
 	state = entity.state
 	_apply_state()
 	match state:
-		"dizzy":
+		"dizzy" when model is not SlimeModel:
 			AudioManager.sfx_at(&"hit", global_position, randf_range(0.95, 1.05))
 		"die":
 			impact.emit(global_position + Vector3.UP * model_height * 0.4, true, entity is Slime)
-			if type == "enemy":
+			if model is SlimeModel:
+				AudioManager.sfx_at(&"die", global_position, randf_range(1.18, 1.32), -2.0)
+			elif type == "enemy":
 				AudioManager.sfx_at(&"voice_enemy", global_position, randf_range(0.9, 1.05))
 			else:
 				AudioManager.sfx_at(&"die", global_position, randf_range(0.9, 1.05))
