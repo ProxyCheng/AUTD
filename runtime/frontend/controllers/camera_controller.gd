@@ -48,8 +48,10 @@ var _pinch_distance: float = 0.0
 var _pinch_angle: float = 0.0
 var _midpoint: Vector2 = Vector2.ZERO
 
-var _visible_cells: Dictionary = {}       # current frame's visible cells (for external queries)
-var _prev_visible_cells: Dictionary = {}
+var _visible_cells: Dictionary[Vector2i, bool] = {} # Visible map axes to true.
+var _last_view: Transform3D = Transform3D.IDENTITY
+var _last_projection: Projection = Projection()
+var _last_size: Vector2i = Vector2i.ZERO
 var _initialized: bool = false
 
 signal viewing_axis_changed(new_axis: Dictionary[Vector2i, bool], old_axis: Dictionary[Vector2i, bool])
@@ -228,200 +230,76 @@ func ground_point_from_screen(in_screen_position: Vector2) -> Vector3:
 		return Vector3.INF
 	return origin + direction * t
 
-# -------------------------------------------------------------------------- #
-# Viewing Axis — determines which grid cells (cell size=1 on y=0 plane) are
-# visible from the camera, and emits changes each frame via _process().
-# -------------------------------------------------------------------------- #
+# The camera can stay still while the simulation keeps moving.
 func _update_viewing_axis():
-	var current_visible := _get_visible_cells()
-	_visible_cells = current_visible
-
+	var view := get_camera_transform()
+	var lens := get_camera_projection()
+	if _initialized and view == _last_view and lens == _last_projection and _map_size == _last_size:
+		return
+	_last_view = view
+	_last_projection = lens
+	_last_size = _map_size
+	var previous := _visible_cells
+	_visible_cells = _get_visible_cells()
 	if not _initialized:
-		_prev_visible_cells = current_visible
 		_initialized = true
 		return
+	var added: Dictionary[Vector2i, bool] = {} # Entering map axes.
+	var removed: Dictionary[Vector2i, bool] = {} # Leaving map axes.
+	for cell: Vector2i in _visible_cells:
+		if not previous.has(cell):
+			added[cell] = true
+	for cell: Vector2i in previous:
+		if not _visible_cells.has(cell):
+			removed[cell] = true
+	if not added.is_empty() or not removed.is_empty():
+		viewing_axis_changed.emit(added, removed)
 
-	var new_cells: Dictionary = {}
-	var removed_cells: Dictionary = {}
-
-	for cell: Vector2i in current_visible:
-		if not _prev_visible_cells.has(cell):
-			new_cells[cell] = true
-
-	for cell: Vector2i in _prev_visible_cells:
-		if not current_visible.has(cell):
-			removed_cells[cell] = true
-
-	if not new_cells.is_empty() or not removed_cells.is_empty():
-		viewing_axis_changed.emit(new_cells, removed_cells)
-
-	_prev_visible_cells = current_visible
-
-
-# Public query — lets external code (e.g. map_actor._on_cells_changed) skip
-# cells that are outside the current camera frustum.
 func is_axis_visible(in_axis: Vector2i) -> bool:
-	if _visible_cells.is_empty():
-		_visible_cells = _get_visible_cells()
+	if not _initialized:
+		_update_viewing_axis()
 	return _visible_cells.has(in_axis)
 
 func is_position_visible(in_position: Vector2) -> bool:
 	return is_axis_visible(in_position.round())
 
-# Project 4 screen-corner rays onto y=0, then for every cell in the AABB
-# of the resulting ground quadrilateral test all 4 corners with a 2D
-# convex-polygon contain-ment test.  This avoids the sign-convention
-# ambiguity of get_frustum() and correctly handles edge cells.
-func _get_visible_cells() -> Dictionary:
-	var viewport := get_viewport()
-	var screen_size := viewport.get_visible_rect().size
-
-	# 4 screen corners in UV winding order (TL→TR→BR→BL) so the projected
-	# ground quadrilateral is convex rather than a bow-tie.
-	var uvs := [
-		Vector2(0, 0),
-		Vector2(screen_size.x, 0),
-		Vector2(screen_size.x, screen_size.y),
-		Vector2(0, screen_size.y),
-	]
-
-	# Ground-plane intersection points → convex polygon on (x, z)
-	var ground_verts: Array[Vector2] = []
-	for uv in uvs:
-		var origin := project_ray_origin(uv)
-		var dir := project_ray_normal(uv)
-		if dir.y < -0.0001:
-			var t := -origin.y / dir.y
-			if t > 0.0:
-				var hit := origin + t * dir
-				ground_verts.append(Vector2(hit.x, hit.z))
-
-	if ground_verts.size() < 3:
-		return {}
-
-	# AABB of ground polygon
-	var min_pos := Vector2(INF, INF)
-	var max_pos := Vector2(-INF, -INF)
-	for v in ground_verts:
-		min_pos.x = min(min_pos.x, v.x)
-		min_pos.y = min(min_pos.y, v.y)
-		max_pos.x = max(max_pos.x, v.x)
-		max_pos.y = max(max_pos.y, v.y)
-
-	# Include camera position projected to ground
-	min_pos.x = min(min_pos.x, global_position.x)
-	min_pos.y = min(min_pos.y, global_position.z)
-	max_pos.x = max(max_pos.x, global_position.x)
-	max_pos.y = max(max_pos.y, global_position.z)
-
-	# Safety margin for cells that straddle the polygon boundary
-	var margin := 1.0
-	min_pos -= Vector2(margin, margin)
-	max_pos += Vector2(margin, margin)
-
-	# Clamp to a reasonable world range
-	var max_range := 500.0
-	min_pos.x = clamp(min_pos.x, -max_range, max_range)
-	min_pos.y = clamp(min_pos.y, -max_range, max_range)
-	max_pos.x = clamp(max_pos.x, -max_range, max_range)
-	max_pos.y = clamp(max_pos.y, -max_range, max_range)
-
-	var x_from := floori(min_pos.x)
-	var x_to := ceili(max_pos.x)
-	var z_from := floori(min_pos.y)
-	var z_to := ceili(max_pos.y)
-
-	# Far-plane distance check (distance along view direction)
-	var cam_pos := global_position
-	var cam_dir := -global_transform.basis.z
-	var far_dist := far  # Camera3D's far property
-
-	var max_cells := 20000
-	var cell_count := 0
-	var visible: Dictionary = {}
-
-	for x in range(x_from, x_to + 1):
-		for z in range(z_from, z_to + 1):
-			if cell_count >= max_cells:
-				break
-
-			var fx := float(x)
-			var fz := float(z)
-			if _cell_any_corner_in_view(fx, fz, ground_verts, cam_pos, cam_dir, far_dist):
-				visible[Vector2i(x, z)] = true
-				cell_count += 1
-
-		if cell_count >= max_cells:
+func _get_visible_cells() -> Dictionary[Vector2i, bool]:
+	var visible: Dictionary[Vector2i, bool] = {} # Ground cells intersecting the view.
+	var low := Vector2i.ZERO if _map_size != Vector2i.ZERO else Vector2i(-500, -500)
+	var high := _map_size - Vector2i.ONE if _map_size != Vector2i.ZERO else Vector2i(500, 500)
+	var screen := get_viewport().get_visible_rect().size
+	var projected := Rect2()
+	var bounded := true
+	for corner: Vector2 in [Vector2.ZERO, Vector2(screen.x, 0), screen, Vector2(0, screen.y)]:
+		var point := ground_point_from_screen(corner)
+		if not point.is_finite():
+			bounded = false
 			break
+		var ground := Vector2(point.x, point.z)
+		projected = Rect2(ground, Vector2.ZERO) if corner == Vector2.ZERO else projected.expand(ground)
+	if bounded:
+		low = low.max(Vector2i((projected.position - Vector2.ONE * 0.5).ceil()))
+		high = high.min(Vector2i((projected.end + Vector2.ONE * 0.5).floor()))
 
+	# Each outward frustum plane limits the cell center to nx*x + nz*z <= d
+	# plus the half-width of a unit square projected onto that normal.
+	# Intersect these intervals once per row, including near and far clipping.
+	var planes := get_frustum()
+	for z: int in range(low.y, high.y + 1):
+		var first := low.x
+		var last := high.x
+		for plane: Plane in planes:
+			var nx := plane.normal.x
+			var nz := plane.normal.z
+			var limit := plane.d + 0.5 * (absf(nx) + absf(nz)) - nz * z
+			if nx > 0.0:
+				last = mini(last, floori(limit / nx))
+			elif nx < 0.0:
+				first = maxi(first, ceili(limit / nx))
+			elif limit < 0.0:
+				first = last + 1
+			if first > last:
+				break
+		for x: int in range(first, last + 1):
+			visible[Vector2i(x, z)] = true
 	return visible
-
-
-# Test whether the axis-aligned 1×1 cell centered at (cx, cz) intersects
-# the convex ground polygon at all (SAT-based).  This catches cells that
-# are only visible by a sliver because a polygon edge slices through them
-# without including any corner — something pure corner-sampling misses.
-static func _cell_intersects_ground(in_cx: float, in_cz: float, in_verts: Array[Vector2]) -> bool:
-	var n := in_verts.size()
-	if n < 3:
-		return false
-
-	const EPS := 0.0001
-
-	# ---- helper: project verts + cell onto an axis and test separation ----
-	var axes: Array[Vector2] = []
-	# Rectangle axes
-	axes.append(Vector2(1, 0))
-	axes.append(Vector2(0, 1))
-	# Polygon edge normals
-	for i in range(n):
-		var a := in_verts[i]
-		var b := in_verts[(i + 1) % n]
-		var edge := b - a
-		axes.append(Vector2(-edge.y, edge.x).normalized())
-
-	for axis in axes:
-		var nx := axis.x
-		var ny := axis.y
-		# Project cell (half-size = 0.5)
-		var cell_center_p: float = in_cx * nx + in_cz * ny
-		var cell_min: float = cell_center_p - 0.5 * (abs(nx) + abs(ny))
-		var cell_max: float = cell_center_p + 0.5 * (abs(nx) + abs(ny))
-		# Project polygon
-		var poly_min :=  INF
-		var poly_max := -INF
-		for v in in_verts:
-			var p := v.x * nx + v.y * ny
-			if p < poly_min: poly_min = p
-			if p > poly_max: poly_max = p
-		# Gap → separating axis → no intersection
-		if cell_max < poly_min - EPS or poly_max < cell_min - EPS:
-			return false
-
-	return true
-
-
-# Test all 4 corners of cell [cx, cx+1] × {0} × [cz, cz+1] against the
-# ground-plane polygon and far-plane.  Returns true if ANY corner passes.
-static func _cell_any_corner_in_view(
-	in_cx: float, in_cz: float,
-	in_ground_verts: Array[Vector2],
-	in_cam_pos: Vector3, in_cam_dir: Vector3, in_far_dist: float,
-) -> bool:
-	# First check whether the cell as a whole intersects the ground polygon
-	if not _cell_intersects_ground(in_cx, in_cz, in_ground_verts):
-		return false
-
-	# Now check far-plane: at least one corner must be within far distance
-	var corners := [
-		Vector2(in_cx - 0.5, in_cz - 0.5),
-		Vector2(in_cx + 0.5, in_cz - 0.5),
-		Vector2(in_cx - 0.5, in_cz + 0.5),
-		Vector2(in_cx + 0.5, in_cz + 0.5),
-	]
-	for p in corners:
-		var to_cell := Vector3(p.x, 0.0, p.y) - in_cam_pos
-		if to_cell.dot(in_cam_dir) <= in_far_dist:
-			return true
-	# All corners are beyond far plane → treat as invisible
-	return false
