@@ -117,8 +117,17 @@ func set_stage(in_progress: float, in_detail: String):
 	if _overlay:
 		_overlay.set_progress(in_progress, in_detail)
 
-# Removes the loading cover once the scene is fully built and drawn.
+# Fades out the completed loading cover and removes it.
 func finish():
+	if not _overlay:
+		return
+	if DisplayServer.get_name() == "headless":
+		_hide_overlay()
+		return
+	_overlay.complete()
+	var tween: Tween = create_tween()
+	tween.tween_property(_overlay, "modulate:a", 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tween.finished
 	_hide_overlay()
 
 func _warm_threaded(in_paths: Array[String]):
@@ -180,7 +189,7 @@ func _update_overlay(in_done: int, in_total: int):
 	if not _overlay:
 		return
 	var progress: float = RESOURCE_PROGRESS_SHARE * float(in_done) / float(maxi(in_total, 1))
-	_overlay.set_progress(progress, "%d / %d" % [in_done, in_total])
+	_overlay.set_progress(progress, tr("Loading resources..."))
 
 func _hide_overlay():
 	if _overlay_layer:

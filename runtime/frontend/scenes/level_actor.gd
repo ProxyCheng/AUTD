@@ -243,7 +243,7 @@ func _ready():
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
-	assets.finish()
+	await assets.finish()
 
 # 启动背景音乐与环境音;素材与授权见 runtime/frontend/audio/LICENSES/。
 # 资源未登记时 AudioManager 静默跳过,故可先行调用。
