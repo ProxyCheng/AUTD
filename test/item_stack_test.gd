@@ -49,6 +49,9 @@ func _test_tree_inventory() -> int:
 	logs.free()
 	return failed
 
+var _steps: int = 0
+var _strikes: int = 0
+
 func _test_worker_load() -> int:
 	var worker := Entity.create("labor") as Labor
 	root.add_child(worker)
@@ -68,16 +71,29 @@ func _test_worker_load() -> int:
 		var slot := cargo.slot_local_position("log", i)
 		if not is_equal_approx(slot.x, spacing * offsets[i]):
 			failed += 1
+	var motion := actor.model as LaborModel
+	motion.foot_planted.connect(func(): _steps += 1)
+	motion.struck.connect(func(): _strikes += 1)
 	var rest := cargo.position
 	worker.state = "walk"
 	worker.position = Vector2(0.09, 0)
-	if cargo.position.is_equal_approx(rest):
+	if cargo.position.is_equal_approx(rest) or _steps != 0:
+		failed += 1
+	worker.position = Vector2(0.19, 0)
+	if _steps != 1:
 		failed += 1
 	worker.head_bag.remove_count(5)
 	worker.hand_bag.add_count_of("axe", 1)
 	worker.state = "work"
 	var grip := tool.transform
-	actor.model._process(0.1)
+	motion.set_rate(0.0)
+	motion._process(0.5)
+	if not tool.transform.is_equal_approx(grip) or _strikes != 0:
+		failed += 1
+	motion.set_rate(2.0)
+	motion._process(0.18)
+	if _strikes != 1:
+		failed += 1
 	if tool.visible_count() != 1 or tool.transform.is_equal_approx(grip):
 		failed += 1
 	actor.bind(null)

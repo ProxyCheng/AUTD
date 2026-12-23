@@ -24,13 +24,15 @@ var _model_local_box: AABB = AABB()
 var selected: bool = false
 var _selection_ring: Node3D = null
 
-# —— 音效 ——
-# 脚步:行走状态按间隔播放(带轻微音高抖动);受击/死亡由 state 变化驱动
-# (dizzy=受击,die=死亡),不逐帧触发,避免噪声。
-const FOOTSTEP_INTERVAL: float = 0.42
-const FOOTSTEP_VOLUME_DB: float = -10.0
-
-var _footstep_timer: float = 0.0
+const FOOTSTEP_VOLUME_DB: float = -13.0
+const WORK_SOUNDS: Dictionary[String, StringName] = { # Building type to contact sound.
+	"tree_workshop": &"work_chop",
+	"stone_mine": &"work_mine",
+	"crafting_workshop": &"work_craft",
+	"tool_workshop": &"work_craft",
+}
+var _work_sound: StringName = &""
+var _step_distance: float = 0.0
 
 # 头顶条组:血条 + 手持工具耐久条竖排(组统一做 billboard 定位,子条自身不定位)。
 @onready var head_bars: HeadBarGroup = %head_bars
@@ -48,10 +50,11 @@ func bind(in_entity: Entity):
 		entity.position_changed.disconnect(_on_entity_position_changed)
 		entity.direction_changed.disconnect(_on_entity_direction_changed)
 		entity.state_changed.disconnect(_on_entity_state_changed)
+	_step_distance = 0.0
 	entity = in_entity
 	if not entity:
 		if model is LaborModel:
-			model.set_state("idle")
+			model.set_state("")
 		if head_bars:
 			head_bars.bind_source(null)
 		_bind_carried()
@@ -68,8 +71,7 @@ func bind(in_entity: Entity):
 	_on_entity_direction_changed()
 	# Restore the pose without replaying the event that caused it.
 	state = entity.state
-	if model and model.has_method(&"set_state"):
-		model.set_state(state)
+	_apply_state()
 	if entity is Creature:
 		entity.damage_taken.connect(_on_damage_taken)
 	entity.position_changed.connect(_on_entity_position_changed)
@@ -129,8 +131,15 @@ func _on_entity_position_changed(in_rebinding: bool = false):
 	if not entity:
 		return
 	var next := Vector3(entity.position.x, 0, entity.position.y)
-	if not in_rebinding and state == "walk" and model is LaborModel:
-		model.advance_step(position.distance_to(next))
+	if not in_rebinding and state == "walk" and entity is not Ballistic:
+		var travel := position.distance_to(next)
+		if model is LaborModel:
+			model.advance_step(travel)
+		else:
+			_step_distance += travel
+			if _step_distance >= 0.45:
+				_step_distance = fmod(_step_distance, 0.45)
+				_on_foot_planted()
 	var trace := not in_rebinding and entity is Arrow and is_instance_valid(model)
 	var start := model.global_position if trace else Vector3.ZERO
 	position = next
@@ -176,6 +185,12 @@ func _on_entity_type_changed():
 		_bind_tool_mount()
 		if model is LaborModel:
 			model.pose_changed.connect(_on_pose_changed)
+			model.foot_planted.connect(_on_foot_planted)
+			model.struck.connect(_on_struck)
+			var battle := owner as LevelActor
+			if battle:
+				battle.speed_changed.connect(model.set_rate)
+				model.set_rate(battle.speed)
 
 # 刷新模型度量:本地合并 AABB(头顶携带物定位用)与头顶高度(血条用)。
 # 变换链在 actor 本地空间求框(不含 actor 自身 yaw 朝向),故结果随朝向稳定:
@@ -199,8 +214,7 @@ func _on_damage_taken(in_damage: Damage):
 
 func _on_entity_state_changed():
 	state = entity.state
-	if model and model.has_method(&"set_state"):
-		model.set_state(state)
+	_apply_state()
 	match state:
 		"dizzy":
 			AudioManager.sfx_at(&"hit", global_position, randf_range(0.95, 1.05))
@@ -211,8 +225,26 @@ func _on_entity_state_changed():
 			else:
 				AudioManager.sfx_at(&"die", global_position, randf_range(0.9, 1.05))
 
-func _process(in_delta: float):
-	_tick_footstep(in_delta)
+func _apply_state():
+	if model is LaborModel and entity is Labor:
+		var job: String = ""
+		if state == "work":
+			var source: Variant = entity.blackboard.get_var(ProvideWorkloadTask.BB_BUILDING, null, false)
+			if is_instance_valid(source) and source is Building:
+				job = source.type
+				var target := Vector3(source.axis.x, 0, source.axis.y)
+				if not global_position.is_equal_approx(target):
+					look_at(target)
+		_work_sound = WORK_SOUNDS.get(job, &"")
+		model.set_state(state, job)
+	elif model and model.has_method(&"set_state"):
+		model.set_state(state)
+
+func _on_struck():
+	if not entity or state != "work" or _work_sound == &"" or not is_visible_in_tree():
+		return
+	var volume := -24.0 if _work_sound == &"work_craft" else -5.0
+	AudioManager.sfx_at(_work_sound, global_position, randf_range(0.95, 1.05), volume, true)
 
 func _on_pose_changed():
 	_sync_tool_transform()
@@ -220,15 +252,9 @@ func _on_pose_changed():
 		_carried_stack.position = HeadBar.chain_to(model.cargo_mount(), self).origin
 
 # 脚步音:仅地面行走单位且 actor 可见时出声(离屏/飞行物不播);非行走状态清零计时。
-func _tick_footstep(in_delta: float):
-	if state != "walk" or entity is Ballistic or not is_visible_in_tree():
-		_footstep_timer = 0.0
+func _on_foot_planted():
+	if not entity or state != "walk" or not is_visible_in_tree():
 		return
-	_footstep_timer -= in_delta
-	if _footstep_timer > 0.0:
-		return
-	_footstep_timer = FOOTSTEP_INTERVAL
-	# 脚步高频且低优先级:池满时丢弃,不抢占弩机/受击等关键音。
 	AudioManager.sfx_at(&"footstep", global_position, randf_range(0.92, 1.08), FOOTSTEP_VOLUME_DB, true)
 
 # —— 头顶携带物(Labor.head_bag) ——
@@ -260,6 +286,8 @@ func _bind_carried():
 	_sync_carried()
 
 func _sync_carried():
+	if model is LaborModel:
+		model.set_carrying(is_instance_valid(_head_bag) and _head_bag.count > 0)
 	if not entity or entity is not Labor or not is_instance_valid(_head_bag):
 		_hide_carried()
 		return
