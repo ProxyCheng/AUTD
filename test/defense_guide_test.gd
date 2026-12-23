@@ -155,7 +155,12 @@ func _run():
 		guide = battle.get_node("%guide")
 		if manual_pause:
 			battle.get_node("%battle_hud").get_node("%pause").pressed.emit()
+		battle.set_mode(&"building")
+		var mode := battle.mode as BuildingMode
+		mode._on_card_clicked("crossbow")
 		guide.get_node("%skip").pressed.emit()
+		_check(mode._allows_placement(Vector2i(3, 3)), "skip releases placement restriction")
+		battle.set_mode(&"roaming")
 		_check(battle.speed == (0.0 if manual_pause else 1.0), "skip respects speed choice")
 	_check_replacement(battle)
 	print("RESULT failed=", _failed)
@@ -225,9 +230,18 @@ func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
 	var card: Control = in_battle.get_node("%%card_%s" % kind)
 	await _check_focus(in_guide, card.get_global_rect().get_center())
 	var axis := DefenseGuide.SITES[in_index]
+	var mode := in_battle.mode as BuildingMode
+	var other := Vector2i(3, 3)
+	var point := in_battle.get_camera().unproject_position(Vector3(other.x, 0, other.y))
+	_check(in_battle.level.map.can_place_building(other, mode.building_data), "alternate tile normally open")
+	mode._update_preview(point)
+	_check(not mode._can_place and not mode._preview_holder.visible, "no preview outside guide tile")
+	mode.on_tap(point)
+	_check(not in_battle.level.map.get_cell(other).building, "reject tap outside guide tile")
 	await _check_focus(in_guide, in_battle.get_camera().unproject_position(Vector3(axis.x, 0, axis.y)))
 	var building := in_battle.level.map.get_cell(axis).building
 	_check(building and building.type == kind and in_battle.speed == 0.0, kind)
+	_check(not mode._allows_placement(other), "no extra placement before next guide action")
 
 func _exit_build(in_battle: LevelActor, in_guide: DefenseGuide):
 	await _check_focus(in_guide, in_battle.get_node("%back_button").get_global_rect().get_center())

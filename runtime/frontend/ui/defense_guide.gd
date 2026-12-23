@@ -180,6 +180,8 @@ func _on_battle_finished(in_won: bool):
 	_dismiss()
 
 func _dismiss():
+	if _actor.mode is BuildingMode:
+		_actor.mode.placement_filter = Callable()
 	_actor.get_node("%battle_hud").set_guiding(false)
 	_lessons.clear()
 	_resume()
@@ -317,8 +319,14 @@ func _refresh_step():
 		_cell = _find("crossbow")
 		_step("Guard the castle", "Workers deliver arrows. Each enemy that slips through costs one life.")
 
+func _allows_placement(in_axis: Vector2i) -> bool:
+	# Card selection and the Back prompt have no placement target.
+	return _cell and _cell.axis == in_axis
+
 func _guide_build(in_index: int):
 	var mode := _actor.mode as BuildingMode
+	if mode:
+		mode.placement_filter = _allows_placement
 	var title := TITLES[in_index]
 	var kind := ORDER[in_index]
 	var hud := _actor.get_node("%battle_hud") as BattleHud
@@ -347,12 +355,21 @@ func _guide_build(in_index: int):
 			if _actor.level.map.can_place_building(axis, mode.building_data):
 				_cell = _actor.level.map.get_cell(axis)
 				break
-		if _cell and in_index == 0:
+		if not _cell:
+			# Keep a single highlighted destination even if the entire row is full.
+			for candidate: Cell in _actor.level.map.cells.values():
+				if _cell and candidate.axis.distance_squared_to(site) >= _cell.axis.distance_squared_to(site):
+					continue
+				if _actor.level.map.can_place_building(candidate.axis, mode.building_data):
+					_cell = candidate
+		if not _cell:
+			_step(title, "No open tile. Free a tile or skip the guide.")
+		elif in_index == 0:
 			_step(title, "Follow the brown arrows. Place the crossbow on the gold tile inside the bend to cover both sides.")
-		elif _cell and in_index == 1:
+		elif in_index == 1:
 			_step(title, "Place the cannon on the gold tile. Both towers can fire down the middle stretch.")
 		else:
-			_step(title, "Tap the gold tile or choose another open spot nearby." if _cell else "Choose an open tile near the road.")
+			_step(title, "Place the building on the gold tile.")
 
 func _process(in_delta: float):
 	if _pause_delay > 0.0:

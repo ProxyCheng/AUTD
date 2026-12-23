@@ -20,6 +20,7 @@ const HINTS: Dictionary[String, String] = {
 }
 
 var _can_place: bool = false
+var placement_filter: Callable = Callable()
 
 var building_data: BuildingData = null
 var building_model: Node3D = null
@@ -92,6 +93,11 @@ func tick(in_delta: float):
 	else:
 		_update_preview(get_viewport().get_mouse_position())
 
+func _allows_placement(in_axis: Vector2i) -> bool:
+	if placement_filter.is_valid() and not placement_filter.call(in_axis):
+		return false
+	return Level.current.map.can_place_building(in_axis, building_data)
+
 func on_tap(in_screen_position: Vector2):
 	if not building_model or not building_data:
 		return
@@ -99,7 +105,7 @@ func on_tap(in_screen_position: Vector2):
 	if axis == null:
 		return
 	var map: Map = Level.current.map
-	if not map.can_place_building(axis, building_data):
+	if not _allows_placement(axis):
 		AudioManager.sfx(&"ui_error")
 		return
 	# Each placement owns its direction even if the next preview rotates.
@@ -140,7 +146,7 @@ func _update_preview(in_screen_position: Vector2):
 		_hide_preview()
 		return
 	_preview_holder.position = Vector3(axis.x, 0, axis.y)
-	_can_place = map.can_place_building(axis, building_data)
+	_can_place = _allows_placement(axis)
 	_preview_holder.visible = _can_place
 	if _can_place:
 		_apply_preview_shape(axis)
@@ -199,6 +205,7 @@ func _apply_preview_shape(in_axis: Vector2i):
 	building_model.set_input_side(Vector3(input_direction.x, 0.0, input_direction.y))
 
 func leave():
+	placement_filter = Callable()
 	_highlight_card("")
 	%map.set_grid_visible(false)
 	if _preview_holder:

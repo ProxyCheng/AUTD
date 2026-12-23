@@ -129,11 +129,11 @@ msgstr "点「建造」，补齐生产设施。"
 msgid "Select the highlighted building."
 msgstr "选择高亮的建筑。"
 
-msgid "Tap the gold tile or choose another open spot nearby."
-msgstr "点金色地块放置建筑，也可以选附近的空地。"
+msgid "Place the building on the gold tile."
+msgstr "请将建筑放在金色高亮地块上。"
 
-msgid "Choose an open tile near the road."
-msgstr "在道路附近选择一块空地。"
+msgid "No open tile. Free a tile or skip the guide."
+msgstr "没有可用地块，请腾出一块空地或跳过引导。"
 
 msgid "Build"
 msgstr "建造"
