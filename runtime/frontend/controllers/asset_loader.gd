@@ -12,6 +12,9 @@ extends Node
 # of gameplay.
 
 const OVERLAY_SCENE: PackedScene = preload("res://runtime/frontend/ui/loading_overlay.tscn")
+# Resource warm-up owns most of the bar; scene construction and its first
+# rendered frames cover the rest before the overlay is removed.
+const RESOURCE_PROGRESS_SHARE: float = 0.85
 
 const BUILDING_TYPES: Array[String] = [
 	"cannon",
@@ -108,6 +111,14 @@ func warm_up():
 		await _warm_threaded(paths)
 	else:
 		await _warm_sequential(paths)
+
+# Advances the loading cover during the scene-construction phase.
+func set_stage(in_progress: float, in_detail: String):
+	if _overlay:
+		_overlay.set_progress(in_progress, in_detail)
+
+# Removes the loading cover once the scene is fully built and drawn.
+func finish():
 	_hide_overlay()
 
 func _warm_threaded(in_paths: Array[String]):
@@ -168,7 +179,7 @@ func _show_overlay():
 func _update_overlay(in_done: int, in_total: int):
 	if not _overlay:
 		return
-	var progress: float = float(in_done) / float(maxi(in_total, 1))
+	var progress: float = RESOURCE_PROGRESS_SHARE * float(in_done) / float(maxi(in_total, 1))
 	_overlay.set_progress(progress, "%d / %d" % [in_done, in_total])
 
 func _hide_overlay():

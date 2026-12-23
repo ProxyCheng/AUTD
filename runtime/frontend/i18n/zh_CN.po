@@ -683,3 +683,10 @@ msgstr "第一发炮弹已送达！"
 
 msgid "The magazine is feeding the cannon automatically. Workers can focus on the other towers."
 msgstr "弹库正在自动给火炮供弹。工人可以腾出手来照顾其他炮塔了。"
+
+msgid "Building the island..."
+msgstr "正在搭建岛屿..."
+
+msgid "Entering the island..."
+msgstr "即将进入岛屿..."
+

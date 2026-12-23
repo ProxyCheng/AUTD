@@ -214,6 +214,10 @@ func _ready():
 	assets.name = "assets"
 	add_child(assets)
 	await assets.warm_up()
+	# Keep the cover up through level construction and the first drawn frames so
+	# terrain creation, model uploads and shader compilation stay off-screen.
+	assets.set_stage(0.88, tr("Building the island..."))
+	await get_tree().process_frame
 	bind(Level.new())
 	Level.current = level
 	get_camera().set_map_size(level_data.map.size)
@@ -235,6 +239,11 @@ func _ready():
 	set_mode(&"roaming")
 	if _stage >= 0:
 		%guide.bind(self, _stage)
+	assets.set_stage(1.0, tr("Entering the island..."))
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+	assets.finish()
 
 # 启动背景音乐与环境音;素材与授权见 runtime/frontend/audio/LICENSES/。
 # 资源未登记时 AudioManager 静默跳过,故可先行调用。
