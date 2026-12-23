@@ -59,16 +59,30 @@ func _run():
 	await _lesson(guide, "%clock")
 	_check(battle.speed == 1.0, "start after crossbow")
 	battle.speed = 2.0
-	for i: int in 600:
+	var saw_firing := false
+	for i: int in 950:
 		level.tick(0.05)
-		if i == 199:
-			_check(not notice.visible and tower.operation_issue != Workshop.Issue.NoOperator, "staffed tower clears warning")
+		if tower.state == "firing" and not saw_firing:
+			saw_firing = true
+			_check(not notice.visible and tower.operation_issue == Workshop.Issue.None, "staffed tower clears warning")
 		guide._process(0.05)
 		if battle.speed == 0.0:
 			break
-	_check(level.gate.kills == 1 and battle.speed == 0.0, "pause after first kill")
+	_check(saw_firing, "crossbow fired before review")
+	_check(level.gate.wave == 2 and guide._unlocked == 1 and battle.speed == 0.0, "first wave held without cannon")
 	await _lesson(guide, "%defense")
 	await _lesson(guide, "%watch")
+	_check(battle.speed == 2.0, "let the rush approach")
+	for i: int in 1200:
+		level.tick(0.05)
+		if battle.speed == 0.0:
+			break
+		if i % 60 == 0:
+			await process_frame
+	print("Pressure at ", level.gate.enemies_on_road, " enemies, lives ", level.gate.lives)
+	_check(guide._unlocked == 2 and level.gate.enemies_on_road >= 3 and battle.speed == 0.0, "pause for a real group")
+
+	_check(tower.input_bag.count > 0, "pressure while crossbow still has ammo")
 	await _build(battle, guide, 1)
 	await _exit_build(battle, guide)
 	var cannon := level.map.get_cell(Vector2i(6, 3)).building as Cannon
@@ -91,9 +105,16 @@ func _run():
 	_check(battle.speed == 2.0, "resume after orders")
 	for i: int in 1500:
 		level.tick(0.05)
+		guide._process(0.025)
 		if battle.speed == 0.0:
 			break
-	_check(level.gate.wave == 2 and battle.speed == 0.0, "supply break")
+		if i % 40 == 0:
+			await process_frame
+	print("Best blast ", guide._best_blast, " lives ", level.gate.lives)
+	_check(level.gate.wave == 3 and battle.speed == 0.0, "supply break")
+	_check(guide._best_blast > 1, "cannon hit a group")
+
+	await _lesson(guide, "%defense")
 	await _lesson(guide, "%log_icon")
 	await _lesson(guide, "%axe_icon")
 	for i: int in range(2, 5):

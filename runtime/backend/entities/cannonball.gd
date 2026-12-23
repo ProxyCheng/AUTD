@@ -1,6 +1,8 @@
 class_name Cannonball
 extends Ballistic
 
+signal blast_resolved(hits: int)
+
 # 炮弹:与弩箭共用同一套弹道(继承 Ballistic 的飞行/抛物线契约,前端 ArrowModel 的
 # set_flight 表现直接复用),唯一区别是命中时对落点圆形范围内的所有敌人造成全额伤害
 # (区域伤害),而非只打主目标。由 Cannon.fire() 经 Entity.create("cannonball") 实例化。
@@ -24,6 +26,7 @@ func _on_hit():
 		target_position.x - range_half, target_position.y - range_half,
 		range_half * 2.0, range_half * 2.0))
 	var max_distance_sq: float = range_half * range_half
+	var hits := 0
 	for entity: Entity in candidates:
 		if entity is not Enemy:
 			continue
@@ -31,5 +34,7 @@ func _on_hit():
 			continue
 		if entity.position.distance_squared_to(target_position) > max_distance_sq:
 			continue
+		hits += 1
 		entity.take_damage(damage)
+	blast_resolved.emit(hits)
 	room.remove_entity(id)

@@ -1,15 +1,17 @@
 class_name DefenseGuide
 extends Control
 
-enum Lesson { Ammo, Speed, Defense, Crew, Materials, Tools }
+enum Lesson { Ammo, Speed, Defense, Crew, Blast, Materials, Tools }
 
+const PRESSURE_POINT: float = 0.47
+const MIN_GROUP: int = 3
 const GOLD: Color = Color("ffd479")
 const ORDER: Array[String] = ["crossbow", "cannon", "tree_workshop", "stone_mine", "crafting_workshop"]
 const SITES: Array[Vector2i] = [Vector2i(4, 3), Vector2i(6, 3), Vector2i(3, 5), Vector2i(4, 5), Vector2i(3, 4)]
 const TITLES: Array[String] = ["1 / 5   Crossbow", "2 / 5   Cannon", "3 / 5   Sawmill", "4 / 5   Stone Mine", "5 / 5   Workshop"]
 const BRIEFINGS: Array[String] = [
 	"The storm took our bridge. Hold the road for three waves until the ferry returns. Select Build.",
-	"One down! More are coming. Select Build to add a cannon that hits groups.",
+	"The crossbow hits one at a time. Select Build and use a cannon to blast the group.",
 	"The ferry is still out at sea. Select Build to start making our own arrows.",
 	"Select Stone Mine. Miners will supply stone for arrows and cannonballs.",
 	"Select Workshop. Workers turn logs and stone into arrows here."
@@ -31,6 +33,9 @@ var _resume_rate: float = 0.0
 var _unlocked: int = 1
 var _managed: bool = false
 var _cannon: Cannon = null
+var _best_blast: int = 0
+var _reviewed: bool = false
+var _held_without_cannon: bool = false
 var _fired: bool = false
 
 func bind(in_actor: LevelActor):
@@ -62,6 +67,8 @@ func _find(in_type: String) -> Cell:
 
 func _next_build() -> int:
 	for i: int in _unlocked:
+		if i == 1 and _held_without_cannon:
+			continue
 		if not _find(ORDER[i]):
 			return i
 	return -1
@@ -90,17 +97,38 @@ func _on_wave_changed():
 	var gate := _actor.level.gate
 	if gate.finished or is_queued_for_deletion():
 		return
-	if gate.wave >= 2 and _unlocked < ORDER.size():
+	if gate.wave >= 3 and _unlocked < ORDER.size():
+		_held_without_cannon = not _cannon
+		_managed = _managed or _held_without_cannon
 		_unlocked = ORDER.size()
 		if _next_build() >= 0:
-			_pause_for_building()
-			if _actor.mode is RoamingMode and _resume_rate > 0.0:
-				_lessons.assign([Lesson.Materials, Lesson.Tools])
-	elif _unlocked == 1 and gate.kills > 0:
-		_unlocked = 2
-		# Allow the first impact to play before freezing the field.
-		if _actor.speed > 0.0:
+			# Give the player time to see the blast and the cleared road.
+			_pause_delay = 1.2
+	elif gate.wave == 2 and not _reviewed:
+		_reviewed = true
+		# Let the last impact play before reviewing the first wave.
+		if _actor.speed > 0.0 and _actor.mode is RoamingMode:
 			_pause_delay = 0.8
+	_refresh()
+
+func _on_enemy_progress(in_enemy: Enemy):
+	if _unlocked != 1 or not in_enemy.is_alive() or is_queued_for_deletion():
+		return
+	var gate := _actor.level.gate
+	if gate.wave != 2 or gate.finished or not gate.road:
+		return
+	var fraction := in_enemy.travelled / gate.road.get_baked_length()
+	# A small surviving group gets a later warning, still before the castle.
+	if fraction < PRESSURE_POINT or (gate.enemies_on_road < MIN_GROUP and fraction < 0.62):
+		return
+	_unlocked = 2
+	_pause_for_building()
+	_refresh()
+
+func _on_blast_resolved(in_hits: int):
+	if in_hits <= _best_blast:
+		return
+	_best_blast = in_hits
 	_refresh()
 
 func _on_speed_requested(in_rate: float):
@@ -118,13 +146,14 @@ func _resume():
 
 @warning_ignore("unused_parameter")
 func _on_entities_changed(in_added: Array, in_removed: Array):
-	if _fired:
-		return
 	for id: int in in_added:
-		if _actor.level.room.get_entity(id) is Cannonball:
+		var entity: Entity = _actor.level.room.get_entity(id)
+		if entity is Enemy and _actor.level.gate.wave == 2 and _unlocked == 1:
+			entity.position_changed.connect(_on_enemy_progress.bind(entity))
+		elif entity is Cannonball and _actor.level.gate.wave == 2:
+			entity.blast_resolved.connect(_on_blast_resolved, CONNECT_ONE_SHOT)
 			_fired = true
 			_refresh()
-			break
 
 @warning_ignore("unused_parameter")
 func _on_cells_changed(in_cells: Dictionary):
@@ -189,6 +218,9 @@ func _show_lesson():
 			_target = hud.get_node("%watch")
 			var countdown := tr("Next enemy in %d s.") % gate.seconds_to_spawn if gate.seconds_to_spawn >= 0 else tr("No more spawns this wave.")
 			_step("Crew and enemies", tr("Helmet: %s assigned / total. A yellow ! means no operator yet. Red mask: %s enemies on the road. %s") % [hud.get_node("%workers").text, hud.get_node("%enemies").text, countdown])
+		Lesson.Blast:
+			_target = hud.get_node("%defense")
+			_step("The line held!", tr("One cannonball hit %d enemies. The next wave is tougher. Keep both towers supplied.") % _best_blast)
 		Lesson.Materials:
 			_target = hud.get_node("%log_icon")
 			_end_target = hud.get_node("%stone")
@@ -251,6 +283,10 @@ func _refresh():
 		_step("A sail on the horizon", "The ferry is in sight! Hold the road through the last wave.")
 	elif _unlocked == ORDER.size():
 		_step("Supply line restored", "Select the workshop to reorder recipes. Move cannonballs first if the cannon runs low.")
+	elif _unlocked == 1 and _actor.level.gate.wave == 2:
+		_step("Watch the bend", "The slimes are closing ranks. Watch how many pass the bend while the crossbow reloads.")
+	elif _unlocked == 2 and _best_blast > 1:
+		_step("The line held!", tr("One cannonball hit %d enemies. The next wave is tougher. Keep both towers supplied.") % _best_blast)
 	elif _unlocked == 2:
 		_cell = _find("cannon")
 		_step("Cannon online!" if _fired else "Watch the cannon", "The crew reloads between blasts. Each shot can hit several enemies.")
@@ -264,6 +300,8 @@ func _guide_build(in_index: int):
 	var kind := ORDER[in_index]
 	if not mode:
 		_target = _actor.get_node("%build_button")
+		if in_index == 1 and _actor.level.gate.wave == 2:
+			title = tr("Under pressure!  %d left") % _actor.level.gate.enemies_on_road
 		_step(title, BRIEFINGS[in_index] if in_index < 3 else "Select Build to finish the supply line.")
 	elif not mode.building_data or mode.building_data.type != kind:
 		_target = _actor.get_node("%%card_%s" % kind)
@@ -288,7 +326,12 @@ func _process(in_delta: float):
 		if _pause_delay <= 0.0 and _actor.speed > 0.0:
 			_pause_for_building()
 			if _actor.mode is RoamingMode:
-				_lessons.assign([Lesson.Defense, Lesson.Crew])
+				if _actor.level.gate.wave == 2:
+					_lessons.assign([Lesson.Defense, Lesson.Crew])
+				else:
+					_lessons.assign([Lesson.Materials, Lesson.Tools])
+					if _best_blast > 1:
+						_lessons.push_front(Lesson.Blast)
 			_refresh()
 	if visible and (_target or _cell):
 		_phase += in_delta * 4.0
@@ -323,6 +366,16 @@ func _update_focus():
 			if notice.is_visible_in_tree():
 				_mask.set_shader_parameter(&"notice_center", notice.get_global_rect().get_center())
 				notice_radius = notice.size.length() * 0.5 + 4.0
+	if _unlocked == 2 and not _cannon and _actor.mode is RoamingMode:
+		var camera := _actor.get_camera()
+		var cluster := Rect2()
+		for enemy: Entity in _actor.level.room.entities.values():
+			if enemy is Enemy and enemy.is_alive():
+				var point := camera.unproject_position(Vector3(enemy.position.x, 0.2, enemy.position.y))
+				cluster = cluster.merge(Rect2(point, Vector2.ONE)) if cluster.has_area() else Rect2(point, Vector2.ONE)
+		if cluster.has_area():
+			notice_radius = cluster.size.length() * 0.5 + 24.0
+			_mask.set_shader_parameter(&"notice_center", cluster.get_center())
 	_mask.set_shader_parameter(&"notice_radius", notice_radius)
 	_mask.set_shader_parameter(&"canvas_size", size)
 	_mask.set_shader_parameter(&"center", bounds.get_center())

@@ -26,6 +26,10 @@ var wave_size: int:
 	get:
 		return _plan.wave_sizes[wave - 1] if _plan else 0
 
+var enemies_on_road: int:
+	get:
+		return spawned - (wave_size - remaining) if _plan else 0
+
 var seconds_to_spawn: int:
 	get:
 		if finished or (_plan and spawned == wave_size):

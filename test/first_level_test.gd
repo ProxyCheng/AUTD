@@ -13,7 +13,9 @@ func _initialize():
 func _run():
 	await _follow_road()
 	await _simulate(false, 1.0 / 60.0)
-	await _simulate(true, 0.05)
+	await _simulate(true, 1.0 / 60.0)
+	await _simulate(true, 2.0 / 60.0)
+	await _simulate(true, 3.0 / 60.0)
 	print("RESULT failed=", _failed)
 	quit(_failed)
 
@@ -68,12 +70,19 @@ func _simulate(in_reinforce: bool, in_step: float):
 	_check(not level.map.get_cell(Vector2i(4, 3)).building, "empty approach")
 	_build(level, "crossbow", Vector2i(4, 3))
 	var built := false
+	var pressure := false
+	var peak := 0.0
 	var supplied := false
 	for i: int in ceili(200.0 / in_step):
 		level.tick(in_step)
 		if first_kill < 0.0 and gate.kills > 0:
 			first_kill = (i + 1) * in_step
-		if in_reinforce and gate.kills > 0 and not built:
+		if gate.wave == 2 and gate.enemies_on_road >= 3:
+			for enemy: Entity in level.room.entities.values():
+				if enemy is Enemy and enemy.is_alive():
+					peak = maxf(peak, enemy.travelled / gate.road.get_baked_length())
+			pressure = peak >= DefenseGuide.PRESSURE_POINT
+		if in_reinforce and pressure and not built:
 			var data := BuildingData.new()
 			data.type = "cannon"
 			_check(level.map.can_place_building(CANNON_CELL, data), "cannon site")
@@ -81,18 +90,20 @@ func _simulate(in_reinforce: bool, in_step: float):
 			cannon.priority = 9
 			cannon.set_target_preference(AttackBuilding.TARGET_PREF_STRONGEST)
 			built = true
-		if gate.wave == 2 and not supplied:
+		if gate.wave == 3 and not supplied:
 			_build(level, "tree_workshop", Vector2i(3, 5))
 			_build(level, "stone_mine", Vector2i(4, 5))
 			_build(level, "crafting_workshop", Vector2i(3, 4))
 			supplied = true
 		if gate.finished:
 			break
-		if i % 120 == 0:
+		if i % 60 == 0:
 			await process_frame
-	_check(first_kill > 0.0 and first_kill < 25.0, "opening kill")
-	_check(gate.finished and gate.wave == 3, "decided on final wave")
-	_check(_rewards == 6, "two supply drops")
+	_check(first_kill > 15.0 and first_kill < 25.0, "opening kill")
+	print("Reinforced ", built, " wave ", gate.wave, " peak ", peak, " lives ", gate.lives, " kills ", gate.kills)
+	_check(pressure and gate.finished, "wave two puts defense under pressure")
+	_check(gate.wave == (3 if in_reinforce else 2), "cannon decides the rush")
+	_check(_rewards == (6 if in_reinforce else 3), "supply per clear")
 	_check((gate.lives > 0) == in_reinforce, "reinforcements decide outcome")
 	var kills := gate.kills
 	level.tick(5.0)

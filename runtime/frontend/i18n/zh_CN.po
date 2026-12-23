@@ -21,8 +21,23 @@ msgstr "5 / 5   制作弹药"
 msgid "The storm took our bridge. Hold the road for three waves until the ferry returns. Select Build."
 msgstr "风暴冲垮了桥。守住三波敌人，等渡船回来接我们。先点「建造」。"
 
-msgid "One down! More are coming. Select Build to add a cannon that hits groups."
-msgstr "干得好！后面还有一大群。点「建造」，架一门能打击成群敌人的火炮。"
+msgid "The crossbow hits one at a time. Select Build and use a cannon to blast the group."
+msgstr "弩塔一次只能射中一只，敌群已经冲到弯道了！点「建造」，用火炮一炮打中一群。"
+
+msgid "Under pressure!  %d left"
+msgstr "防线告急！场上还有 %d 只"
+
+msgid "Watch the bend"
+msgstr "留意前方弯道"
+
+msgid "The slimes are closing ranks. Watch how many pass the bend while the crossbow reloads."
+msgstr "这次史莱姆挤成了一团。看看弩塔装填一次，有多少只会趁机越过弯道。"
+
+msgid "The line held!"
+msgstr "炮火支援！"
+
+msgid "One cannonball hit %d enemies. The next wave is tougher. Keep both towers supplied."
+msgstr "一发炮弹击中了 %d 只史莱姆！下一波更难对付，得保证两座塔的弹药供应。"
 
 msgid "The ferry is still out at sea. Select Build to start making our own arrows."
 msgstr "海上还看不见渡船。得靠自己造箭了。点「建造」，先建一座伐木场。"

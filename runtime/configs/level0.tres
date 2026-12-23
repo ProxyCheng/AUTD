@@ -419,7 +419,7 @@ script = ExtResource("3_v310a")
 type = "main_base"
 direction = Vector2i(-1, 0)
 initial_items = Dictionary[String, int]({
-"arrow": 8,
+"arrow": 12,
 "cannonball": 3,
 "axe": 3,
 "log": 4,
@@ -878,9 +878,9 @@ metadata/_custom_type_script = "uid://dk3h3i8e8xhyi"
 [resource]
 script = ExtResource("2_k1lb3")
 map = SubResource("Resource_644qw")
-wave_sizes = Array[int]([3, 5, 9])
-wave_intervals = Array[float]([9.0, 6.0, 3.25])
-wave_health = Array[float]([10.0, 15.0, 15.0])
+wave_sizes = Array[int]([2, 7, 10])
+wave_intervals = Array[float]([10.0, 1.5, 1.65])
+wave_health = Array[float]([20.0, 20.0, 40.0])
 enemy_speed = 0.35
 cannonball_reward = 3
 metadata/_custom_type_script = "uid://cbkla0x0yt4hm"
