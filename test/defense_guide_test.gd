@@ -182,6 +182,21 @@ func _check_replacement(in_battle: LevelActor):
 	_check(not in_battle.get_building_actor(tower), "stale lookup cannot return replacement")
 	_check(not in_battle.get_building_actor(replacement).selected, "replacement starts unselected")
 	in_battle.clear_selection()
+	_check_adjacent_picks(in_battle, data)
+
+func _check_adjacent_picks(in_battle: LevelActor, in_data: BuildingData):
+	var tower := in_battle.level.map.place_building(Vector2i(3, 3), in_data)
+	var camera := in_battle.get_camera()
+	# These pixels see the back tower through empty space in the front tower's bounds.
+	var samples: Array[Vector3] = [Vector3(3.32, 0.4, 3), Vector3(3, 0.12, 3)]
+	for i: int in samples.size():
+		camera.rotation.y = PI * (3 + i) / 10.0
+		camera.global_position = Vector3(3.5, 0, 3) + camera.global_basis.z * (4.0 / camera.global_basis.z.y)
+		camera._update_viewing_axis()
+		var point := camera.unproject_position(samples[i])
+		_check(in_battle.pick_target(point) == tower, "visible tower wins over empty bounds")
+	camera.reset_view()
+	camera._update_viewing_axis()
 
 func _look_away(in_camera: CameraController):
 	var axis := in_camera.global_basis.z

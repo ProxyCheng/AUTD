@@ -123,9 +123,17 @@ func _build_selection_ring():
 	add_child(ring)
 	_selection_ring = ring
 
-# 世界空间射线 vs 模型本地包围盒的 slab 测试:委托共享实现 ActorPick(建筑同款,唯一一份)。
 func ray_hit_distance(in_origin: Vector3, in_direction: Vector3) -> float:
-	return ActorPick.hit_distance(in_origin, in_direction, _model_local_box, global_transform)
+	var distance := ActorPick.surface_distance(in_origin, in_direction, model)
+	if entity is Labor:
+		distance = minf(distance, ActorPick.surface_distance(in_origin, in_direction, _carried_stack))
+		distance = minf(distance, ActorPick.surface_distance(in_origin, in_direction, _tool_stack))
+	return distance
+
+func near_hit_distance(in_origin: Vector3, in_direction: Vector3) -> float:
+	if not model or not model.is_visible_in_tree() or (entity is Creature and not entity.is_alive()):
+		return INF
+	return ActorPick.near_distance(in_origin, in_direction, _model_local_box, global_transform)
 
 # 点击命中的 backend 目标:与 BuildingActor 统一访问器,供 LevelActor.pick_target 取回。
 func pick_target() -> Object:

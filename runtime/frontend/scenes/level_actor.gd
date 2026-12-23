@@ -68,8 +68,7 @@ func _on_camera_tapped(in_screen_position: Vector2):
 	if mode:
 		mode.on_tap(in_screen_position)
 
-# 世界点击拾取:对全部可见建筑 actor 与实体 actor 做同一套射线-AABB,取最近命中。
-# 建筑与实体同池判定 → 工人站在建筑后面时近者胜出(遮挡正确),无命中返回 null。
+# Compare visible surfaces before considering empty floor or small-unit tolerance.
 func pick_target(in_screen_position: Vector2) -> Object:
 	var camera: CameraController = get_camera()
 	if not camera:
@@ -77,7 +76,8 @@ func pick_target(in_screen_position: Vector2) -> Object:
 	var origin: Vector3 = camera.project_ray_origin(in_screen_position)
 	var direction: Vector3 = camera.project_ray_normal(in_screen_position)
 	var candidates: Array[Node3D] = %map.pick_candidates()
-	candidates.append_array(%room.pick_candidates())
+	var units: Array[Node3D] = %room.pick_candidates()
+	candidates.append_array(units)
 	var best_distance: float = INF
 	var picked: Object = null
 	for actor: Node3D in candidates:
@@ -85,6 +85,18 @@ func pick_target(in_screen_position: Vector2) -> Object:
 		if distance >= 0.0 and distance < best_distance:
 			best_distance = distance
 			picked = actor.pick_target()
+	if picked:
+		return picked
+	var ground := camera.ground_point_from_screen(in_screen_position)
+	if ground.is_finite():
+		var cell := level.map.get_cell(Vector2i(roundi(ground.x), roundi(ground.z)))
+		if cell and cell.building:
+			return cell.building
+	for unit: EntityActor in units:
+		var distance := unit.near_hit_distance(origin, direction)
+		if distance < best_distance:
+			best_distance = distance
+			picked = unit.pick_target()
 	return picked
 
 # —— 检视目标(GUI 侧栏)——
