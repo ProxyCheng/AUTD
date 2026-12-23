@@ -239,7 +239,7 @@ func _ready():
 	set_mode(&"roaming")
 	if _stage >= 0:
 		%guide.bind(self, _stage)
-	assets.set_stage(1.0, tr("Entering the island..."))
+	assets.set_stage(0.95, tr("Entering the island..."))
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw

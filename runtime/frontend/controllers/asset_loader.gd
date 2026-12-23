@@ -184,6 +184,8 @@ func _update_overlay(in_done: int, in_total: int):
 
 func _hide_overlay():
 	if _overlay_layer:
+		if _overlay:
+			_overlay.hide()
 		_overlay_layer.queue_free()
 		_overlay_layer = null
 		_overlay = null
