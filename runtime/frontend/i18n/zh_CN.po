@@ -524,3 +524,87 @@ msgstr "棕色箭头标出敌人的行进方向。把弩塔放在弯道内侧的
 
 msgid "Place the cannon on the gold tile. Both towers can fire down the middle stretch."
 msgstr "把火炮放在金色地块。敌人经过中间这段路时，两座塔都能打到它。"
+
+msgid "Change island"
+msgstr "切换岛屿"
+
+msgid "Leave this battle and start the selected island?"
+msgstr "离开当前战斗，重新开始所选关卡？"
+
+msgid "Next island"
+msgstr "前往下一座岛"
+
+msgid "Start wave"
+msgstr "开始迎战"
+
+msgid "Got it"
+msgstr "知道了"
+
+msgid "1  Ferry Watch"
+msgstr "第一关　渡口守望"
+
+msgid "2  Quarry Bend"
+msgstr "第二关　采石湾"
+
+msgid "3  Switchback Pass"
+msgstr "第三关　折返山道"
+
+msgid "Artillery  /  Cannon"
+msgstr "火炮技术　解锁火炮"
+
+msgid "Industry  /  Sawmill, Mine, Workshop"
+msgstr "军需生产　伐木场、采石场、弹药工坊"
+
+msgid "Storage  /  Stockpile"
+msgstr "仓储技术　解锁料堆"
+
+msgid "Toolmaking  /  Tool Shop"
+msgstr "工具制造　解锁工具坊"
+
+msgid "Automation  /  Conveyor"
+msgstr "自动运输　解锁传送带"
+
+msgid "Place the cannon where the road bends. It hits a group with each shot."
+msgstr "把火炮放在道路转弯处，一炮就能打中一群敌人。"
+
+msgid "Build a sawmill and mine, then a workshop to turn logs and stone into ammunition."
+msgstr "先建伐木场和采石场，再建工坊，把原木和石料制成弹药。"
+
+msgid "Place a stockpile near the towers. Select it and choose one item to store."
+msgstr "在炮塔附近建一座料堆，选中它并指定一种物品储存。"
+
+msgid "Place a tool shop near the mines. Axes and picks speed up gathering."
+msgstr "在采石场附近建工具坊。斧头和镐能加快采集。"
+
+msgid "Point a conveyor from the workshop toward a tower. Match the workshop recipe to its ammo."
+msgstr "让传送带从工坊指向炮塔，工坊配方要与炮塔所需的弹药一致。"
+
+msgid "Research   /   %d points"
+msgstr "科技研究　可用点数 %d"
+
+msgid "Choose storage for shorter deliveries or tools for faster gathering. Earn another point next wave."
+msgstr "先建料堆缩短配送距离，还是先造工具加快采集？守住下一波还能获得 1 点。"
+
+msgid "Research artillery"
+msgstr "研究火炮技术"
+
+msgid "The pack is breaking through! Spend your first research point on the cannon."
+msgstr "敌群快冲过来了！用守住第一波获得的研究点解锁火炮。"
+
+msgid "Research industry"
+msgstr "研究军需生产"
+
+msgid "Each wave earns a research point. Unlock the sawmill, mine and workshop together."
+msgstr "又守住了一波！用新的研究点一起解锁伐木场、采石场和工坊。"
+
+msgid "Quarry secured!"
+msgstr "采石湾守住了！"
+
+msgid "All islands defended!"
+msgstr "三座岛屿全部守住了！"
+
+msgid "The quarry is cut off. Cover the U-bend with both towers. Build an ammo line, then research storage or tools after the first wave."
+msgstr "采石湾的外援断了。用弩塔和火炮守住回弯，建立弹药生产线。守住第一波后，选择先研究仓储还是工具。"
+
+msgid "Four waves are coming. Cover both bends and make shells. After wave one, research conveyors to feed your guns."
+msgstr "敌人将分四波穿越山道。守住两处弯道，开工生产炮弹。守住第一波后，研究传送带给炮塔供弹。"

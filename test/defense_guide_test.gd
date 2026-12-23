@@ -138,6 +138,13 @@ func _run():
 	quit(_failed)
 
 func _build(in_battle: LevelActor, in_guide: DefenseGuide, in_index: int):
+	if in_index in [1, 2]:
+		await process_frame
+		await process_frame
+		var research: Button = in_battle.get_node("%battle_hud").research_button()
+		_check(research and research.is_visible_in_tree(), "research offered")
+		await _check_focus(in_guide, research.get_global_rect().get_center())
+		_check(in_battle.level.map.has_blueprint(DefenseGuide.ORDER[in_index]), "blueprint unlocked")
 	if in_battle.mode is RoamingMode:
 		await _check_focus(in_guide, in_battle.get_node("%build_button").get_global_rect().get_center())
 	await process_frame

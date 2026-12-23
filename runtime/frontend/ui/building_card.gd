@@ -10,6 +10,9 @@ func _ready():
 		return
 	_panel.mouse_entered.connect(_on_panel_hover)
 
+func clear_shortcut():
+	_panel.shortcut = null
+
 func set_shortcut(in_number: int):
 	var key := InputEventKey.new()
 	key.keycode = (KEY_0 + in_number) as Key

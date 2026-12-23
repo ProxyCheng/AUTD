@@ -878,6 +878,8 @@ metadata/_custom_type_script = "uid://dk3h3i8e8xhyi"
 [resource]
 script = ExtResource("2_k1lb3")
 map = SubResource("Resource_644qw")
+starting_tech = Array[String](["crossbow"])
+research_options = Array[String](["artillery", "production"])
 wave_sizes = Array[int]([2, 7, 10])
 wave_intervals = Array[float]([10.0, 1.5, 1.65])
 wave_health = Array[float]([20.0, 20.0, 40.0])

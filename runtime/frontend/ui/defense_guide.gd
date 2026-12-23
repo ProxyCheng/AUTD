@@ -46,6 +46,8 @@ func bind(in_actor: LevelActor):
 	_actor.get_node("%battle_hud").speed_requested.connect(_on_speed_requested)
 	level.room.entities_changed.connect(_on_entities_changed)
 	level.map.cells_changed.connect(_on_cells_changed)
+	level.map.research_changed.connect(_refresh)
+	_actor.get_node("%battle_hud").set_guiding(true)
 	level.gate.wave_changed.connect(_on_wave_changed)
 	level.gate.battle_finished.connect(_on_battle_finished)
 	_actor.get_node("%battle_hud").readings_changed.connect(_on_readings_changed)
@@ -176,6 +178,7 @@ func _on_battle_finished(in_won: bool):
 	_dismiss()
 
 func _dismiss():
+	_actor.get_node("%battle_hud").set_guiding(false)
 	_lessons.clear()
 	_resume()
 	hide()
@@ -298,6 +301,17 @@ func _guide_build(in_index: int):
 	var mode := _actor.mode as BuildingMode
 	var title := TITLES[in_index]
 	var kind := ORDER[in_index]
+	var hud := _actor.get_node("%battle_hud") as BattleHud
+	if not _actor.level.map.has_blueprint(kind):
+		hud.set_guiding(false)
+		_target = hud.research_button()
+		if _target:
+			if not _actor.level.map.has_blueprint("cannon"):
+				_step("Research artillery", "The pack is breaking through! Spend your first research point on the cannon.")
+			else:
+				_step("Research industry", "Each wave earns a research point. Unlock the sawmill, mine and workshop together.")
+			return
+	hud.set_guiding(true)
 	if not mode:
 		_target = _actor.get_node("%build_button")
 		if in_index == 1 and _actor.level.gate.wave == 2:

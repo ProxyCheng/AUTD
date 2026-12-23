@@ -1,6 +1,40 @@
 class_name BattleHud
 extends Control
 
+signal stage_requested(stage: int)
+
+const ISLANDS: Array[String] = ["1  Ferry Watch", "2  Quarry Bend", "3  Switchback Pass"]
+const PROJECTS: Dictionary[String, String] = { # Project id to localized action.
+	"artillery": "Artillery  /  Cannon",
+	"production": "Industry  /  Sawmill, Mine, Workshop",
+	"storage": "Storage  /  Stockpile",
+	"tools": "Toolmaking  /  Tool Shop",
+	"transport": "Automation  /  Conveyor",
+}
+const PROJECT_ICONS: Dictionary[String, Texture2D] = { # Technology to representative blueprint.
+	"artillery": preload("res://runtime/frontend/ui/icons/cannon.svg"),
+	"production": preload("res://runtime/frontend/ui/icons/crafting_workshop.svg"),
+	"storage": preload("res://runtime/frontend/ui/icons/stockpile.svg"),
+	"tools": preload("res://runtime/frontend/ui/icons/tool_workshop.svg"),
+	"transport": preload("res://runtime/frontend/ui/icons/conveyor.svg"),
+}
+const NOTES: Dictionary[String, String] = { # Project id to placement tip.
+	"artillery": "Place the cannon where the road bends. It hits a group with each shot.",
+	"production": "Build a sawmill and mine, then a workshop to turn logs and stone into ammunition.",
+	"storage": "Place a stockpile near the towers. Select it and choose one item to store.",
+	"tools": "Place a tool shop near the mines. Axes and picks speed up gathering.",
+	"transport": "Point a conveyor from the workshop toward a tower. Match the workshop recipe to its ammo.",
+}
+var _stage: int = -1
+var _furthest: int = 0
+var _pending_stage: int = 0
+var _resume_rate: float = 0.0
+var _rate: float = 1.0
+var _briefing: bool = false
+var _guiding: bool = false
+var _discovery: String = ""
+var _buttons: Dictionary[String, Button] = {} # Research id to action.
+
 const LANGUAGE_FILE: String = "user://language.cfg"
 static var _language_ready: bool = false
 var _reward_wave: int = 0
@@ -28,6 +62,8 @@ func _on_language_pressed():
 func _notification(in_what: int):
 	if in_what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and is_instance_valid(_level):
 		_refresh_inventory()
+		_refresh_dispatch()
+		_refresh_islands()
 		_refresh_countdown()
 		if _level.gate:
 			_refresh_wave()
@@ -49,15 +85,34 @@ func _ready():
 	%language.text = "EN / \u4e2d"
 	%language.pressed.connect(_on_language_pressed)
 	%retry.pressed.connect(_on_retry_pressed)
+	%next_island.pressed.connect(_on_next_pressed)
+	%islands.get_popup().id_pressed.connect(_on_island_selected)
+	%confirm_stage.confirmed.connect(_on_change_confirmed)
+	%sail.pressed.connect(_on_sail_pressed)
+	for tech: String in PROJECTS:
+		var button := Button.new()
+		button.custom_minimum_size.y = 40
+		button.icon = PROJECT_ICONS[tech]
+		button.add_theme_constant_override(&"icon_max_width", 25)
+		button.tooltip_text = NOTES[tech]
+		button.add_theme_font_size_override(&"font_size", 14)
+		button.pressed.connect(_on_research_pressed.bind(tech))
+		%projects.add_child(button)
+		_buttons[tech] = button
 	for i: int in _rates.size():
 		_rates[i].pressed.connect(_on_rate_pressed.bind(float(i)))
 
 func _on_rate_pressed(in_rate: float):
+	_resume_rate = 0.0
+	if in_rate > 0.0 and _briefing:
+		_briefing = false
+		_refresh_dispatch()
 	set_speed(in_rate)
 	speed_requested.emit(in_rate)
 	AudioManager.sfx(&"ui_click")
 
 func set_speed(in_rate: float):
+	_rate = in_rate
 	for i: int in _rates.size():
 		_rates[i].set_pressed_no_signal(is_equal_approx(float(i), in_rate))
 
@@ -68,6 +123,7 @@ func bind(in_level: Level):
 			_level.gate.lives_changed.disconnect(_on_lives_changed)
 			_level.gate.wave_cleared.disconnect(_on_wave_cleared)
 			_level.gate.battle_finished.disconnect(_on_battle_finished)
+		_level.map.research_changed.disconnect(_refresh_dispatch)
 		_level.logistics.inventory_changed.disconnect(_on_inventory_changed)
 		_level.labor_manager.assigned_count_changed.disconnect(_queue_population)
 		_level.room.entities_changed.disconnect(_on_entities_changed)
@@ -80,11 +136,15 @@ func bind(in_level: Level):
 	_reward_amount = 0
 	_level = in_level
 	%outcome.hide()
+	%dispatch.hide()
+	%islands.hide()
 	%defense.hide()
 	if not _level:
 		hide()
 		return
 	show()
+	_level.map.research_changed.connect(_refresh_dispatch)
+	_refresh_dispatch()
 	if _level.gate:
 		%defense.show()
 		_level.gate.wave_changed.connect(_refresh_wave)
@@ -183,7 +243,7 @@ func _refresh_wave():
 	if gate.finished:
 		%tip.text = "Defense complete" if gate.lives > 0 else "Base overrun"
 	elif gate.remaining < gate.wave_size:
-		var hint := "%d left   /   Keep your towers supplied" if gate.wave < gate.wave_count else "%d left   /   The ferry is in sight!"
+		var hint := "%d left   /   Keep your towers supplied" if gate.wave < gate.wave_count or _stage > 0 else "%d left   /   The ferry is in sight!"
 		%tip.text = tr(hint) % gate.remaining
 	elif _reward_wave > 0:
 		%tip.text = tr("Wave %d cleared!   +%d cannonballs at base") % [_reward_wave, _reward_amount]
@@ -198,18 +258,108 @@ func _on_lives_changed(in_lives_left: int):
 func _on_wave_cleared(in_number: int, in_cannonballs: int):
 	_reward_wave = in_number
 	_reward_amount = in_cannonballs
+	if _stage > 0 and _level.map.research_points > 0 and _rate > 0.0:
+		_resume_rate = _rate
+		speed_requested.emit(0.0)
 	AudioManager.sfx(&"ui_select")
 
 func _refresh_result(in_won: bool):
 	var gate := _level.gate
+	%next_island.visible = in_won and _stage >= 0 and _stage + 1 < ISLANDS.size()
 	%result.text = "The ferry made it!" if in_won else "Base overrun"
+	if in_won and _stage > 0:
+		%result.text = "Quarry secured!" if _stage == 1 else "All islands defended!"
 	%stats.text = tr("Wave %d/%d    |    %d kills    |    %d lives left") % [gate.wave, gate.wave_count, gate.kills, gate.lives]
 
 func _on_battle_finished(in_won: bool):
 	_refresh_result(in_won)
 	%outcome.show()
-	%retry.grab_focus()
+	%dispatch.hide()
+	if %next_island.visible:
+		%next_island.grab_focus()
+	else:
+		%retry.grab_focus()
 	AudioManager.sfx(&"ui_select" if in_won else &"ui_error")
 
 func _on_retry_pressed():
 	get_tree().reload_current_scene()
+
+func setup_campaign(in_stage: int, in_furthest: int):
+	_stage = in_stage
+	_furthest = in_furthest
+	_briefing = _stage > 0
+	_refresh_islands()
+	_refresh_dispatch()
+
+func _refresh_islands():
+	if _stage < 0:
+		return
+	%islands.visible = _furthest > 0 or _stage > 0
+	%islands.text = tr(ISLANDS[_stage])
+	var popup: PopupMenu = %islands.get_popup()
+	popup.clear()
+	for i: int in ISLANDS.size():
+		popup.add_item(tr(ISLANDS[i]), i)
+		popup.set_item_disabled(i, i > _furthest or i == _stage)
+
+func _on_island_selected(in_stage: int):
+	_pending_stage = in_stage
+	%confirm_stage.popup_centered()
+
+func _on_change_confirmed():
+	stage_requested.emit(_pending_stage)
+
+func _on_next_pressed():
+	stage_requested.emit(_stage + 1)
+
+func _on_sail_pressed():
+	if _briefing:
+		_on_rate_pressed(1.0)
+	else:
+		_discovery = ""
+		_refresh_dispatch()
+		if _resume_rate > 0.0:
+			_on_rate_pressed(_resume_rate)
+
+func set_guiding(in_guiding: bool):
+	if _guiding == in_guiding:
+		return
+	_guiding = in_guiding
+	_refresh_dispatch()
+
+func research_button() -> Button:
+	var options := _level.map.available_projects()
+	return _buttons[options[0]] if not options.is_empty() else null
+
+func _on_research_pressed(in_tech: String):
+	if _level.map.research(in_tech):
+		_discovery = "" if _guiding else in_tech
+		AudioManager.sfx(&"ui_select")
+		_refresh_dispatch()
+
+func _refresh_dispatch():
+	if not is_instance_valid(_level) or (_level.gate and _level.gate.finished):
+		return
+	var points := _level.map.research_points
+	var options := _level.map.available_projects()
+	var offer := points > 0 and not options.is_empty() and not _guiding
+	%dispatch.visible = _briefing or offer or (not _guiding and not _discovery.is_empty())
+	%projects.visible = offer
+	%sail.visible = not offer
+	for tech: String in _buttons:
+		_buttons[tech].visible = offer and options.has(tech)
+		_buttons[tech].text = tr(PROJECTS[tech])
+	if _briefing:
+		%dispatch_title.text = tr(ISLANDS[_stage])
+		%dispatch_text.text = "The quarry is cut off. Cover the U-bend with both towers. Build an ammo line, then research storage or tools after the first wave." if _stage == 1 else "Four waves are coming. Cover both bends and make shells. After wave one, research conveyors to feed your guns."
+		%sail.text = "Start wave"
+	elif offer:
+		%dispatch_title.text = tr("Research   /   %d points") % points
+		%dispatch_text.text = "Choose storage for shorter deliveries or tools for faster gathering. Earn another point next wave." if options.size() > 1 else NOTES[options[0]]
+	elif not _discovery.is_empty():
+		%dispatch_title.text = tr(PROJECTS[_discovery])
+		%dispatch_text.text = tr(NOTES[_discovery])
+		%sail.text = "Got it"
+	%dispatch.reset_size()
+	if _stage == 1:
+		%dispatch.position.y = 314.0

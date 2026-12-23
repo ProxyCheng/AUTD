@@ -1,0 +1,880 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" uid="uid://boeu26fw3bchk" path="res://runtime/backend/data/cell_row_data.gd" id="1_xsf5p"]
+[ext_resource type="Script" uid="uid://bb4pddq01qnyk" path="res://runtime/backend/data/cell_data.gd" id="2_av5h1"]
+[ext_resource type="Script" uid="uid://dk3h3i8e8xhyi" path="res://runtime/backend/data/map_data.gd" id="2_d20wc"]
+[ext_resource type="Script" uid="uid://cbkla0x0yt4hm" path="res://runtime/backend/data/level_data.gd" id="2_k1lb3"]
+[ext_resource type="Script" uid="uid://ju7auesv1jn4" path="res://runtime/backend/data/land_data.gd" id="3_av5h1"]
+[ext_resource type="Script" uid="uid://uuawcbwl4hsf" path="res://runtime/backend/data/building_data.gd" id="3_v310a"]
+
+
+[sub_resource type="Resource" id="gate"]
+script = ExtResource("3_v310a")
+type = "enemy_spawner"
+direction = Vector2i(1, 0)
+
+[sub_resource type="Resource" id="base"]
+script = ExtResource("3_v310a")
+type = "main_base"
+direction = Vector2i(-1, 0)
+initial_items = Dictionary[String, int]({"arrow": 24, "cannonball": 8, "log": 6, "stone": 10, "axe": 2, "pickaxe": 2})
+
+[sub_resource type="Resource" id="land_0_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_0")
+
+[sub_resource type="Resource" id="land_1_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_0")
+
+[sub_resource type="Resource" id="land_2_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_2_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_0")
+
+[sub_resource type="Resource" id="land_3_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_0")
+
+[sub_resource type="Resource" id="land_4_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_0")
+
+[sub_resource type="Resource" id="land_5_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_5_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_0")
+
+[sub_resource type="Resource" id="land_6_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_0")
+
+[sub_resource type="Resource" id="land_7_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_7_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_0")
+
+[sub_resource type="Resource" id="land_8_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_0")
+
+[sub_resource type="Resource" id="land_9_0"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_9_0"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_0")
+
+[sub_resource type="Resource" id="row_0"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_0"), SubResource("cell_1_0"), SubResource("cell_2_0"), SubResource("cell_3_0"), SubResource("cell_4_0"), SubResource("cell_5_0"), SubResource("cell_6_0"), SubResource("cell_7_0"), SubResource("cell_8_0"), SubResource("cell_9_0")])
+
+[sub_resource type="Resource" id="land_0_1"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_1")
+
+[sub_resource type="Resource" id="land_1_1"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_1")
+
+[sub_resource type="Resource" id="land_2_1"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_2_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_1")
+
+[sub_resource type="Resource" id="land_3_1"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_3_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_1")
+
+[sub_resource type="Resource" id="land_4_1"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_4_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_1")
+
+[sub_resource type="Resource" id="land_5_1"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_5_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_1")
+
+[sub_resource type="Resource" id="land_6_1"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_1")
+
+[sub_resource type="Resource" id="land_7_1"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_7_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_1")
+
+[sub_resource type="Resource" id="land_8_1"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_1")
+
+[sub_resource type="Resource" id="land_9_1"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_9_1"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_1")
+
+[sub_resource type="Resource" id="row_1"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_1"), SubResource("cell_1_1"), SubResource("cell_2_1"), SubResource("cell_3_1"), SubResource("cell_4_1"), SubResource("cell_5_1"), SubResource("cell_6_1"), SubResource("cell_7_1"), SubResource("cell_8_1"), SubResource("cell_9_1")])
+
+[sub_resource type="Resource" id="land_0_2"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_2")
+
+[sub_resource type="Resource" id="land_1_2"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_2")
+
+[sub_resource type="Resource" id="land_2_2"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_2_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_2")
+
+[sub_resource type="Resource" id="land_3_2"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_2")
+
+[sub_resource type="Resource" id="land_4_2"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_2")
+
+[sub_resource type="Resource" id="land_5_2"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_5_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_2")
+
+[sub_resource type="Resource" id="land_6_2"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_2")
+
+[sub_resource type="Resource" id="land_7_2"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_7_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_2")
+
+[sub_resource type="Resource" id="land_8_2"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_2")
+
+[sub_resource type="Resource" id="land_9_2"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_9_2"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_2")
+
+[sub_resource type="Resource" id="row_2"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_2"), SubResource("cell_1_2"), SubResource("cell_2_2"), SubResource("cell_3_2"), SubResource("cell_4_2"), SubResource("cell_5_2"), SubResource("cell_6_2"), SubResource("cell_7_2"), SubResource("cell_8_2"), SubResource("cell_9_2")])
+
+[sub_resource type="Resource" id="land_0_3"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_3")
+
+[sub_resource type="Resource" id="land_1_3"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_3")
+
+[sub_resource type="Resource" id="land_2_3"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_2_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_3")
+
+[sub_resource type="Resource" id="land_3_3"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_3")
+
+[sub_resource type="Resource" id="land_4_3"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_3")
+
+[sub_resource type="Resource" id="land_5_3"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_5_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_3")
+
+[sub_resource type="Resource" id="land_6_3"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_3")
+
+[sub_resource type="Resource" id="land_7_3"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_7_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_3")
+
+[sub_resource type="Resource" id="land_8_3"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_8_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_3")
+
+[sub_resource type="Resource" id="land_9_3"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_9_3"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_3")
+
+[sub_resource type="Resource" id="row_3"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_3"), SubResource("cell_1_3"), SubResource("cell_2_3"), SubResource("cell_3_3"), SubResource("cell_4_3"), SubResource("cell_5_3"), SubResource("cell_6_3"), SubResource("cell_7_3"), SubResource("cell_8_3"), SubResource("cell_9_3")])
+
+[sub_resource type="Resource" id="land_0_4"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_4")
+building = SubResource("gate")
+
+[sub_resource type="Resource" id="land_1_4"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_1_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_4")
+
+[sub_resource type="Resource" id="land_2_4"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_2_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_4")
+
+[sub_resource type="Resource" id="land_3_4"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_4")
+
+[sub_resource type="Resource" id="land_4_4"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_4")
+
+[sub_resource type="Resource" id="land_5_4"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_5_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_4")
+
+[sub_resource type="Resource" id="land_6_4"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_4")
+
+[sub_resource type="Resource" id="land_7_4"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_7_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_4")
+
+[sub_resource type="Resource" id="land_8_4"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_4")
+
+[sub_resource type="Resource" id="land_9_4"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_9_4"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_4")
+
+[sub_resource type="Resource" id="row_4"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_4"), SubResource("cell_1_4"), SubResource("cell_2_4"), SubResource("cell_3_4"), SubResource("cell_4_4"), SubResource("cell_5_4"), SubResource("cell_6_4"), SubResource("cell_7_4"), SubResource("cell_8_4"), SubResource("cell_9_4")])
+
+[sub_resource type="Resource" id="land_0_5"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_5")
+
+[sub_resource type="Resource" id="land_1_5"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_5")
+
+[sub_resource type="Resource" id="land_2_5"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_2_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_5")
+
+[sub_resource type="Resource" id="land_3_5"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_5")
+
+[sub_resource type="Resource" id="land_4_5"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_5")
+
+[sub_resource type="Resource" id="land_5_5"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_5_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_5")
+
+[sub_resource type="Resource" id="land_6_5"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_5")
+
+[sub_resource type="Resource" id="land_7_5"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_7_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_5")
+
+[sub_resource type="Resource" id="land_8_5"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_5")
+
+[sub_resource type="Resource" id="land_9_5"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_9_5"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_5")
+
+[sub_resource type="Resource" id="row_5"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_5"), SubResource("cell_1_5"), SubResource("cell_2_5"), SubResource("cell_3_5"), SubResource("cell_4_5"), SubResource("cell_5_5"), SubResource("cell_6_5"), SubResource("cell_7_5"), SubResource("cell_8_5"), SubResource("cell_9_5")])
+
+[sub_resource type="Resource" id="land_0_6"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_6")
+
+[sub_resource type="Resource" id="land_1_6"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_6")
+
+[sub_resource type="Resource" id="land_2_6"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_2_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_6")
+
+[sub_resource type="Resource" id="land_3_6"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_6")
+
+[sub_resource type="Resource" id="land_4_6"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_6")
+
+[sub_resource type="Resource" id="land_5_6"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_5_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_6")
+
+[sub_resource type="Resource" id="land_6_6"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_6_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_6")
+
+[sub_resource type="Resource" id="land_7_6"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_7_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_6")
+
+[sub_resource type="Resource" id="land_8_6"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_6")
+
+[sub_resource type="Resource" id="land_9_6"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_9_6"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_6")
+
+[sub_resource type="Resource" id="row_6"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_6"), SubResource("cell_1_6"), SubResource("cell_2_6"), SubResource("cell_3_6"), SubResource("cell_4_6"), SubResource("cell_5_6"), SubResource("cell_6_6"), SubResource("cell_7_6"), SubResource("cell_8_6"), SubResource("cell_9_6")])
+
+[sub_resource type="Resource" id="land_0_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_7")
+
+[sub_resource type="Resource" id="land_1_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_7")
+
+[sub_resource type="Resource" id="land_2_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_2_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_7")
+
+[sub_resource type="Resource" id="land_3_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_7")
+
+[sub_resource type="Resource" id="land_4_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_7")
+
+[sub_resource type="Resource" id="land_5_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_5_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_7")
+
+[sub_resource type="Resource" id="land_6_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_7")
+
+[sub_resource type="Resource" id="land_7_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_7_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_7")
+
+[sub_resource type="Resource" id="land_8_7"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_7")
+building = SubResource("base")
+
+[sub_resource type="Resource" id="land_9_7"]
+script = ExtResource("3_av5h1")
+type = "path"
+
+[sub_resource type="Resource" id="cell_9_7"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_7")
+
+[sub_resource type="Resource" id="row_7"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_7"), SubResource("cell_1_7"), SubResource("cell_2_7"), SubResource("cell_3_7"), SubResource("cell_4_7"), SubResource("cell_5_7"), SubResource("cell_6_7"), SubResource("cell_7_7"), SubResource("cell_8_7"), SubResource("cell_9_7")])
+
+[sub_resource type="Resource" id="land_0_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_8")
+
+[sub_resource type="Resource" id="land_1_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_8")
+
+[sub_resource type="Resource" id="land_2_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_2_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_8")
+
+[sub_resource type="Resource" id="land_3_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_8")
+
+[sub_resource type="Resource" id="land_4_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_8")
+
+[sub_resource type="Resource" id="land_5_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_5_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_8")
+
+[sub_resource type="Resource" id="land_6_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_8")
+
+[sub_resource type="Resource" id="land_7_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_7_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_8")
+
+[sub_resource type="Resource" id="land_8_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_8")
+
+[sub_resource type="Resource" id="land_9_8"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_9_8"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_8")
+
+[sub_resource type="Resource" id="row_8"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_8"), SubResource("cell_1_8"), SubResource("cell_2_8"), SubResource("cell_3_8"), SubResource("cell_4_8"), SubResource("cell_5_8"), SubResource("cell_6_8"), SubResource("cell_7_8"), SubResource("cell_8_8"), SubResource("cell_9_8")])
+
+[sub_resource type="Resource" id="land_0_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_0_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_0_9")
+
+[sub_resource type="Resource" id="land_1_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_1_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_1_9")
+
+[sub_resource type="Resource" id="land_2_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_2_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_2_9")
+
+[sub_resource type="Resource" id="land_3_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_3_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_3_9")
+
+[sub_resource type="Resource" id="land_4_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_4_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_4_9")
+
+[sub_resource type="Resource" id="land_5_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_5_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_5_9")
+
+[sub_resource type="Resource" id="land_6_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_6_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_6_9")
+
+[sub_resource type="Resource" id="land_7_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_7_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_7_9")
+
+[sub_resource type="Resource" id="land_8_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_8_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_8_9")
+
+[sub_resource type="Resource" id="land_9_9"]
+script = ExtResource("3_av5h1")
+type = "dirt"
+
+[sub_resource type="Resource" id="cell_9_9"]
+script = ExtResource("2_av5h1")
+land = SubResource("land_9_9")
+
+[sub_resource type="Resource" id="row_9"]
+script = ExtResource("1_xsf5p")
+cells = Array[ExtResource("2_av5h1")]([SubResource("cell_0_9"), SubResource("cell_1_9"), SubResource("cell_2_9"), SubResource("cell_3_9"), SubResource("cell_4_9"), SubResource("cell_5_9"), SubResource("cell_6_9"), SubResource("cell_7_9"), SubResource("cell_8_9"), SubResource("cell_9_9")])
+
+[sub_resource type="Resource" id="island"]
+script = ExtResource("2_d20wc")
+size = Vector2i(10, 10)
+cells = Array[ExtResource("1_xsf5p")]([SubResource("row_0"), SubResource("row_1"), SubResource("row_2"), SubResource("row_3"), SubResource("row_4"), SubResource("row_5"), SubResource("row_6"), SubResource("row_7"), SubResource("row_8"), SubResource("row_9")])
+
+[resource]
+script = ExtResource("2_k1lb3")
+map = SubResource("island")
+starting_tech = Array[String](["crossbow", "artillery", "production", "tools", "storage"])
+research_options = Array[String](["transport"])
+wave_sizes = Array[int]([7, 10, 12, 14])
+wave_intervals = Array[float]([2.8, 1.7, 1.45, 1.25])
+wave_health = Array[float]([30.0, 40.0, 50.0, 60.0])
+enemy_speed = 0.49
+opening_delay = 15.0
+wave_break = 12.0
+cannonball_reward = 3

@@ -1,6 +1,16 @@
 class_name LevelActor
 extends Node
 
+const CAMPAIGN: Array[LevelData] = [
+	preload("res://runtime/configs/level0.tres"),
+	preload("res://runtime/configs/level1.tres"),
+	preload("res://runtime/configs/level2.tres"),
+]
+const PROGRESS_FILE: String = "user://islands.cfg"
+static var _selected_stage: int = 0
+var _stage: int = -1
+var _furthest: int = 0
+
 @export
 var level_data: LevelData
 
@@ -170,6 +180,16 @@ func _enter_tree():
 
 func _ready():
 	assert(level_data)
+	_stage = CAMPAIGN.find(level_data)
+	if _stage >= 0:
+		var save := ConfigFile.new()
+		if save.load(PROGRESS_FILE) == OK:
+			_furthest = clampi(save.get_value("campaign", "unlocked", 0), 0, CAMPAIGN.size() - 1)
+		if _stage == 0:
+			_stage = clampi(_selected_stage, 0, _furthest)
+			level_data = CAMPAIGN[_stage]
+		if _stage > 0:
+			speed = 0.0
 	if get_viewport().msaa_3d == Viewport.MSAA_DISABLED:
 		get_viewport().msaa_3d = Viewport.MSAA_2X
 	# 子节点 %audio 的 _ready 先于本节点执行,故此处赋值时播放器已就绪(§5.1)。
@@ -179,7 +199,12 @@ func _ready():
 	bind(Level.new())
 	Level.current = level
 	level.load_data(level_data)
+	level.map.research_changed.connect(%building.refresh_blueprints)
+	%building.refresh_blueprints()
 	%battle_hud.bind(level)
+	if _stage >= 0:
+		%battle_hud.setup_campaign(_stage, _furthest)
+		%battle_hud.stage_requested.connect(_on_stage_requested)
 	if level.gate:
 		level.gate.battle_finished.connect(_on_battle_finished)
 	%battle_hud.speed_requested.connect(_on_speed_requested)
@@ -204,8 +229,19 @@ func _on_effect_rate_changed(in_rate: float):
 func _on_speed_requested(in_speed: float):
 	speed = in_speed
 
-@warning_ignore("unused_parameter")
+func _on_stage_requested(in_stage: int):
+	if in_stage < 0 or in_stage > _furthest:
+		return
+	_selected_stage = in_stage
+	get_tree().reload_current_scene()
+
 func _on_battle_finished(in_won: bool):
+	if in_won and _stage >= 0 and _stage + 1 < CAMPAIGN.size() and _furthest <= _stage:
+		_furthest = _stage + 1
+		var save := ConfigFile.new()
+		save.set_value("campaign", "unlocked", _furthest)
+		if save.save(PROGRESS_FILE) != OK:
+			push_warning("Could not save campaign progress.")
 	_dismiss_inspector()
 	if mode:
 		mode.leave()

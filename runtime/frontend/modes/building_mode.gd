@@ -36,8 +36,18 @@ func _ready():
 	%footprint.draw.connect(_draw_footprint)
 	_refresh_rotation_labels()
 	for card: BuildingCard in %cards.get_children():
-		card.set_shortcut(card.get_index() + 1)
 		card.clicked.connect(_on_card_clicked.bind(String(card.name).trim_prefix("card_")))
+
+func refresh_blueprints():
+	var number := 0
+	for card: BuildingCard in %cards.get_children():
+		card.visible = Level.current.map.has_blueprint(String(card.name).trim_prefix("card_"))
+		if card.visible:
+			number += 1
+			card.set_shortcut(number)
+			card.set_selected(building_data and card.name == "card_%s" % building_data.type)
+		else:
+			card.clear_shortcut()
 
 func _notification(in_what: int):
 	if in_what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
@@ -209,6 +219,8 @@ func _on_back_pressed():
 	owner.set_mode(&"roaming")
 
 func _on_card_clicked(in_building_type: String):
+	if not Level.current.map.has_blueprint(in_building_type):
+		return
 	if in_building_type == (building_data.type if building_data else ""):
 		return
 	building_data = BuildingData.new()

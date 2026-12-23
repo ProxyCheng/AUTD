@@ -16,6 +16,8 @@ func _run():
 	await _simulate(true, 1.0 / 60.0)
 	await _simulate(true, 2.0 / 60.0)
 	await _simulate(true, 3.0 / 60.0)
+	await _later_island(1)
+	await _later_island(2)
 	print("RESULT failed=", _failed)
 	quit(_failed)
 
@@ -66,6 +68,10 @@ func _simulate(in_reinforce: bool, in_step: float):
 	level.load_data(PLAN)
 	var gate := level.gate
 	gate.wave_cleared.connect(_on_wave_cleared)
+	var locked := BuildingData.new()
+	locked.type = "cannon"
+	_check(not level.map.has_blueprint("cannon") and not level.map.research("artillery"), "no early research")
+	_check(not level.map.place_building(CANNON_CELL, locked), "cannot build locked cannon")
 	var first_kill := -1.0
 	_check(not level.map.get_cell(Vector2i(4, 3)).building, "empty approach")
 	_build(level, "crossbow", Vector2i(4, 3))
@@ -83,6 +89,9 @@ func _simulate(in_reinforce: bool, in_step: float):
 					peak = maxf(peak, enemy.travelled / gate.road.get_baked_length())
 			pressure = peak >= DefenseGuide.PRESSURE_POINT
 		if in_reinforce and pressure and not built:
+			_check(not level.map.research("production"), "artillery prerequisite")
+			_check(level.map.research("artillery"), "research artillery")
+			_check(not level.map.research("artillery") and level.map.research_points == 0, "no double spend")
 			var data := BuildingData.new()
 			data.type = "cannon"
 			_check(level.map.can_place_building(CANNON_CELL, data), "cannon site")
@@ -91,6 +100,7 @@ func _simulate(in_reinforce: bool, in_step: float):
 			cannon.set_target_preference(AttackBuilding.TARGET_PREF_STRONGEST)
 			built = true
 		if gate.wave == 3 and not supplied:
+			_check(level.map.research("production"), "research supply chain")
 			_build(level, "tree_workshop", Vector2i(3, 5))
 			_build(level, "stone_mine", Vector2i(4, 5))
 			_build(level, "crafting_workshop", Vector2i(3, 4))
@@ -117,3 +127,47 @@ func _build(in_level: Level, in_type: String, in_axis: Vector2i):
 	data.type = in_type
 	_check(in_level.map.can_place_building(in_axis, data), in_type)
 	in_level.map.place_building(in_axis, data)
+
+func _later_island(in_stage: int):
+	seed(42)
+	var level := Level.new()
+	root.add_child(level)
+	Level.current = level
+	level.load_data(LevelActor.CAMPAIGN[in_stage])
+	var gate := level.gate
+	var quarry := in_stage == 1
+	_check(gate.road and gate.road.get_baked_length() > 12.0, "connected road")
+	_check(not level.map.has_blueprint("conveyor"), "transport starts locked")
+	_check(level.map.has_blueprint("tool_workshop") != quarry, "prior research carried forward")
+	_build(level, "crossbow", Vector2i(5, 4) if quarry else Vector2i(6, 3))
+	_build(level, "cannon", Vector2i(6, 5))
+	_build(level, "stone_mine", Vector2i(7, 7))
+	_build(level, "tree_workshop", Vector2i(7, 8))
+	_build(level, "crafting_workshop", Vector2i(6, 7) if quarry else Vector2i(8, 6))
+	var wave := 1
+	for i: int in 3000:
+		level.tick(0.1)
+		if wave != gate.wave:
+			wave = gate.wave
+			if wave == 2:
+				_check(level.map.research_points == 1, "one research point")
+				if quarry:
+					_check(level.map.available_projects().size() == 2, "choose logistics or tools")
+					_check(level.map.research("tools") and not level.map.research("storage"), "one project per point")
+					_build(level, "tool_workshop", Vector2i(8, 6))
+				else:
+					_check(level.map.research("transport"), "research transport")
+					_build(level, "conveyor", Vector2i(8, 5))
+					_build(level, "cannon", Vector2i(8, 4))
+			if wave == 3 and quarry:
+				_check(level.map.research("storage"), "second project")
+				_build(level, "stockpile", Vector2i(8, 5))
+		if gate.finished:
+			break
+		if i % 50 == 0:
+			await process_frame
+	print("Island ", in_stage + 1, " lives ", gate.lives, " kills ", gate.kills)
+	_check(gate.finished and gate.lives > 0 and level.map.available_projects().is_empty(), "island secured")
+	level.queue_free()
+	await process_frame
+	Level.current = null

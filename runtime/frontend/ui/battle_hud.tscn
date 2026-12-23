@@ -266,6 +266,52 @@ offset_top = 78.0
 offset_bottom = 112.0
 tooltip_text = "Language"
 
+[node name="islands" type="MenuButton" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -303.0
+offset_right = -113.0
+offset_top = 78.0
+offset_bottom = 112.0
+theme_override_font_sizes/font_size = 14
+
+[node name="confirm_stage" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Change island"
+dialog_text = "Leave this battle and start the selected island?"
+
+[node name="dispatch" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 16.0
+offset_top = 161.0
+offset_right = 322.0
+offset_bottom = 162.0
+
+[node name="column" type="VBoxContainer" parent="dispatch"]
+theme_override_constants/separation = 7
+
+[node name="dispatch_title" type="Label" parent="dispatch/column"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 0.82, 0.47, 1)
+theme_override_font_sizes/font_size = 17
+
+[node name="dispatch_text" type="Label" parent="dispatch/column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="projects" type="VBoxContainer" parent="dispatch/column"]
+unique_name_in_owner = true
+
+[node name="sail" type="Button" parent="dispatch/column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+text = "Start wave"
+
 [node name="outcome" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -300,6 +346,12 @@ theme_override_colors/font_color = Color(1, 0.8, 0.38, 1)
 [node name="stats" type="Label" parent="outcome/shade/box/actions"]
 unique_name_in_owner = true
 horizontal_alignment = 1
+
+[node name="next_island" type="Button" parent="outcome/shade/box/actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(185, 40)
+size_flags_horizontal = 4
+text = "Next island"
 
 [node name="retry" type="Button" parent="outcome/shade/box/actions"]
 unique_name_in_owner = true
