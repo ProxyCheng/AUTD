@@ -72,6 +72,26 @@ func _test_worker_load() -> int:
 		if not is_equal_approx(slot.x, spacing * offsets[i]):
 			failed += 1
 	var motion := actor.model as LaborModel
+	var coat := motion._torso.get_surface_override_material(0)
+	var idle_hat := motion._head.mesh
+	var hats: Array[Mesh] = [idle_hat]
+	for job: String in ["transport", "tree_workshop", "stone_mine", "crossbow", "crafting_workshop", "tool_workshop"]:
+		motion.set_hat(job)
+		if motion._head.mesh in hats or motion._torso.get_surface_override_material(0) != coat:
+			failed += 1
+		hats.append(motion._head.mesh)
+	motion.set_hat("cannon")
+	if motion._head.mesh != hats[4]:
+		failed += 1
+	var other := Entity.create("labor") as Labor
+	root.add_child(other)
+	actor.bind(other)
+	if motion._head.mesh != idle_hat or motion._torso.get_surface_override_material(0) == coat:
+		failed += 1
+	actor.bind(worker)
+	other.free()
+	if motion._torso.get_surface_override_material(0) != coat:
+		failed += 1
 	motion.foot_planted.connect(func(): _steps += 1)
 	motion.struck.connect(func(): _strikes += 1)
 	var rest := cargo.position

@@ -84,8 +84,21 @@ func _run():
 	_check(battle.speed == 1.0, "start after crossbow")
 	battle.speed = 2.0
 	var saw_firing := false
+	var room_actor: RoomActor = battle.get_node("%room")
+	var saw_porter := false
+	var saw_gunner := false
 	for i: int in 950:
 		level.tick(0.05)
+		if not saw_porter or not saw_gunner:
+			for actor: EntityActor in room_actor.entity_actors.values():
+				if actor.entity is not Labor:
+					continue
+				var task: LaborTask = actor.entity.current_task()
+				var worker := actor.model as LaborModel
+				if task is TransportTask and worker._head.mesh == LaborModel._heads.get("transport"):
+					saw_porter = true
+				if task is ManBuildingTask and worker._head.mesh == LaborModel._heads.get("crossbow"):
+					saw_gunner = true
 		if tower.state == "firing" and not saw_firing:
 			saw_firing = true
 			_check(not notice.visible and tower.operation_issue == Workshop.Issue.None, "staffed tower clears warning")
@@ -93,6 +106,7 @@ func _run():
 		if battle.speed == 0.0:
 			break
 	_check(saw_firing, "crossbow fired before review")
+	_check(saw_porter and saw_gunner, "crew hats follow dispatch")
 	_check(level.gate.wave == 2 and guide._unlocked == 1 and battle.speed == 0.0, "first wave held without cannon")
 	await _lesson(guide, "%defense")
 	await _lesson(guide, "%watch")

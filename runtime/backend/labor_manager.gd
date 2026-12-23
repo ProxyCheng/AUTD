@@ -51,6 +51,10 @@ func has_assigned_workers(in_task: LaborTask) -> bool:
 	var record: TaskRecord = _records.get(in_task)
 	return record != null and not record.workers.is_empty()
 
+func task_for(in_labor: Labor) -> LaborTask:
+	var record: TaskRecord = _assigned.get(in_labor)
+	return record.task if record else null
+
 func register_labor(in_labor: Labor):
 	_idle.set(in_labor, true)
 	_schedule(null)
@@ -133,6 +137,7 @@ func _dispatch(in_record: TaskRecord, in_requester: Labor) -> BehaviorTree:
 		assigned_count_changed.emit()
 	var requester_tree: BehaviorTree = null
 	for worker: Labor in chosen:
+		worker.assignment_changed.emit()
 		var tree := _make_job_wrapper(in_record.task, worker)
 		if worker == in_requester:
 			# 请求者此刻正处于 create_tree 中,包装树由返回路径直接挂上
@@ -157,6 +162,7 @@ func _assign_tree(in_labor: Labor, in_tree: BehaviorTree):
 func _release_worker(in_labor: Labor, in_record: TaskRecord):
 	_assigned.erase(in_labor)
 	in_record.workers.erase(in_labor)
+	in_labor.assignment_changed.emit()
 	assigned_count_changed.emit()
 	if in_record.workers.is_empty():
 		_finish_record(in_record)

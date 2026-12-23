@@ -45,6 +45,8 @@ func bind(in_entity: Entity):
 	if _selection_ring:
 		_selection_ring.visible = false
 	if entity:
+		if entity is Labor:
+			entity.assignment_changed.disconnect(_on_assignment_changed)
 		if entity is Creature:
 			entity.damage_taken.disconnect(_on_damage_taken)
 		entity.position_changed.disconnect(_on_entity_position_changed)
@@ -69,6 +71,10 @@ func bind(in_entity: Entity):
 	# 与 §5.7 音频"重绑时对齐状态、防补播"同一思路。
 	if model and model.has_method(&"on_rebind"):
 		model.on_rebind()
+	if entity is Labor and model is LaborModel:
+		model.set_uniform(entity.id)
+		entity.assignment_changed.connect(_on_assignment_changed)
+		_on_assignment_changed()
 	_on_entity_position_changed(true)
 	_on_entity_direction_changed()
 	# Restore the pose without replaying the event that caused it.
@@ -248,6 +254,15 @@ func _on_entity_state_changed():
 				AudioManager.sfx_at(&"voice_enemy", global_position, randf_range(0.9, 1.05))
 			else:
 				AudioManager.sfx_at(&"die", global_position, randf_range(0.9, 1.05))
+
+func _on_assignment_changed():
+	var task: LaborTask = entity.current_task()
+	if task is ManBuildingTask and is_instance_valid(task.building):
+		model.set_hat(task.building.type)
+	elif task is TransportTask:
+		model.set_hat("transport")
+	else:
+		model.set_hat("")
 
 func _apply_state():
 	if model is LaborModel and entity is Labor:

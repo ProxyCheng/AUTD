@@ -1,6 +1,12 @@
 class_name Labor
 extends Creature
 
+signal assignment_changed()
+
+func current_task() -> LaborTask:
+	var manager := _get_manager()
+	return manager.task_for(self) if manager else null
+
 # 工人随身仓:分**头顶仓**与**手仓**两只(供 frontend 分别表现)。两只都不向 Logistics 注册——
 # 它们不是物流供需节点,仅随工人存取。
 #   head_bag —— 头顶携带的散料(多类型仓,容量 Logistics.CARRY_CAPACITY);压弯腰的只有它。
