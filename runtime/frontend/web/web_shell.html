@@ -286,26 +286,31 @@ const engine = new Engine(GODOT_CONFIG);
 	document.getElementById('status-subtitle').textContent = strings.subtitle;
 	statusText.textContent = strings.loading;
 
-	let initializing = true;
+	// The bar spans the whole boot: network download owns 0..70%, then the
+	// game scene reports its own warm-up into this same cover via AUTDLoader.
+	const WEB_DOWNLOAD_SHARE = 0.70;
 	let statusMode = '';
+	let removed = false;
+	let attached = false;
 
-	function setProgress(current, total) {
-		if (current > 0 && total > 0) {
-			const fraction = Math.min(1, current / total);
-			statusFill.style.width = (fraction * 100).toFixed(2) + '%';
-			statusPercent.textContent = Math.round(fraction * 100) + '%';
-		} else {
-			statusFill.style.width = '0%';
-			statusPercent.textContent = '0%';
+	function renderProgress(fraction, detail) {
+		if (removed) {
+			return;
+		}
+		const clamped = Math.max(0, Math.min(1, Number(fraction) || 0));
+		statusFill.style.width = (clamped * 100).toFixed(2) + '%';
+		statusPercent.textContent = Math.round(clamped * 100) + '%';
+		if (typeof detail === 'string' && detail.length > 0) {
+			statusText.textContent = detail;
 		}
 	}
 
 	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
+		if (removed || statusMode === mode) {
 			return;
 		}
 		if (mode === 'hidden') {
-			initializing = false;
+			removed = true;
 			statusMode = mode;
 			statusOverlay.classList.add('done');
 			window.setTimeout(function () {
@@ -342,8 +347,21 @@ const engine = new Engine(GODOT_CONFIG);
 			setStatusNotice(strings.unknownError);
 		}
 		setStatusMode('notice');
-		initializing = false;
 	}
+
+	window.AUTDLoader = {
+		attach: function () {
+			attached = true;
+			renderProgress(WEB_DOWNLOAD_SHARE, strings.loading);
+		},
+		setProgress: function (fraction, detail) {
+			renderProgress(fraction, detail);
+		},
+		finish: function () {
+			renderProgress(1, '');
+			setStatusMode('hidden');
+		},
+	};
 
 	const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
@@ -384,12 +402,24 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
+		renderProgress(0, strings.loading);
 		engine.startGame({
 			'onProgress': function (current, total) {
-				setProgress(current, total);
+				if (current > 0 && total > 0) {
+					renderProgress(WEB_DOWNLOAD_SHARE * Math.min(1, current / total), strings.loading);
+				}
 			},
 		}).then(function () {
-			setStatusMode('hidden');
+			if (attached) {
+				return;
+			}
+			renderProgress(WEB_DOWNLOAD_SHARE, strings.loading);
+			// Fall back to the engine's own cover if the scene never attaches.
+			window.setTimeout(function () {
+				if (!attached) {
+					setStatusMode('hidden');
+				}
+			}, 3000);
 		}, displayFailureNotice);
 	}
 }());

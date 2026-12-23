@@ -10,11 +10,18 @@ extends Node
 # build can only parse on the main thread, so it loads one resource per frame
 # behind a progress overlay to keep the loading state visible and the cost out
 # of gameplay.
+#
+# On the web the custom HTML shell owns the loading cover for the whole boot:
+# it shows the engine download, then the scene reports its warm-up through
+# AUTDLoader into that same DOM cover so the bar never resets or swaps screens.
 
 const OVERLAY_SCENE: PackedScene = preload("res://runtime/frontend/ui/loading_overlay.tscn")
 # Resource warm-up owns most of the bar; scene construction and its first
 # rendered frames cover the rest before the overlay is removed.
 const RESOURCE_PROGRESS_SHARE: float = 0.85
+# Share of the web bar covered by downloading the engine and game pack; must
+# match WEB_DOWNLOAD_SHARE in runtime/frontend/web/web_shell.html.
+const WEB_DOWNLOAD_SHARE: float = 0.70
 
 const BUILDING_TYPES: Array[String] = [
 	"cannon",
@@ -70,6 +77,8 @@ const BASE_SCRIPTS: Array[String] = [
 var _cache: Dictionary = {}  # { resource_path: String -> Resource }
 var _overlay_layer: CanvasLayer = null
 var _overlay: LoadingOverlay = null
+var _web_shell_bridge: Object = null
+var _web_shell_active: bool = false
 
 # Paths loaded on demand during play, derived from the type registries used by
 # the frontend actors and backend factories.
@@ -105,7 +114,11 @@ func warm_up():
 	var paths: Array[String] = resource_paths()
 	if paths.is_empty():
 		return
-	_show_overlay()
+	if _try_web_shell():
+		_web_shell_active = true
+		_update_overlay(0, paths.size())
+	else:
+		_show_overlay()
 	await get_tree().process_frame
 	if OS.has_feature("threads"):
 		await _warm_threaded(paths)
@@ -114,11 +127,17 @@ func warm_up():
 
 # Advances the loading cover during the scene-construction phase.
 func set_stage(in_progress: float, in_detail: String):
-	if _overlay:
+	if _web_shell_active:
+		_web_shell_call(&"setProgress", [in_progress, in_detail])
+	elif _overlay:
 		_overlay.set_progress(in_progress, in_detail)
 
 # Fades out the completed loading cover and removes it.
 func finish():
+	if _web_shell_active:
+		_web_shell_call(&"finish", [])
+		_web_shell_active = false
+		return
 	if not _overlay:
 		return
 	if DisplayServer.get_name() == "headless":
@@ -129,6 +148,30 @@ func finish():
 	tween.tween_property(_overlay, "modulate:a", 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tween.finished
 	_hide_overlay()
+
+# Hooks into the custom HTML shell when running on the web; the shell keeps
+# one continuous progress cover across download, warm-up and scene setup.
+func _try_web_shell() -> bool:
+	if not OS.has_feature("web") or not Engine.has_singleton(&"JavaScriptBridge"):
+		return false
+	var bridge: Object = Engine.get_singleton(&"JavaScriptBridge")
+	if not bridge:
+		return false
+	var has_loader: Variant = bridge.call(&"eval", "!!(window.AUTDLoader && window.AUTDLoader.attach)", true)
+	if not bool(has_loader):
+		return false
+	_web_shell_bridge = bridge
+	_web_shell_call(&"attach", [])
+	return true
+
+func _web_shell_call(in_method: String, in_args: Array) -> void:
+	if not _web_shell_bridge:
+		return
+	var encoded: PackedStringArray = PackedStringArray()
+	for arg: Variant in in_args:
+		encoded.append(JSON.stringify(arg))
+	var script: String = "window.AUTDLoader && window.AUTDLoader.%s(%s)" % [in_method, ", ".join(encoded)]
+	_web_shell_bridge.call(&"eval", script, true)
 
 func _warm_threaded(in_paths: Array[String]):
 	var pending: Array[String] = []
@@ -186,10 +229,13 @@ func _show_overlay():
 	_update_overlay(0, resource_paths().size())
 
 func _update_overlay(in_done: int, in_total: int):
-	if not _overlay:
-		return
-	var progress: float = RESOURCE_PROGRESS_SHARE * float(in_done) / float(maxi(in_total, 1))
-	_overlay.set_progress(progress, tr("Loading resources..."))
+	var fraction: float = float(in_done) / float(maxi(in_total, 1))
+	var detail: String = tr("Loading resources...")
+	if _web_shell_active:
+		var progress: float = lerpf(WEB_DOWNLOAD_SHARE, RESOURCE_PROGRESS_SHARE, fraction)
+		_web_shell_call(&"setProgress", [progress, detail])
+	elif _overlay:
+		_overlay.set_progress(RESOURCE_PROGRESS_SHARE * fraction, detail)
 
 func _hide_overlay():
 	if _overlay_layer:
