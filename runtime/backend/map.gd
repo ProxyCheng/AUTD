@@ -139,7 +139,7 @@ func can_place_building(in_axis: Vector2i, in_building_data: BuildingData) -> bo
 		return false
 	if cell.building:
 		return false
-	if cell.land.type == "path":
+	if cell.land.type == "path" and in_building_data.type != "conveyor":
 		return false
 	return true
 

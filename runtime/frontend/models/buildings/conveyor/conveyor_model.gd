@@ -34,7 +34,8 @@ var _items: Array[Dictionary] = []
 # The scene rotates local +X toward -Z. Use exact cell edges on every path.
 const BELT_INPUT_X: float = -0.975
 const BELT_OUTPUT_X: float = 0.975
-const BELT_TOP_Y: float = 0.1877
+const CLEARANCE: float = 1.30
+const BELT_TOP_Y: float = CLEARANCE + 0.105
 
 # -- model variants --
 # the belt is drawn by one of three pieces: the straight belt, or a 90-degree turn whose input
@@ -54,12 +55,12 @@ const TURN_ARC: float = PI * 0.5
 
 # The item is drawn lying ACROSS the belt: its long axis (the prop's local +Z, the model's +Z)
 # is perpendicular to travel, so two independent world extents must fit --
-#   * ACROSS the belt: the prop's long axis must stay inside the 0.6-cell belt width;
+#   * ACROSS the belt: leave room for the side rails.
 #   * ALONG the belt: the prop's other horizontal axis (its local +X, which the yaw leaves along
 #     travel) must fit one slot, because up to Conveyor.CAPACITY items share the one-cell length.
 # A single uniform scale is the tighter of the two, so a long thin prop (arrow) stays long across
 # the belt and reads clearly, while a cube-ish one (stone) is bounded by the along-belt slot.
-const ITEM_ACROSS_LENGTH: float = 0.55
+const ITEM_ACROSS_LENGTH: float = 0.31
 # one along-belt slot with a small margin so neighbours never touch. Mirrors the backend
 # Conveyor.SLOT_SPACING (= 1 / Conveyor.CAPACITY), the same way DEFAULT_SPEED mirrors
 # Conveyor.CELL_TRAVEL_SECONDS.
@@ -128,17 +129,40 @@ func _make_track() -> ArrayMesh:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(TRACK)
 	surface.set_smooth_group(-1)
-	_strip(surface, CHARCOAL, 0.0, 1.0, -0.69, 0.69, 0.0, BELT_TOP_Y, true)
+	_strip(surface, CHARCOAL, 0.0, 1.0, -0.35, 0.35, CLEARANCE, BELT_TOP_Y, true)
 	for side: float in [-1.0, 1.0]:
-		var rail := side * 0.663
-		_strip(surface, OAK, 0.0, 1.0, rail - 0.078, rail + 0.078, 0.025, 0.224)
-		_strip(surface, IRON, 0.0, 1.0, rail - 0.042, rail + 0.042, 0.224, 0.241)
-		for p: float in [0.16, 0.84]:
-			_strip(surface, CHARCOAL, p - 0.055, p + 0.055, rail - 0.09, rail + 0.09, 0.0, 0.255)
-			_strip(surface, BRASS, p - 0.038, p + 0.038, rail - 0.065, rail + 0.065, 0.255, 0.284)
+		var rail := side * 0.384
+		_strip(surface, OAK, 0.0, 1.0, rail - 0.046, rail + 0.046, CLEARANCE, BELT_TOP_Y + 0.03)
+		_strip(surface, BRASS, 0.0, 1.0, rail - 0.038, rail + 0.038, BELT_TOP_Y + 0.03, BELT_TOP_Y + 0.044)
+		for p: float in [0.10, 0.90]:
+			_strip(surface, IRON, p - 0.032, p + 0.032, rail - 0.06, rail + 0.06, CLEARANCE, BELT_TOP_Y + 0.06)
+		_strip(surface, IRON, 0.04, 0.96, rail - 0.044, rail + 0.044, 1.21, CLEARANCE)
+	# Use the same corner posts on straight and curved pieces. Curving the posts
+	# with the inside rail would collapse two of them into the bend's pivot.
+	var input_z := 0.77 if _variant == VARIANT_TURN_POS_Z else -0.77
+	for x: float in [-0.80, 0.80]:
+		for z: float in [-0.77, 0.77]:
+			if _variant != VARIANT_STRAIGHT and x < 0.0 and z != input_z:
+				continue
+			_beam(surface, CHARCOAL, x, z, 0.19, 0.19, 0.0, 0.16)
+			_beam(surface, OAK, x, z, 0.103, 0.103, 0.15, 1.22)
+			_beam(surface, BRASS, x, z, 0.134, 0.134, 0.16, 0.22)
+			_beam(surface, Color("268b89"), x, z, 0.144, 0.144, 1.04, 1.22)
+			_beam(surface, BRASS, x, z, 0.144, 0.144, CLEARANCE, CLEARANCE + 0.04)
+		if x > 0.0 or _variant == VARIANT_STRAIGHT:
+			_beam(surface, IRON, x, 0, 0.144, 1.69, 1.21, CLEARANCE)
+	if _variant != VARIANT_STRAIGHT:
+		_beam(surface, IRON, 0, input_z, 1.744, 0.144, 1.21, CLEARANCE)
 	surface.generate_normals()
 	surface.index()
 	return surface.commit()
+
+func _beam(in_surface: SurfaceTool, in_color: Color, in_x: float, in_z: float, in_width: float, in_depth: float, in_bottom: float, in_top: float):
+	var box := AABB(Vector3(in_x - in_width * 0.5, in_bottom, in_z - in_depth * 0.5), Vector3(in_width, in_top - in_bottom, in_depth))
+	in_surface.set_color(in_color.srgb_to_linear())
+	for face: Vector4i in [Vector4i(0, 1, 3, 2), Vector4i(4, 6, 7, 5), Vector4i(0, 4, 5, 1),
+			Vector4i(2, 3, 7, 6), Vector4i(0, 2, 6, 4), Vector4i(1, 5, 7, 3)]:
+		_quad(in_surface, box.get_endpoint(face.w), box.get_endpoint(face.z), box.get_endpoint(face.y), box.get_endpoint(face.x))
 
 func _strip(in_surface: SurfaceTool, in_color: Color, in_start: float, in_end: float,
 		in_left: float, in_right: float, in_bottom: float, in_top: float, in_deck: bool = false):

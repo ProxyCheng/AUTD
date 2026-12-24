@@ -116,9 +116,16 @@ func _follow_road():
 	var level := Level.new()
 	Level.current = level
 	root.add_child(level)
-	level.load_data(PLAN)
+	var plan := PLAN.duplicate() as LevelData
+	plan.starting_tech = ["crossbow", "transport"]
+	level.load_data(plan)
 	var gate := level.gate
 	var road := gate.road
+	var crossing := Vector2i(road.sample_baked(road.get_baked_length() * 0.5).round())
+	var belt := BuildingData.new()
+	belt.type = "conveyor"
+	var bridge := level.map.start_construction(crossing, belt)
+	_check(bridge is Conveyor, "road accepts elevated construction")
 	_check(road and road.get_baked_length() > 11.0, "winding route")
 	var stayed_on_road := true
 	var visited: Dictionary[Vector2i, bool] = {} # Tiles crossed before the first breach.
@@ -136,6 +143,7 @@ func _follow_road():
 		if i % 60 == 0:
 			await process_frame
 	_check(stayed_on_road and visited.size() == 14, "follow all road tiles without cutting corners")
+	_check(bridge and not bridge.construction and visited.has(crossing), "crew built crossing and enemies passed under it")
 	_check(gate.lives == PLAN.base_lives - 1, "breach at road end")
 	level.queue_free()
 	await process_frame

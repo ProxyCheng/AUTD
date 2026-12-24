@@ -430,7 +430,7 @@ func _guide_feed(in_mode: BuildingMode):
 	for facing: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 		var gap := map.get_cell(_magazine.axis + facing)
 		var end := map.get_cell(_magazine.axis + facing * 2)
-		if not gap or not end or gap.land.type == "path" or end.land.type == "path":
+		if not gap or not end or end.land.type == "path":
 			continue
 		if gap.building and (gap.building is not Conveyor or gap.building.direction != facing):
 			continue

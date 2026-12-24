@@ -67,7 +67,7 @@ func _build_level() -> Level:
 		for c in range(8):
 			var cell := CellData.new()
 			var land := LandData.new()
-			land.type = "dirt"
+			land.type = "path" if c == 1 and r == 0 else "dirt"
 			cell.land = land
 			row.cells.append(cell)
 		map_data.cells.append(row)
@@ -107,7 +107,11 @@ func _init():
 	# the source holds exactly one item (its placement auto-fill), so capacity never kicks in and
 	# this case pins the exact action timeline that existed before multi-item.
 	var src := _stock(Vector2i(0, 0))
+	var tower := BuildingData.new()
+	tower.type = "crossbow"
+	_check("road remains closed to towers", not level.map.can_place_building(Vector2i(1, 0), tower))
 	var belt := _place(Vector2i(1, 0), "conveyor", Vector2i.RIGHT) as Conveyor
+	_check("belt crosses road without replacing terrain", belt and belt.cell.land.type == "path")
 	var dst := _stock(Vector2i(2, 0))
 	var src_before: int = src.bag.count
 	var dst_before: int = dst.bag.count

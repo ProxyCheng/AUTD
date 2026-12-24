@@ -201,8 +201,8 @@ msgstr "工具坊   /   制作斧、镐和锤"
 msgid "Stockpile   /   Stores one type of item"
 msgstr "料堆   /   储存一种物品"
 
-msgid "Conveyor   /   Moves items toward the arrow"
-msgstr "传送带   /   按箭头方向运送物品"
+msgid "Raised belt   /   Can cross roads. Follow the arrow."
+msgstr "高架传送带   /   可跨越道路，沿箭头运输"
 
 msgid "Blocked"
 msgstr "受阻"

@@ -24,7 +24,7 @@ const HINTS: Dictionary[String, String] = {
 	"crafting_workshop": "Workshop   /   Makes arrows and cannonballs",
 	"tool_workshop": "Tool Shop   /   Makes axes, picks and hammers",
 	"stockpile": "Stockpile   /   Stores one type of item",
-	"conveyor": "Conveyor   /   Moves items toward the arrow",
+	"conveyor": "Raised belt   /   Can cross roads. Follow the arrow.",
 }
 
 var _can_place: bool = false
@@ -148,6 +148,8 @@ func _apply_preview_direction():
 	if not _preview_holder:
 		return
 	_preview_holder.look_at(_preview_holder.global_position + Vector3(_placement_direction.x, 0, _placement_direction.y), Vector3.UP)
+	if building_model is TurretModel:
+		building_model.set_aim_direction(-_preview_holder.global_basis.z)
 
 func _hide_preview():
 	_placement_cursor = Input.CURSOR_ARROW
