@@ -163,6 +163,8 @@ func _run():
 		mode._on_card_clicked("crossbow")
 		guide.get_node("%skip").pressed.emit()
 		_check(mode._allows_placement(Vector2i(3, 3)), "skip releases placement restriction")
+		if manual_pause:
+			_check_orbit(battle.get_camera())
 		battle.set_mode(&"roaming")
 		_check(battle.speed == (0.0 if manual_pause else 1.0), "skip respects speed choice")
 	_check_replacement(battle)
@@ -300,6 +302,62 @@ func _guided_sites(in_guide: DefenseGuide, in_count: int):
 		await _check_focus(in_guide, point)
 		_check(is_instance_valid(cell.building), "built at %s on screen %s" % [cell.axis, point])
 	await _exit_build(battle, in_guide)
+
+func _camera_drag(in_from: Vector2, in_to: Vector2, in_shift: bool = false, in_double: bool = false, in_alt: bool = false):
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT if in_alt else MOUSE_BUTTON_MIDDLE
+	button.shift_pressed = in_shift
+	button.alt_pressed = in_alt
+	button.double_click = in_double
+	button.pressed = true
+	button.position = in_from
+	root.push_input(button, true)
+	var motion := InputEventMouseMotion.new()
+	motion.position = in_to
+	motion.relative = in_to - in_from
+	root.push_input(motion, true)
+	button.pressed = false
+	button.position = in_to
+	root.push_input(button, true)
+
+func _check_orbit(in_camera: CameraController):
+	var center := root.get_visible_rect().get_center()
+	var focus := in_camera.ground_point_from_screen(center)
+	var home := in_camera.global_transform
+	var taps: Array[Vector2] = []
+	var record := func(in_point: Vector2): taps.append(in_point)
+	in_camera.tapped.connect(record)
+	var start := center + Vector2(40, 20)
+	_camera_drag(start, start + Vector2(160, 65))
+	_check(in_camera.rotation.y < home.basis.get_euler().y and in_camera.rotation.x < home.basis.get_euler().x, "middle drag turns and tilts while building")
+	_check(in_camera.ground_point_from_screen(center).distance_to(focus) < 0.001, "orbit keeps center tile")
+	_check(absf(in_camera.global_position.distance_to(focus) - home.origin.distance_to(focus)) < 0.001, "orbit preserves zoom")
+	_camera_drag(center, center + Vector2(0, 600))
+	_check(is_equal_approx(rad_to_deg(in_camera.rotation.x), -CameraController.MAX_PITCH), "downward tilt stops before vertical")
+	_camera_drag(center, center - Vector2(0, 600))
+	_check(is_equal_approx(rad_to_deg(in_camera.rotation.x), -CameraController.MIN_PITCH), "upward tilt stops above horizon")
+	_camera_drag(center, center + Vector2(50, 0), true)
+	var moved := in_camera.ground_point_from_screen(center)
+	_check(moved.distance_to(focus) > 0.01, "shift middle pans")
+	_camera_drag(center, center, false, true)
+	_check(in_camera.global_basis.is_equal_approx(home.basis) and in_camera.ground_point_from_screen(center).distance_to(moved) < 0.001, "double middle restores orientation in place")
+	_camera_drag(center, start, false, false, true)
+	_check(not in_camera.global_basis.is_equal_approx(home.basis), "alt left orbits")
+	_camera_drag(center, center, false, false, true)
+	_check(taps.is_empty(), "orbit never places a building")
+	in_camera.tapped.disconnect(record)
+	in_camera.reset_view()
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_EQUAL
+	root.push_input(key, true)
+	in_camera._process(0.2)
+	_check(in_camera.global_position.y < home.origin.y and in_camera.ground_point_from_screen(center).distance_to(focus) < 0.001, "keyboard zoom anchors center")
+	key.keycode = KEY_KP_SUBTRACT
+	root.push_input(key, true)
+	in_camera._process(0.6)
+	_check(absf(in_camera.global_position.y - home.origin.y) < 0.001, "keypad zoom out")
+	in_camera.reset_view()
 
 func _check_replacement(in_battle: LevelActor):
 	var data := BuildingData.new()

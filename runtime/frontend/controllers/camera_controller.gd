@@ -18,6 +18,9 @@ var zoom_speed: float = 0.45
 
 const MIN_HEIGHT: float = 2.1
 const BASE_ASPECT: float = 16.0 / 9.0
+const MIN_PITCH: float = 34.0
+const MAX_PITCH: float = 78.0
+@export_range(0.1, 0.6, 0.01) var orbit_degrees_per_pixel: float = 0.24
 
 # —— 触屏手势 ——
 # 单指/鼠标拖动超过该像素阈值才判为"拖动相机";否则松手算作点击(tap)。
@@ -41,6 +44,7 @@ var _anchor: Vector2 = Vector2.ZERO
 var _velocity: Vector3 = Vector3.ZERO
 var _turn: float = 0.0
 var _mouse: MouseButton = MOUSE_BUTTON_NONE
+var _orbiting: bool = false
 var _pointers: Dictionary[int, Vector2] = {} # World pointer to viewport position.
 var _pointer_start: Vector2 = Vector2.ZERO
 var _pointer_dragged: bool = false
@@ -95,6 +99,7 @@ func reveal_tile(in_axis: Vector2i, in_safe_area: Rect2):
 func _stop():
 	_pointers.clear()
 	_mouse = MOUSE_BUTTON_NONE
+	_orbiting = false
 	_velocity = Vector3.ZERO
 	_turn = 0.0
 	_height = global_position.y
@@ -106,9 +111,18 @@ func _notification(in_what: int):
 func _unhandled_input(in_event: InputEvent):
 	if not is_processing() or in_event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	if in_event is InputEventKey and in_event.pressed and not in_event.echo and in_event.keycode == KEY_HOME:
-		reset_view()
-	elif in_event is InputEventScreenTouch and in_event.pressed:
+	if in_event is InputEventKey and in_event.pressed:
+		if in_event.ctrl_pressed or in_event.meta_pressed or in_event.alt_pressed:
+			return
+		if in_event.keycode == KEY_HOME and not in_event.echo:
+			reset_view()
+		elif _pointers.is_empty():
+			match in_event.keycode:
+				KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+					_zoom(get_viewport().get_visible_rect().get_center(), -1.0)
+				KEY_MINUS, KEY_KP_SUBTRACT:
+					_zoom(get_viewport().get_visible_rect().get_center(), 1.0)
+	elif in_event is InputEventScreenTouch and in_event.pressed and _mouse == MOUSE_BUTTON_NONE:
 		_begin(in_event.index, in_event.position)
 	elif in_event is InputEventMouseButton and in_event.pressed and _pointers.is_empty():
 		match in_event.button_index:
@@ -117,11 +131,15 @@ func _unhandled_input(in_event: InputEvent):
 					return
 				var sign_y := -1.0 if in_event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
 				var ticks: float = in_event.factor if in_event.factor > 0.0 else 1.0
-				_anchor = in_event.position
-				_height = _limit(_height * exp(sign_y * ticks * zoom_speed * 0.25))
+				_zoom(in_event.position, sign_y * ticks)
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
 				_mouse = in_event.button_index
+				_orbiting = not in_event.shift_pressed if _mouse == MOUSE_BUTTON_MIDDLE else in_event.alt_pressed
 				_begin(MOUSE_POINTER, in_event.position)
+				if _mouse == MOUSE_BUTTON_MIDDLE and _orbiting and in_event.double_click:
+					_orbit(_home.basis)
+				if _orbiting:
+					get_viewport().set_input_as_handled()
 
 # Finish gestures captured on the map even when the cursor crosses the HUD.
 func _input(in_event: InputEvent):
@@ -132,6 +150,7 @@ func _input(in_event: InputEvent):
 	elif in_event is InputEventMouseButton and not in_event.pressed and in_event.button_index == _mouse:
 		_end(MOUSE_POINTER, in_event.position, _mouse == MOUSE_BUTTON_LEFT and not in_event.canceled)
 		_mouse = MOUSE_BUTTON_NONE
+		_orbiting = false
 	elif in_event is InputEventScreenDrag and _pointers.has(in_event.index):
 		_move(in_event.index, in_event.position)
 	elif in_event is InputEventScreenTouch and not in_event.pressed and _pointers.has(in_event.index):
@@ -158,8 +177,27 @@ func _process(in_delta: float):
 		_constrain()
 	_update_viewing_axis()
 
+func _zoom(in_anchor: Vector2, in_ticks: float):
+	_anchor = in_anchor
+	_height = _limit(_height * exp(in_ticks * zoom_speed * 0.25))
+
 func _limit(in_height: float) -> float:
 	return clampf(in_height, MIN_HEIGHT, _home.origin.y * 1.55)
+
+# Keep the center tile and viewing distance fixed unless a height limit intervenes.
+func _orbit(in_basis: Basis):
+	var focus := ground_point_from_screen(get_viewport().get_visible_rect().get_center())
+	if not focus.is_finite():
+		return
+	var distance := global_position.distance_to(focus)
+	_height = _limit(distance * in_basis.z.y)
+	global_transform = Transform3D(in_basis, focus + in_basis.z * (_height / in_basis.z.y))
+	_constrain()
+
+func _drag_orbit(in_motion: Vector2):
+	var angle := in_motion * deg_to_rad(orbit_degrees_per_pixel)
+	var pitch := clampf(rotation.x - angle.y, -deg_to_rad(MAX_PITCH), -deg_to_rad(MIN_PITCH))
+	_orbit(Basis.from_euler(Vector3(pitch, rotation.y - angle.x, 0.0)))
 
 # Preserve the ground anchor through pan, orbit and zoom.
 func _adjust(in_from: Vector2, in_to: Vector2, in_height: float, in_turn: float):
@@ -187,7 +225,7 @@ func _begin(in_index: int, in_position: Vector2):
 		_turn = 0.0
 		_velocity = Vector3.ZERO
 		_pointer_start = in_position
-		_pointer_dragged = _mouse == MOUSE_BUTTON_MIDDLE
+		_pointer_dragged = _mouse == MOUSE_BUTTON_MIDDLE or _orbiting
 	_pointers[in_index] = in_position
 	if _pointers.size() == 2:
 		_pointer_dragged = true
@@ -210,6 +248,9 @@ func _move(in_index: int, in_position: Vector2):
 	var previous := _pointers[in_index]
 	_pointers[in_index] = in_position
 	if _pointers.size() == 1:
+		if _orbiting:
+			_drag_orbit(in_position - previous)
+			return
 		if not _pointer_dragged:
 			if not _past_threshold(in_index, in_position):
 				return
