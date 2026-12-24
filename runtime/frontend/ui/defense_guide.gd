@@ -256,7 +256,7 @@ func _show_lesson():
 		Lesson.Ammo:
 			_target = hud.get_node("%arrow_icon")
 			_end_target = hud.get_node("%cannonball")
-			_step("Ammo in storage", tr("%s arrows, %s cannonballs. Workers deliver ammo and operate towers automatically.") % [hud.get_node("%arrow").text, _end_target.text])
+			_step("Ammo in storage", tr("Workers bring materials, then up to three build together. Ammo arrives separately. Stock: %s arrows, %s shells.") % [hud.get_node("%arrow").text, _end_target.text])
 		Lesson.Speed:
 			_target = hud.get_node("%clock")
 			_step("Control time", "Pause to build or inspect. 1x runs at normal speed. 2x and 3x speed up workers and enemies alike.")
@@ -452,7 +452,7 @@ func _guide_feed(in_mode: BuildingMode):
 		if in_mode:
 			in_mode.placement_filter = _allows_placement
 			_target = _actor.get_node("%back_button")
-			_step("Line connected", "Select Back and watch the shells travel to the cannon.")
+			_step("Conveyor", "Select Back. Once both sites are built, shells will travel to the cannon.")
 		else:
 			_finish_topic()
 		return

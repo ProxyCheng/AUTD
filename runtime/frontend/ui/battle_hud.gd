@@ -300,6 +300,13 @@ func setup_campaign(in_stage: int, in_furthest: int):
 	_refresh_islands()
 	_refresh_dispatch()
 
+func show_build_materials(in_show: bool):
+	if _stage != 0:
+		return
+	for item: Control in [%log_icon, %log, %stone_icon, %stone]:
+		item.visible = in_show
+	%stock.size.x = 356.0 if in_show else %defense.size.x
+
 func _refresh_islands():
 	if _stage < 0:
 		return

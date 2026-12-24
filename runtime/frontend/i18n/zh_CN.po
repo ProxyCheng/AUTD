@@ -681,6 +681,18 @@ msgstr "将传送带放在中间的金色地块上，炮弹就会直接送进火
 msgid "First shell delivered!"
 msgstr "第一发炮弹已送达！"
 
+msgid "Building %d%%   Crew %d/%d"
+msgstr "施工中 %d%%   建筑工 %d/%d"
+
+msgid "Logs %d   Stone %d   Builders 1-%d"
+msgstr "原木 %d   石头 %d   建筑工 1 至 %d 人"
+
+msgid "Workers bring materials, then up to three build together. Ammo arrives separately. Stock: %s arrows, %s shells."
+msgstr "工人先运来建材，最多三人合建。弹药另行运送。库存有 %s 支箭、%s 枚炮弹。"
+
+msgid "Select Back. Once both sites are built, shells will travel to the cannon."
+msgstr "点「返回」。等传送带和火炮都建好，炮弹就会送进火炮。"
+
 msgid "The magazine is feeding the cannon automatically. Workers can focus on the other towers."
 msgstr "弹库正在自动给火炮供弹。工人可以腾出手来照顾其他炮塔了。"
 

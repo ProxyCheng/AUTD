@@ -63,13 +63,15 @@ func _ready():
 	bag.owner = owner
 	bag.count_changed.connect(_sync_stored_count)
 	bag.item_type_changed.connect(_on_bag_item_type_changed)
-	if not conveyor_only:
+	if construction:
+		construction_finished.connect(_register_bag, CONNECT_ONE_SHOT)
+	elif not conveyor_only:
 		_register_bag()
 	if data and not data.initial_items.is_empty():
 		assert(data.initial_items.size() == 1, "A stockpile stores one item type")
 		bag.item_type = data.initial_items.keys()[0]
 		bag.add_count(data.initial_items[bag.item_type])
-	elif AUTO_FILL_ON_PLACE and not conveyor_only:
+	elif AUTO_FILL_ON_PLACE and not conveyor_only and not construction:
 		bag.add_count(AUTO_FILL_COUNT)
 	_sync_stored_count()
 

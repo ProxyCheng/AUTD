@@ -18,7 +18,7 @@ script = ExtResource("3_v310a")
 type = "main_base"
 initial_workers = 12
 direction = Vector2i(-1, 0)
-initial_items = Dictionary[String, int]({"arrow": 15, "cannonball": 5, "log": 6, "stone": 12, "axe": 2, "pickaxe": 2})
+initial_items = Dictionary[String, int]({"arrow": 15, "cannonball": 5, "log": 16, "stone": 20, "axe": 2, "pickaxe": 2})
 
 [sub_resource type="Resource" id="land_0_0"]
 script = ExtResource("3_av5h1")
@@ -876,6 +876,6 @@ wave_sizes = Array[int]([5, 8, 11])
 wave_intervals = Array[float]([3.6, 1.8, 1.5])
 wave_health = Array[float]([25.0, 35.0, 45.0])
 enemy_speed = 0.36
-opening_delay = 15.0
+opening_delay = 22.0
 wave_break = 12.0
 cannonball_reward = 3

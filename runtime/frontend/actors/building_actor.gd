@@ -2,6 +2,8 @@ extends Node3D
 class_name BuildingActor
 
 var _placement: Tween = null
+var _site: ConstructionSite = null
+var _scaffold: Node3D = null
 var building: Building = null
 var type: String = ""
 var building_model: Node3D = null
@@ -148,6 +150,16 @@ func _reset_placement():
 func _on_operation_issue_changed():
 	%notice.hide()
 	%notice.text = "!"
+	if _site:
+		for input: RecipeInputData in _site.recipes[0].inputs:
+			var stock := _site.get_stock(input.item_type)
+			if stock < input.count:
+				%notice.text = "%d/%d" % [stock, input.count]
+				_show_notice(input.item_type, Color("ffd279"))
+				return
+		%notice.text = "%d/%d" % [_site.assigned_count(), ConstructionSite.POSTS.size()]
+		_show_notice("hammer", Color("80ffe2"))
+		return
 	if building is Stockpile and building.conveyor_only:
 		%notice.text = str(building.stored_count)
 		_show_notice("conveyor", Color("80ffe2"))
@@ -178,6 +190,7 @@ func _show_notice(in_icon: String, in_color: Color):
 
 func bind(in_building: Building):
 	_reset_placement()
+	_detach_site()
 	if building is Stockpile and building.conveyor_only:
 		building.stored_count_changed.disconnect(_on_operation_issue_changed)
 	if building is Workshop:
@@ -262,6 +275,60 @@ func bind(in_building: Building):
 	_bind_display_bag()
 	_update_direction()
 	_update_conveyor_shape()
+	if building.construction:
+		_site = building.construction
+		building.construction_finished.connect(_on_construction_finished)
+		_site.staffing_changed.connect(_on_operation_issue_changed)
+		for bag: Bag in _site.get_transfer_bags():
+			bag.count_changed.connect(_on_operation_issue_changed)
+		work_progress.bind_source(_site)
+		_on_operation_issue_changed()
+		_set_scaffold(true)
+
+func _detach_site():
+	if not _site:
+		return
+	building.construction_finished.disconnect(_on_construction_finished)
+	_site.staffing_changed.disconnect(_on_operation_issue_changed)
+	for bag: Bag in _site.get_transfer_bags():
+		bag.count_changed.disconnect(_on_operation_issue_changed)
+	_site = null
+	_set_scaffold(false)
+
+func _on_construction_finished():
+	_detach_site()
+	work_progress.bind_source(building)
+	_on_operation_issue_changed()
+	_update_conveyor_shape()
+	play_placement()
+	AudioManager.sfx_at(&"build_place", global_position)
+
+func _set_scaffold(in_enabled: bool):
+	if not _scaffold:
+		_scaffold = Node3D.new()
+		_scaffold.name = "scaffold"
+		add_child(_scaffold)
+		var timber := StandardMaterial3D.new()
+		timber.albedo_color = Color("b36f38")
+		var trim := StandardMaterial3D.new()
+		trim.albedo_color = Color("ffbd43")
+		for side: float in [-1.0, 1.0]:
+			for end: float in [-1.0, 1.0]:
+				_beam(Vector3(0.44 * side, 0.18, 0.44 * end), Vector3(0.065, 0.36, 0.065), timber)
+			_beam(Vector3(0, 0.26, 0.44 * side), Vector3(0.91, 0.085, 0.04), trim)
+			_beam(Vector3(0.44 * side, 0.16, 0), Vector3(0.04, 0.065, 0.91), timber)
+	_scaffold.visible = in_enabled
+	for mesh: MeshInstance3D in building_model.find_children("*", "MeshInstance3D", true, false):
+		mesh.transparency = 0.55 if in_enabled else 0.0
+
+func _beam(in_position: Vector3, in_size: Vector3, in_material: Material):
+	var beam := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = in_size
+	beam.mesh = box
+	beam.material_override = in_material
+	beam.position = in_position
+	_scaffold.add_child(beam)
 
 func get_type_key() -> String:
 	return "Building_%s" % type

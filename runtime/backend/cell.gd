@@ -12,5 +12,7 @@ func get_building() -> Building:
 	return building
 
 func tick(in_delta: float):
-	if building:
+	if building and building.construction:
+		building.advance_construction(in_delta)
+	elif building:
 		building.tick(in_delta)

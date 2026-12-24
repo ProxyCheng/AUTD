@@ -36,6 +36,8 @@ func _run():
 	root.add_child(battle)
 	current_scene = battle
 	battle.set_process(false)
+	while not battle.level:
+		await process_frame
 	await process_frame
 	await process_frame
 	var guide: DefenseGuide = battle.get_node("%guide")
@@ -55,7 +57,7 @@ func _run():
 	await _exit_build(battle, guide)
 	var tower := level.map.get_cell(Vector2i(4, 3)).building as Crossbow
 	var notice: Control = battle.get_building_actor(tower).get_node("%notice")
-	_check(tower.missing_input == "arrow" and notice.visible, "tower needs local ammo")
+	_check(tower.construction and notice.visible, "tower starts as a construction site")
 	var camera := battle.get_camera()
 	var map_actor := battle.get_node("%map") as MapActor
 	var original := battle.get_building_actor(tower)
@@ -148,6 +150,8 @@ func _run():
 		await scene_changed
 		battle = current_scene
 		battle.set_process(false)
+		while not battle.level:
+			await process_frame
 		guide = battle.get_node("%guide")
 		if manual_pause:
 			battle.get_node("%battle_hud").get_node("%pause").pressed.emit()
@@ -178,6 +182,8 @@ func _later_guide(in_stage: int, in_storage_first: bool = false):
 	root.add_child(battle)
 	current_scene = battle
 	battle.set_process(false)
+	while not battle.level:
+		await process_frame
 	await process_frame
 	await process_frame
 	var guide: DefenseGuide = battle.get_node("%guide")
@@ -257,7 +263,7 @@ func _later_guide(in_stage: int, in_storage_first: bool = false):
 		await _exit_build(battle, guide)
 	_check(not guide.visible and battle.speed == 1.0, "resume after discovery")
 	if in_stage == 2:
-		for i: int in 80:
+		for i: int in 450:
 			battle.level.tick(0.1)
 			if guide.visible:
 				break

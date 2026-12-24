@@ -53,6 +53,8 @@ func refresh_blueprints():
 func _notification(in_what: int):
 	if in_what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_refresh_rotation_labels()
+		if building_data:
+			_highlight_card(building_data.type)
 
 func _refresh_rotation_labels():
 	%rotate_left.text = _rotation_label("Left", &"rotate_building_left")
@@ -68,12 +70,16 @@ func _rotation_label(in_label: String, in_action: StringName) -> String:
 
 func _highlight_card(in_type: String):
 	%build_hint.text = HINTS.get(in_type, "Choose a building")
+	if ConstructionSite.COSTS.has(in_type):
+		var cost := ConstructionSite.COSTS[in_type]
+		%build_hint.text = tr("Logs %d   Stone %d   Builders 1-%d") % [cost.x, cost.y, ConstructionSite.POSTS.size()] + "   /   " + tr(HINTS[in_type])
 	%rotate_left.disabled = in_type.is_empty()
 	%rotate_right.disabled = in_type.is_empty()
 	for card: BuildingCard in %cards.get_children():
 		card.set_selected(card.name == "card_%s" % in_type)
 
 func enter():
+	%battle_hud.show_build_materials(true)
 	_highlight_card("")
 	_hide_preview()
 	%map.set_grid_visible(true)
@@ -109,7 +115,10 @@ func on_tap(in_screen_position: Vector2):
 		AudioManager.sfx(&"ui_error")
 		return
 	# Each placement owns its direction even if the next preview rotates.
-	var placed := map.place_building(axis, building_data.duplicate(true))
+	var placed := map.start_construction(axis, building_data.duplicate(true))
+	if not placed:
+		AudioManager.sfx(&"ui_error")
+		return
 	var actor: BuildingActor = owner.get_building_actor(placed)
 	if actor:
 		%effects.placement(actor.global_position)
@@ -206,6 +215,7 @@ func _apply_preview_shape(in_axis: Vector2i):
 	building_model.set_input_side(Vector3(input_direction.x, 0.0, input_direction.y))
 
 func leave():
+	%battle_hud.show_build_materials(false)
 	placement_filter = Callable()
 	_highlight_card("")
 	%map.set_grid_visible(false)

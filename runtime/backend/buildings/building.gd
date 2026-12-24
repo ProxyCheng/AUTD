@@ -9,6 +9,28 @@ const MAX_PRIORITY: int = 9
 
 var data: BuildingData
 var cell: Cell
+var construction: ConstructionSite = null
+signal construction_finished()
+
+func begin_construction():
+	construction = ConstructionSite.new()
+	construction.name = "construction"
+	construction.load_data(data, cell)
+	add_child(construction)
+	priority_changed.connect(construction._on_priority_changed)
+
+func advance_construction(in_delta: float):
+	if not construction.is_work_done():
+		construction.tick(in_delta)
+		return
+	var site := construction
+	site.finish()
+	priority_changed.disconnect(site._on_priority_changed)
+	remove_child(site)
+	site.queue_free()
+	construction = null
+	construction_finished.emit()
+
 var axis: Vector2i:
 	get:
 		return cell.axis

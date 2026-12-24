@@ -45,7 +45,8 @@ func _init(in_building: Workshop, in_entry_position: Vector2, in_required_count:
 	anchor_position = in_entry_position
 
 func make_tree(in_labor: Labor) -> BehaviorTree:
-	in_labor.blackboard.set_var(&"target_position", Vector2(building.axis))
+	# The movement leaf adds the standard corner offset to the target.
+	in_labor.blackboard.set_var(&"target_position", entry_position - Workshop.WORK_ENTRY_OFFSET)
 	in_labor.blackboard.set_var(ProvideWorkloadTask.BB_BUILDING, building)
 	_write_tool_plan(in_labor)
 	_write_return_plan(in_labor)
@@ -74,7 +75,7 @@ func _write_tool_plan(in_labor: Labor):
 	# 会一件都取不到(move_to 拒绝空类型)。无仓可去时写空串,TakeFromBagTask 随即回退仓的 item_type。
 	in_labor.blackboard.set_var(TransportTask.BB_ITEM_TYPE, _matched_tool_type)
 	in_labor.blackboard.set_var(BB_TOOL_ACCESS,
-			source.access_position if source else building.work_entry_position())
+			source.access_position if source else entry_position)
 
 # 备好"开工前把工具还去哪":只还"本单用不上的工具"。
 # 手上没有工具 → 无物可还,归还点落到岗位点,ReturnToolTask 空跑跳过(否则每件白跑一趟容器);

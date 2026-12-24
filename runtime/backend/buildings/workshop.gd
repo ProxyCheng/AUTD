@@ -222,6 +222,16 @@ func _ready():
 	if not priority_changed.is_connected(_on_priority_changed):
 		priority_changed.connect(_on_priority_changed)
 	_setup_bags()
+	if construction:
+		construction_finished.connect(_on_construction_finished, CONNECT_ONE_SHOT)
+	else:
+		_maintain_manning()
+	_refresh_issue()
+
+func _on_construction_finished():
+	if self is not Turret:
+		for bag: Bag in _bags:
+			_register_bag(bag)
 	_maintain_manning()
 	_refresh_issue()
 
@@ -539,6 +549,10 @@ func _sync_stored_count():
 	stored_count = _mirror_bag.count if _mirror_bag else 0
 
 func _register_bag(in_bag: Bag):
+	# Ammunition may be staged during assembly. The gun still needs a
+	# completed site and its own operator before it can load or fire.
+	if construction and self is not Turret:
+		return
 	var logistics: Logistics = _get_logistics()
 	if logistics:
 		logistics.register_bag(in_bag)

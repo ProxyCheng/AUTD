@@ -148,10 +148,17 @@ func place_building(in_axis: Vector2i, in_building_data: BuildingData, in_emit_s
 		return null
 	return _install_building(in_axis, in_building_data, in_emit_signal)
 
-func _install_building(in_axis: Vector2i, in_building_data: BuildingData, in_emit_signal: bool) -> Building:
+func start_construction(in_axis: Vector2i, in_data: BuildingData) -> Building:
+	if not can_place_building(in_axis, in_data) or not ConstructionSite.COSTS.has(in_data.type):
+		return null
+	return _install_building(in_axis, in_data, true, true)
+
+func _install_building(in_axis: Vector2i, in_building_data: BuildingData, in_emit_signal: bool, in_construct: bool = false) -> Building:
 	var cell: Cell = get_cell(in_axis)
 	cell.building = Building.create(in_building_data.type)
 	cell.building.load_data(in_building_data, cell)
+	if in_construct:
+		cell.building.begin_construction()
 	cell.add_child(cell.building)
 	cell.building.owner = cell.owner
 	if in_emit_signal:
@@ -166,5 +173,11 @@ func remove_building(in_axis: Vector2i):
 		return
 	var building: Building = cell.building
 	cell.building = null
+	if building.construction:
+		building.construction.finish(true)
+		if building is Turret and is_instance_valid(MainBase.current):
+			var ammo: Bag = building.input_bag
+			Level.current.logistics.unregister_bag(ammo.id)
+			ammo.move_to(MainBase.current.bag, ammo.item_type, ammo.count)
 	cells_changed.emit({ in_axis: true })
 	building.queue_free()

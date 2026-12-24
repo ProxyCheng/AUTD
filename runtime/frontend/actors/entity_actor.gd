@@ -30,6 +30,7 @@ const WORK_SOUNDS: Dictionary[String, StringName] = { # Building type to contact
 	"stone_mine": &"work_mine",
 	"crafting_workshop": &"work_craft",
 	"tool_workshop": &"work_craft",
+	"construction": &"work_craft",
 }
 var _work_sound: StringName = &""
 var _step_distance: float = 0.0
@@ -258,7 +259,7 @@ func _on_entity_state_changed():
 func _on_assignment_changed():
 	var task: LaborTask = entity.current_task()
 	if task is ManBuildingTask and is_instance_valid(task.building):
-		model.set_hat(task.building.type)
+		model.set_hat("" if task.building is ConstructionSite else task.building.type)
 	elif task is TransportTask:
 		model.set_hat("transport")
 	else:
@@ -270,7 +271,7 @@ func _apply_state():
 		if state == "work":
 			var source: Variant = entity.blackboard.get_var(ProvideWorkloadTask.BB_BUILDING, null, false)
 			if is_instance_valid(source) and source is Building:
-				job = source.type
+				job = "construction" if source is ConstructionSite else source.type
 				var target := Vector3(source.axis.x, 0, source.axis.y)
 				if not global_position.is_equal_approx(target):
 					look_at(target)
@@ -518,6 +519,8 @@ func _building_actor_of(in_bag: Bag) -> BuildingActor:
 	if not is_instance_valid(in_bag):
 		return null
 	var building: Building = in_bag.get_parent() as Building
+	if building is ConstructionSite:
+		building = building.get_parent() as Building
 	if not building:
 		return null
 	var level_actor := owner as LevelActor

@@ -12,6 +12,8 @@ func _initialize():
 	_run.call_deferred()
 
 func _run():
+	await _construction(1)
+	await _construction(5)
 	await _follow_road()
 	await _simulate(false, 1.0 / 60.0)
 	await _simulate(true, 1.0 / 60.0)
@@ -22,6 +24,48 @@ func _run():
 	await _later_island(2, false)
 	print("RESULT failed=", _failed)
 	quit(_failed)
+
+func _construction(in_workers: int):
+	seed(42)
+	var level := Level.new()
+	Level.current = level
+	root.add_child(level)
+	level.map.load_data(PLAN.map)
+	while level.room.entities.size() > in_workers:
+		level.room.remove_entity(level.room.entities.keys().back())
+	var base := MainBase.current.bag
+	var data := BuildingData.new()
+	data.type = "stockpile"
+	var tile := Vector2i(4, 3)
+	base.remove_count_of("log", base.count_of("log"))
+	var store := level.map.start_construction(tile, data) as Stockpile
+	for i: int in 100:
+		level.tick(0.05)
+	_check(store.construction and store.construction.progress == 0.0 and not level.logistics.bags.has(store.bag.id), "no materials, no work or storage")
+	base.add_count_of("log", 1)
+	var peak := 0
+	for i: int in 800:
+		level.tick(0.05)
+		if not store.construction:
+			break
+		peak = maxi(peak, store.construction.assigned_count())
+	_check(peak == mini(3, in_workers), "builder limit with %d available" % in_workers)
+	_check(not store.construction and level.logistics.bags.has(store.bag.id) and base.count_of("log") == 0, "paid once and opened")
+	base.add_count_of("log", 1)
+	var second := level.map.start_construction(Vector2i(3, 3), data)
+	for i: int in 600:
+		level.tick(0.05)
+		if second.construction.progress > 0.0:
+			break
+	_check(second.construction.progress > 0.0, "partially built")
+	level.map.remove_building(second.axis)
+	await process_frame
+	for i: int in 12:
+		level.tick(0.05)
+	_check(base.count_of("log") == 1 and level.labor_manager.assigned_count == 0, "cancel returns materials and releases builders")
+	level.free()
+	Level.current = null
+	await process_frame
 
 func _check(in_ok: bool, in_label: String):
 	print(in_label, " ok=", in_ok)
@@ -97,7 +141,7 @@ func _simulate(in_reinforce: bool, in_step: float):
 			var data := BuildingData.new()
 			data.type = "cannon"
 			_check(level.map.can_place_building(CANNON_CELL, data), "cannon site")
-			level.map.place_building(CANNON_CELL, data)
+			level.map.start_construction(CANNON_CELL, data)
 			_check(level.map.available_projects().is_empty(), "production starts on island two")
 			built = true
 		if gate.finished:
@@ -105,7 +149,7 @@ func _simulate(in_reinforce: bool, in_step: float):
 		if i % 60 == 0:
 			await process_frame
 	_check(first_kill > 15.0 and first_kill < 25.0, "opening kill")
-	print("Reinforced ", built, " wave ", gate.wave, " peak ", peak, " lives ", gate.lives, " kills ", gate.kills)
+	print("First kill ", first_kill, " Reinforced ", built, " wave ", gate.wave, " peak ", peak, " lives ", gate.lives, " kills ", gate.kills)
 	_check(pressure and gate.finished, "wave two puts defense under pressure")
 	_check(gate.wave == (3 if in_reinforce else 2), "cannon decides the rush")
 	_check(_rewards == (6 if in_reinforce else 3), "supply per clear")
@@ -121,7 +165,7 @@ func _build(in_level: Level, in_type: String, in_axis: Vector2i):
 	var data := BuildingData.new()
 	data.type = in_type
 	_check(in_level.map.can_place_building(in_axis, data), in_type)
-	in_level.map.place_building(in_axis, data)
+	in_level.map.start_construction(in_axis, data)
 
 func _on_delivery(in_target: Building, in_type: String):
 	if in_target is Cannon and in_type == "cannonball":

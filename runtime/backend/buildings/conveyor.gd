@@ -283,6 +283,8 @@ static func _side_feeds(in_map: Map, in_axis: Vector2i, in_side: Vector2i) -> bo
 	if not cell or not cell.building:
 		return false
 	var neighbour: Building = cell.building
+	if neighbour.construction:
+		return false
 	if neighbour is Conveyor:
 		return neighbour.direction == -in_side
 	return neighbour.can_provide("")
@@ -598,4 +600,5 @@ func _neighbour(in_offset: Vector2i) -> Building:
 	var neighbour_cell: Cell = Level.current.map.get_cell(axis + in_offset)
 	if not neighbour_cell:
 		return null
-	return neighbour_cell.building
+	var adjacent := neighbour_cell.building
+	return null if adjacent and adjacent.construction else adjacent
