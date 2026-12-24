@@ -76,6 +76,8 @@ func configure(in_target: Object) -> bool:
 
 # 关闭检视(清空绑定,发 closed 信号,隐藏)。LevelActor/InspectMode 经此退出检视。
 func close():
+	if not visible:
+		return
 	_ensure_components()
 	_unbind_components()
 	target = null
@@ -147,5 +149,4 @@ func _on_delete_pressed():
 	var building: Building = target as Building
 	if not building:
 		return
-	AudioManager.sfx(&"ui_click")
 	delete_requested.emit(building)

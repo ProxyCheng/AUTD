@@ -113,7 +113,7 @@ func _on_rate_pressed(in_rate: float):
 	speed_requested.emit(in_rate)
 	if starting:
 		briefing_closed.emit("opening")
-	AudioManager.sfx(&"ui_click")
+	AudioManager.sfx(&"ui_click", 0.82 + in_rate * 0.14, -2.0)
 
 func set_speed(in_rate: float):
 	_rate = in_rate
@@ -271,7 +271,7 @@ func _on_wave_cleared(in_number: int, in_cannonballs: int):
 	if _stage > 0 and _level.map.research_points > 0 and _rate > 0.0:
 		_resume_rate = _rate
 		speed_requested.emit(0.0)
-	AudioManager.sfx(&"ui_select")
+	AudioManager.sfx(&"ui_select", 1.18)
 
 func _refresh_result(in_won: bool):
 	var gate := _level.gate
@@ -289,7 +289,7 @@ func _on_battle_finished(in_won: bool):
 		%next_island.grab_focus()
 	else:
 		%retry.grab_focus()
-	AudioManager.sfx(&"ui_select" if in_won else &"ui_error")
+	AudioManager.sfx(&"ui_select" if in_won else &"ui_error", 1.3 if in_won else 0.74)
 
 func _on_retry_pressed():
 	get_tree().reload_current_scene()

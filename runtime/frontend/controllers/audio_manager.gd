@@ -23,7 +23,7 @@ const WORLD_POOL_SIZE: int = 12   # 世界空间(3D)音效池
 const UI_POOL_SIZE: int = 6       # 非定位(UI)音效池
 
 @export var sfx_volume_db: float = -4.0
-@export var music_volume_db: float = -10.0
+@export var music_volume_db: float = -14.0
 @export var ambience_volume_db: float = -16.0
 
 # 距离衰减参数(单位与网格一致,1 格 = 1 米)。调大可让近处更"贴脸"、远处更轻。
@@ -43,15 +43,54 @@ var _ambience_id: StringName = &""
 
 # Real-time spacing keeps crowds and fast-forward from stacking identical transients.
 const MIN_GAP_MS: Dictionary[StringName, int] = { # Sound group to minimum gap.
-	&"footstep": 115,
-	&"work_chop": 85,
-	&"work_mine": 85,
-	&"work_craft": 100,
-	&"hit": 55,
-	&"die": 80,
+	&"footstep": 155,
+	&"work_chop": 140,
+	&"work_mine": 175,
+	&"work_craft": 160,
+	&"crossbow_load": 85,
+	&"crossbow_fire": 45,
+	&"cannon_load": 100,
+	&"cannon_fire": 65,
+	&"cannonball_explode": 75,
+	&"hit": 78,
+	&"die": 105,
 	&"voice_enemy": 140,
 }
 var _next_play: Dictionary[StringName, int] = {} # Sound group to earliest playback time.
+var _last_ui_frame: int = -1
+const HOVER_GAP_MS: int = 115
+var _next_hover_ms: int = 0
+
+# Include controls created later by research and inspector panels.
+func bind_buttons():
+	for button: BaseButton in get_parent().find_children("*", "BaseButton", true, false):
+		_on_node_added(button)
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+
+func _on_node_added(in_node: Node):
+	if in_node is not BaseButton or not get_parent().is_ancestor_of(in_node):
+		return
+	if not in_node.pressed.is_connected(_on_button_pressed):
+		in_node.pressed.connect(_on_button_pressed)
+		in_node.mouse_entered.connect(_on_button_hovered.bind(in_node))
+
+func _on_button_hovered(in_button: BaseButton):
+	if in_button.disabled or DisplayServer.is_touchscreen_available() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	var now := Time.get_ticks_msec()
+	if now < _next_hover_ms:
+		return
+	_next_hover_ms = now + HOVER_GAP_MS
+	play_sfx(&"ui_hover", 1.0, -13.0, true)
+
+func _on_button_pressed():
+	# Let a more specific action (open, close, research, error) win this click.
+	_play_button_fallback.call_deferred(Engine.get_process_frames())
+
+func _play_button_fallback(in_frame: int):
+	if is_inside_tree() and _last_ui_frame < in_frame:
+		play_sfx(&"ui_click", 1.0, -3.0)
 
 func _ready():
 	_world_players.resize(WORLD_POOL_SIZE)
@@ -127,6 +166,8 @@ func play_sfx(in_id: StringName, in_pitch_scale: float = 1.0, in_volume_offset_d
 	player.stream = stream
 	player.pitch_scale = in_pitch_scale
 	player.volume_db = sfx_volume_db + in_volume_offset_db
+	if in_id != &"ui_hover":
+		_last_ui_frame = Engine.get_process_frames()
 	player.play()
 
 

@@ -140,6 +140,7 @@ func _rotate_placement(in_clockwise: bool):
 	_placement_direction = Vector2i(-y, x) if in_clockwise else Vector2i(y, -x)
 	building_data.direction = _placement_direction
 	_apply_preview_direction()
+	AudioManager.sfx(&"ui_click", 1.12 if in_clockwise else 0.94, -3.0)
 	blueprint_changed.emit()
 
 # Rotate the holder, preserving each mesh's authored rest transform.

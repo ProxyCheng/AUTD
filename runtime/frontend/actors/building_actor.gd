@@ -301,7 +301,8 @@ func _on_construction_finished():
 	_on_operation_issue_changed()
 	_update_conveyor_shape()
 	play_placement()
-	AudioManager.sfx_at(&"build_place", global_position)
+	AudioManager.sfx_at(&"build_place", global_position, 1.25, -1.0)
+	AudioManager.sfx_at(&"ui_select", global_position, 1.12, -3.0, true)
 
 func _set_scaffold(in_enabled: bool):
 	if not _scaffold:
@@ -495,7 +496,8 @@ func _play_state_sfx(in_state: String):
 	if sfx_id == &"":
 		return
 	var pitch: float = STATE_SFX_PITCH_BY_TYPE.get(StringName(building.type), 1.0) * randf_range(0.95, 1.05)
-	AudioManager.sfx_at(sfx_id, global_position, pitch)
+	var volume := -6.0 if in_state == "loading" else 0.0
+	AudioManager.sfx_at(sfx_id, global_position, pitch, volume, in_state == "loading")
 
 func _on_building_progress_changed():
 	if not building:

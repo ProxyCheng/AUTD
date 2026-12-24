@@ -21,10 +21,25 @@ Pack: Impact Sounds (1.0, 2019-12-19)
   cannonball_explode_1.ogg <- impactPunch_heavy_002.ogg
   cannonball_explode_2.ogg <- impactPunch_heavy_004.ogg
 
-  Notes: raw 1:1 copies. cannon_fire_* (heavy metal impact) is the shot,
-         cannon_load_* (medium metal clunk) is loading a round, and
-         cannonball_explode_* (heavy impact punch) is the shell detonating -
-         the deepest, least metallic impact in the pack, so the blast reads as a
-         low boom rather than another gunshot. The "heavy gun" pitch is applied
-         at runtime (see BuildingActor.STATE_SFX_PITCH_BY_TYPE), so the .ogg
-         files stay unmodified from the pack.
+  Notes: cannon_load_* remains unchanged. The other entries above identify
+         the main source of each edited effect. See the edit list below.
+
+In-project SFX edits (all inputs from the existing Kenney CC0 library):
+  Original recordings are those in revision 1d2c799. Edits use only trims,
+  fades, resampling, filtering, level changes and layering of those files.
+  No additional third-party recordings were imported.
+
+  cannon_fire_*        heavy metal, heavy punch, crossbow_fire, build_place
+  cannonball_explode_* heavy punch, work_craft_0, footstep_*, hit_*
+  crossbow_fire        crossbow_fire, cannon_load_1, build_place
+  crossbow_load        crossbow_load, ui_hover
+  work_craft_*         work_craft_*, work_chop_*
+  build_place          build_place, footstep_0, ui_hover, work_chop_1
+  build_remove         build_remove, footstep_3, work_craft_2
+  ui_click             ui_click, ui_select, build_place
+  ui_hover             ui_hover, ui_click
+  ui_select            ui_select, ui_hover, build_remove
+  ui_open              ui_open, ui_click, build_place, ui_hover
+  ui_close             ui_close, ui_select, build_place
+  ui_toggle            ui_toggle, ui_click, ui_hover
+  ui_error             ui_error, build_remove

@@ -24,6 +24,8 @@ func on_tap(in_screen_position: Vector2):
 	var target: Object = owner.pick_target(in_screen_position)
 	if target:
 		owner.inspect_target(target)
+	else:
+		AudioManager.sfx(&"ui_click", 0.78, -9.0, true)
 
 func _on_build_pressed():
 	owner.set_mode(&"building")

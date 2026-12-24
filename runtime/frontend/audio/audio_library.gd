@@ -96,6 +96,9 @@ const _AMBIENCE: Dictionary = {
 }
 
 
+static var _previous: Dictionary[StringName, int] = {} # Group to last played sample index.
+static var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
 static func get_sfx(in_id: StringName) -> AudioStream:
 	if _SFX.has(in_id):
 		return _SFX[in_id]
@@ -103,7 +106,12 @@ static func get_sfx(in_id: StringName) -> AudioStream:
 	var count: int = _VARIANT_COUNTS.get(in_id, 0)
 	if count <= 0:
 		return null
-	var variant: StringName = StringName("%s_%d" % [in_id, randi_range(0, count - 1)])
+	var previous: int = _previous.get(in_id, -1)
+	var index := _rng.randi_range(0, count - 1)
+	if previous >= 0 and count > 1:
+		index = (previous + _rng.randi_range(1, count - 1)) % count
+	_previous[in_id] = index
+	var variant := StringName("%s_%d" % [in_id, index])
 	return _SFX.get(variant)
 
 

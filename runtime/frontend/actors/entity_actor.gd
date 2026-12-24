@@ -30,7 +30,7 @@ const WORK_SOUNDS: Dictionary[String, StringName] = { # Building type to contact
 	"stone_mine": &"work_mine",
 	"crafting_workshop": &"work_craft",
 	"tool_workshop": &"work_craft",
-	"construction": &"work_craft",
+	"construction": &"work_chop",
 }
 var _work_sound: StringName = &""
 var _step_distance: float = 0.0
@@ -283,7 +283,7 @@ func _apply_state():
 func _on_struck():
 	if not entity or state != "work" or _work_sound == &"" or not is_visible_in_tree():
 		return
-	var volume := -24.0 if _work_sound == &"work_craft" else -5.0
+	var volume := -12.0 if _work_sound == &"work_craft" else -8.0
 	AudioManager.sfx_at(_work_sound, global_position, randf_range(0.95, 1.05), volume, true)
 
 func _on_pose_changed():

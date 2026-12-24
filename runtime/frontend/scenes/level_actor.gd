@@ -182,7 +182,7 @@ func set_mode(in_mode_id: StringName):
 	# _dismiss_inspector 自带 _dismissing 守卫:close_inspector 自己的 set_mode 不会二次关闭。
 	if in_mode_id != &"inspect" and mode is InspectMode:
 		_dismiss_inspector()
-	var had_mode: bool = mode != null
+	var switching_build := mode is BuildingMode or (mode and in_mode_id == &"building")
 	if mode:
 		mode.leave()
 		mode = null
@@ -195,8 +195,8 @@ func set_mode(in_mode_id: StringName):
 	%battle_hud.get_node("%language").visible = mode is not InspectMode
 	mode_changed.emit()
 	# 仅"已有模式 → 切换"时发声:启动首个 set_mode 静默,inspect 另用开面板音。
-	if had_mode and in_mode_id != &"inspect":
-		AudioManager.sfx(&"ui_toggle")
+	if switching_build:
+		AudioManager.sfx(&"ui_toggle", 1.06 if in_mode_id == &"building" else 0.86)
 
 func _enter_tree():
 	BattleHud.setup_language()
@@ -242,6 +242,7 @@ func _ready():
 		get_viewport().msaa_3d = Viewport.MSAA_2X
 	# 子节点 %audio 的 _ready 先于本节点执行,故此处赋值时播放器已就绪(§5.1)。
 	AudioManager.current = %audio
+	%audio.bind_buttons()
 	%effects.rate = speed
 	speed_changed.connect(_on_effect_rate_changed)
 	# Warm lazy-loaded gameplay resources before the first tick starts; guarded
