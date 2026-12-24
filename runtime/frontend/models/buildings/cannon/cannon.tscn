@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://cp46m5cmqhiy2"]
 
+[ext_resource type="PackedScene" path="res://runtime/frontend/models/buildings/drive_station_model.tscn" id="drive"]
 [ext_resource type="Script" uid="uid://cpgxo8f4w23m0" path="res://runtime/frontend/models/buildings/cannon/cannon_model.gd" id="2_ud6gl"]
 [ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="stack"]
 
@@ -279,28 +280,32 @@ script = ExtResource("2_ud6gl")
 rotation_degrees = Vector3(-90, 0, 0)
 
 [node name="foot" type="MeshInstance3D" parent="base"]
+scale = Vector3(0.58, 1, 0.58)
 position = Vector3(0, 0, 0.07)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("part_0")
 
 [node name="plinth" type="MeshInstance3D" parent="base"]
+scale = Vector3(0.58, 1, 0.58)
 position = Vector3(0, 0, 0.187)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("part_1")
 
 [node name="rim" type="MeshInstance3D" parent="base"]
+scale = Vector3(0.58, 1, 0.58)
 position = Vector3(0, 0, 0.264)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("part_2")
 
 [node name="bearing" type="MeshInstance3D" parent="base"]
+scale = Vector3(0.58, 1, 0.58)
 position = Vector3(0, 0, 0.32)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("part_3")
 
 [node name="cog_left" type="Node3D" parent="base"]
 unique_name_in_owner = true
-position = Vector3(-0.424, 0, 0.182)
+position = Vector3(-0.25, 0, 0.182)
 
 [node name="boss" type="MeshInstance3D" parent="base/cog_left"]
 rotation_degrees = Vector3(0, 0, 90)
@@ -312,7 +317,7 @@ mesh = SubResource("part_5")
 
 [node name="cog_right" type="Node3D" parent="base"]
 unique_name_in_owner = true
-position = Vector3(0.424, 0, 0.182)
+position = Vector3(0.25, 0, 0.182)
 
 [node name="boss" type="MeshInstance3D" parent="base/cog_right"]
 rotation_degrees = Vector3(0, 0, 90)
@@ -330,11 +335,13 @@ unique_name_in_owner = true
 [node name="bracket" type="Node3D" parent="base/cog_top/deck"]
 
 [node name="platform" type="MeshInstance3D" parent="base/cog_top/deck"]
+scale = Vector3(0.72, 1, 0.72)
 position = Vector3(0, 0, 0.38)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("part_6")
 
 [node name="cap" type="MeshInstance3D" parent="base/cog_top/deck"]
+scale = Vector3(0.72, 1, 0.72)
 position = Vector3(0, 0, 0.43)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("part_7")
@@ -443,8 +450,14 @@ lifetime = 0.46
 process_material = SubResource("ParticleProcessMaterial_jmowk")
 draw_pass_1 = SubResource("QuadMesh_flf1e")
 
-[node name="AmmoStack" type="Node3D" parent="base/cog_top"]
+[node name="AmmoStack" type="Node3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(-0.16, 0, 0, 0, 0, 0.16, 0, 0.16, 0, 0.23, 0.18, 0.455)
+position = Vector3(0.361, 0.084, 0.244)
+scale = Vector3(0.112, 0.112, 0.112)
 script = ExtResource("stack")
 item_type = "cannonball"
+staggered = true
+layer_spacing = 0.86
+
+[node name="drive" parent="." instance=ExtResource("drive")]
+unique_name_in_owner = true

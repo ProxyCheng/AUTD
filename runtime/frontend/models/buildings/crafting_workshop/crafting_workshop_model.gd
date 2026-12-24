@@ -8,14 +8,14 @@ extends WorkshopModel
 @onready var content_stack: ItemStack = $content_stack
 
 func _ready():
-	super._ready()
-	content_stack.per_row = 3
-	content_stack.layer_count = 3
-	# 箭:箭头很长但很窄;垛大小由 content_stack 节点的 Transform Scale 控制
-	# (见 crafting_workshop.tscn),使整垛落在格子 [-0.5, 0.5] 内
-	content_stack.row_spacing = 1.05
-	content_stack.layer_spacing = 1.2
+	# The workbench is rigid. Only the crank moves.
+	set_process(false)
 
-# 绑定后端展示仓:物品类型与数量均由 Bag 驱动(见 ItemStack.bind)。
+func set_state(in_state: String):
+	%drive.set_state(in_state)
+
 func bind_bag(in_bag: Bag):
 	content_stack.bind(in_bag)
+
+func bind_outputs(in_outputs: Dictionary):
+	$shells.bind(in_outputs.get("cannonball"))

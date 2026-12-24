@@ -1,5 +1,6 @@
-[gd_scene load_steps=4 format=3 uid="uid://cjmbwyr6bezh8"]
+[gd_scene load_steps=5 format=3 uid="uid://cjmbwyr6bezh8"]
 
+[ext_resource type="PackedScene" path="res://runtime/frontend/models/buildings/drive_station_model.tscn" id="drive"]
 [ext_resource type="Script" uid="uid://cyt86opqyoeso" path="res://runtime/frontend/models/buildings/crafting_workshop/crafting_workshop_model.gd" id="1_model"]
 [ext_resource type="PackedScene" uid="uid://ccy0itbgw65hb" path="res://runtime/frontend/models/buildings/crafting_workshop/crafting_workshop_faceted.blend" id="2_art"]
 [ext_resource type="Script" uid="uid://ptq8y7nichdg" path="res://runtime/frontend/models/item_stack/item_stack.gd" id="3_stack"]
@@ -8,8 +9,28 @@
 script = ExtResource("1_model")
 
 [node name="crafting_workshop" parent="." instance=ExtResource("2_art")]
-transform = Transform3D(0.76, 0, 0, 0, 0.76, 0, 0, 0, 0.76, -0.092, 0, -0.08)
+position = Vector3(-0.145, 0, -0.14)
+scale = Vector3(0.68, 0.73, 0.65)
+
+[node name="drive" parent="." instance=ExtResource("drive")]
+unique_name_in_owner = true
+layout = 1
 
 [node name="content_stack" type="Node3D" parent="."]
-transform = Transform3D(0.197, 0, 0, 0, 0.197, 0, 0, 0, 0.197, 0.391, 0, 0.23)
+position = Vector3(0.333, 0.12, 0.2175)
+scale = Vector3(0.2, 0.2, 0.2)
 script = ExtResource("3_stack")
+per_row = 5
+layer_count = 3
+count_mode = 1
+layer_spacing = 1.02
+
+[node name="shells" type="Node3D" parent="."]
+position = Vector3(0.333, 0.12, -0.2175)
+scale = Vector3(0.14, 0.14, 0.14)
+script = ExtResource("3_stack")
+per_row = 3
+layer_count = 4
+count_mode = 1
+staggered = true
+layer_spacing = 0.86

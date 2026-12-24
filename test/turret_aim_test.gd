@@ -67,7 +67,7 @@ func _check(in_label: String, in_ok: bool):
 func _init():
 	_run()
 
-func _run() -> void:
+func _run():
 	level = _build_level()
 	# Level 挂进 root 后先等一帧:root 就绪后,后续 add_child 的建筑才会自动跑 _ready
 	# (在 _init 里同步 add_child 时 SceneTree.root 尚未就绪,见 conveyor_test)。
@@ -86,11 +86,20 @@ func _run() -> void:
 		data.direction = building_direction
 		var building: Building = level.map.place_building(PLACE_AXIS, data, false)
 		actor.bind(building)
+		var magazine := actor.get_stack_for_bag(building.input_bag)
+		var slot := magazine.global_transform
+		var drive: Node3D = actor.building_model.get_node("%drive")
+		var shaft: Node3D = drive.get_node("%shaft")
+		var post: Vector2 = building.work_entry_position()
+		var reach := Vector2(shaft.global_position.x, shaft.global_position.z) - post
+		_check("operator faces the crank", reach.is_equal_approx(Vector2(building_direction) * 0.096))
+		_check("full quiver fits", magazine.capacity() >= building.input_bag.max_count)
 		# backend 只给世界方向;信号经 BuildingActor 转发给 TurretModel
 		building.aim_direction = aim
 		await process_frame
 
-		var body: Node3D = actor.building_model.get_node("base/cog_top/deck/bracket/body")
+		_check("magazine stays fixed during aim", magazine.global_transform.is_equal_approx(slot))
+		var body: Node3D = actor.building_model.get_node("%body")
 		var barrel: Vector3 = -body.global_transform.basis.y.normalized()
 		var want: Vector3 = Vector3(aim.x, 0, aim.y)
 		var err_deg: float = rad_to_deg(barrel.angle_to(want))
@@ -102,6 +111,19 @@ func _run() -> void:
 		level.map.remove_building(PLACE_AXIS)
 		await process_frame
 
-	Level.current = null      # 静态指针不置空会留到退出,报一堆 ObjectDB 泄漏
+	for kind: String in ["crafting_workshop", "tool_workshop"]:
+		var data := BuildingData.new()
+		data.type = kind
+		var shop := level.map.place_building(PLACE_AXIS, data, false) as Workshop
+		actor.bind(shop)
+		for bag: Bag in shop.output_bags.values():
+			var stack := actor.get_stack_for_bag(bag)
+			_check("dedicated rack for %s" % bag.item_type, stack and stack.bag == bag)
+		actor.bind(null)
+		for bag: Bag in shop.output_bags.values():
+			_check("rack released on recycle", not actor.get_stack_for_bag(bag))
+		level.map.remove_building(PLACE_AXIS)
+		await process_frame
+	Level.current = null
 	print("RESULT failed=", failed)
 	quit(failed)

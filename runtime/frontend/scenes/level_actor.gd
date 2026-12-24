@@ -324,6 +324,7 @@ func _process(in_delta: float):
 		if level.gate and level.gate.finished:
 			return
 		ConveyorModel.advance_surface(in_delta * speed)
+		DriveStationModel.advance(in_delta * speed)
 	if mode:
 		mode.tick(in_delta)
 	else:

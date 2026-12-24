@@ -270,6 +270,9 @@ func _is_manned() -> bool:
 
 # 岗位点:机器所在格子的固定角(相对自身坐标 WORK_ENTRY_OFFSET),贴机器且不重叠。
 func work_entry_position() -> Vector2:
+	if self is Turret or self is CraftingWorkshop or self is ToolWorkshop:
+		# The crank is fixed to the rear of the chassis, independent of turret aim.
+		return Vector2(axis) - Vector2(direction) * 0.445
 	return Vector2(axis) + WORK_ENTRY_OFFSET
 
 # 该机器顶岗任务的调度优先级 = 本建筑实例的 priority(1-9,默认 5)。

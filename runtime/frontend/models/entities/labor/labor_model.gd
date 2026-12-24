@@ -148,7 +148,9 @@ func set_carrying(in_loaded: bool):
 func set_state(in_state: String, in_job: String = ""):
 	_state = in_state
 	_phase = fmod(float(get_instance_id() % 113) / 113.0, 1.0) if _state == "idle" else 0.0
-	_operating = in_job in ["crossbow", "cannon"]
+	_operating = in_job in ["crossbow", "cannon", "crafting_workshop", "tool_workshop"]
+	if _operating:
+		_phase = DriveStationModel.phase
 	match in_job:
 		"tree_workshop":
 			_period = 0.72
@@ -176,6 +178,10 @@ func _process(in_delta: float):
 	if _rate <= 0.0 or not is_visible_in_tree():
 		return
 	var next := _phase + in_delta * _rate / (_period if _state == "work" else 3.2)
+	if _operating:
+		next = DriveStationModel.phase
+		if next < _phase:
+			next += 1.0
 	var hit := _state == "work" and floori(next - CONTACT) > floori(_phase - CONTACT)
 	_phase = fmod(next, 1.0)
 	_pose()
@@ -199,8 +205,8 @@ func _pose():
 	var shaft := 0.12 - swing * 0.18
 	if _state == "work":
 		if _operating:
-			left = -1.28 + wave * 0.33
-			right = -1.28 - wave * 0.33
+			left = -1.28 - wave * 0.36
+			right = -1.28 + wave * 0.36
 			lean = 0.12 + wave * 0.065
 		else:
 			# Long wind-up, fast downstroke, then settle after contact.
@@ -226,6 +232,11 @@ func _pose():
 	_left.transform = arm * _rest[_left]
 	_right.transform = upper * _pivot(_rest[_right].origin, Basis(Vector3.RIGHT, right)) * _rest[_right]
 	_grip.transform = arm * _rest[_grip]
+	if _operating:
+		var reach := 0.028 * cos(TAU * _phase)
+		_left.position.z += reach
+		_grip.position.z += reach
+		_right.position.z -= reach
 	# The grip faces -Z, reversing local pitch relative to the arm.
 	_grip.rotate_object_local(Vector3.RIGHT, left - shaft)
 	_boot_l.position = _rest[_boot_l].origin + Vector3(0, maxf(stride, 0.0) * 0.094, -swing * 0.15)

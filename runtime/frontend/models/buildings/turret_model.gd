@@ -81,6 +81,7 @@ const HELD_STATES: Array[String] = ["loading", "charging", "ready"]
 # 子类若需额外语义(如同状态早退、或无论状态变化都要刷新表现),覆写并调用 super。
 func set_state(in_state: String):
 	_state = in_state
+	%drive.set_state(in_state)
 	_apply_ammo_delta()
 	match in_state:
 		"loading":

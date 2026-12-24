@@ -622,6 +622,8 @@ func _bind_display_bag():
 	if building and building.has_method(&"get_display_bag"):
 		display_bag = building.get_display_bag()
 	building_model.bind_bag(display_bag)
+	if building_model.has_method(&"bind_outputs"):
+		building_model.bind_outputs(building.output_bags if building is Workshop else {})
 
 # 本建筑模型里**绑在 in_bag 上**的那只 ItemStack(料堆 / 备弹垛);该仓没有可见料堆 → null。
 # 必须按"哪只仓在动"来取,不能取模型里第一只:多仓建筑(工坊有输入/产出好几只仓)的第一只

@@ -4,11 +4,15 @@ extends WorkshopModel
 @onready var content_stack: ItemStack = $content_stack
 
 func _ready():
-	super._ready()
-	content_stack.per_row = 3
-	content_stack.layer_count = 3
-	content_stack.row_spacing = 1.05
-	content_stack.layer_spacing = 1.2
+	# The workbench is rigid. Only the crank moves.
+	set_process(false)
+
+func set_state(in_state: String):
+	%drive.set_state(in_state)
 
 func bind_bag(in_bag: Bag):
 	content_stack.bind(in_bag)
+
+func bind_outputs(in_outputs: Dictionary):
+	$pickaxes.bind(in_outputs.get("pickaxe"))
+	$hammers.bind(in_outputs.get("hammer"))
