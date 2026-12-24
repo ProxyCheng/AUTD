@@ -3,6 +3,7 @@ extends Control
 
 # Inspector type keys map to the same artwork as the HUD and build cards.
 const ICONS: Dictionary = {
+	"building_kit": preload("res://runtime/frontend/ui/icons/building_kit.svg"),
 	"hammer": preload("res://runtime/frontend/ui/icons/build.svg"),
 	"log": preload("res://runtime/frontend/ui/icons/log.svg"),
 	"stone": preload("res://runtime/frontend/ui/icons/stone.svg"),

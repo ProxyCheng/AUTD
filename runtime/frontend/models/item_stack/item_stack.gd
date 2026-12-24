@@ -21,6 +21,7 @@ extends Node3D
 # item_type → 道具模型场景路径(推导自类型键,路径约定见 AGENTS §5.2/§8)。
 # 未在表中的类型视为无模型,不显示内容。
 const ITEM_MODEL_SCENES: Dictionary = {
+	"building_kit": "res://runtime/frontend/models/item_stack/building_kit.tscn",
 	"arrow": "res://runtime/frontend/models/entities/arrow/arrow.tscn",
 	"cannonball": "res://runtime/frontend/models/entities/cannonball/cannonball.tscn",
 	"log": "res://runtime/frontend/models/entities/log/log.tscn",

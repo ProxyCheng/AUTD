@@ -72,14 +72,13 @@ func _highlight_card(in_type: String):
 	%build_hint.text = HINTS.get(in_type, "Choose a building")
 	if ConstructionSite.COSTS.has(in_type):
 		var cost := ConstructionSite.COSTS[in_type]
-		%build_hint.text = tr("Logs %d   Stone %d   Builders 1-%d") % [cost.x, cost.y, ConstructionSite.POSTS.size()] + "   /   " + tr(HINTS[in_type])
+		%build_hint.text = tr("Building kits %d   Builders 1-%d") % [cost.x, ConstructionSite.POSTS.size()] + "   /   " + tr(HINTS[in_type])
 	%rotate_left.disabled = in_type.is_empty()
 	%rotate_right.disabled = in_type.is_empty()
 	for card: BuildingCard in %cards.get_children():
 		card.set_selected(card.name == "card_%s" % in_type)
 
 func enter():
-	%battle_hud.show_build_materials(true)
 	_highlight_card("")
 	_hide_preview()
 	%map.set_grid_visible(true)
@@ -215,7 +214,6 @@ func _apply_preview_shape(in_axis: Vector2i):
 	building_model.set_input_side(Vector3(input_direction.x, 0.0, input_direction.y))
 
 func leave():
-	%battle_hud.show_build_materials(false)
 	placement_filter = Callable()
 	_highlight_card("")
 	%map.set_grid_visible(false)

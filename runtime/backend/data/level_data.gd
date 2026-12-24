@@ -14,6 +14,7 @@ var map: MapData
 @export var wave_break: float = 10.0
 @export var base_lives: int = 3
 @export var cannonball_reward: int = 0
+@export_range(0, 100, 1, "or_greater") var building_kit_reward: int = 0
 
 # Empty plans keep editor and sandbox maps unrestricted.
 @export var starting_tech: Array[String] = []

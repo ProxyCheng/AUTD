@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.88, 0.49, 0.19, 1)
+
+[sub_resource type="StandardMaterial3D" id="strap"]
+albedo_color = Color(0.086, 0.61, 0.59, 1)
+
+[sub_resource type="StandardMaterial3D" id="lid"]
+albedo_color = Color(1, 0.76, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="case"]
+material = SubResource("wood")
+size = Vector3(0.16, 0.12, 0.28)
+
+[sub_resource type="BoxMesh" id="top"]
+material = SubResource("lid")
+size = Vector3(0.17, 0.024, 0.29)
+
+[sub_resource type="BoxMesh" id="band"]
+material = SubResource("strap")
+size = Vector3(0.176, 0.152, 0.034)
+
+[node name="building_kit" type="Node3D"]
+
+[node name="crate" type="MeshInstance3D" parent="."]
+mesh = SubResource("case")
+
+[node name="lid" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.072, 0)
+mesh = SubResource("top")
+
+[node name="front" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.012, 0.085)
+mesh = SubResource("band")
+
+[node name="back" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.012, -0.085)
+mesh = SubResource("band")

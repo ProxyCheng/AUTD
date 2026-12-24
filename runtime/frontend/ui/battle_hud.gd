@@ -80,7 +80,7 @@ var _inventory_pending: bool = false
 var _population_pending: bool = false
 
 @onready var _rates: Array[Button] = [%pause, %normal, %fast, %faster]
-@onready var _stocks: Array[Label] = [%log, %stone, %arrow, %cannonball, %axe, %pickaxe]
+@onready var _stocks: Array[Label] = [%building_kit, %log, %stone, %arrow, %cannonball, %axe, %pickaxe]
 
 func _ready():
 	%language.text = "EN / \u4e2d"
@@ -177,6 +177,8 @@ func _refresh_inventory():
 		return
 	var totals: Dictionary[String, int] = {} # Item type to stored units, excluding cargo.
 	for bag: Bag in _level.logistics.bags.values():
+		if bag.get_parent() is ConstructionSite:
+			continue
 		for item: BagItem in bag.items:
 			totals[item.item_type] = totals.get(item.item_type, 0) + item.count
 	for label: Label in _stocks:
@@ -251,6 +253,8 @@ func _refresh_wave():
 		if _stage == 0:
 			hint = "%d left   /   The ferry is in sight!" if gate.wave == gate.wave_count else "%d left   /   Hold the bend"
 		%tip.text = tr(hint) % gate.remaining
+	elif _reward_wave > 0 and gate.building_kit_reward > 0:
+		%tip.text = tr("Wave %d   +%d shells   +%d kits") % [_reward_wave, _reward_amount, gate.building_kit_reward]
 	elif _reward_wave > 0:
 		%tip.text = tr("Wave %d cleared!   +%d cannonballs at base") % [_reward_wave, _reward_amount]
 	_queue_population()
@@ -299,13 +303,6 @@ func setup_campaign(in_stage: int, in_furthest: int):
 	_briefing = _stage > 0
 	_refresh_islands()
 	_refresh_dispatch()
-
-func show_build_materials(in_show: bool):
-	if _stage != 0:
-		return
-	for item: Control in [%log_icon, %log, %stone_icon, %stone]:
-		item.visible = in_show
-	%stock.size.x = 356.0 if in_show else %defense.size.x
 
 func _refresh_islands():
 	if _stage < 0:

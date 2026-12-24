@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://runtime/frontend/ui/battle_hud.gd" id="logic"]
 [ext_resource type="Theme" path="res://runtime/frontend/ui/foundry_theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/log.svg" id="log"]
+[ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/building_kit.svg" id="kit"]
 [ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/stone.svg" id="stone"]
 [ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/arrow.svg" id="arrow"]
 [ext_resource type="Texture2D" path="res://runtime/frontend/ui/icons/cannonball.svg" id="cannonball"]
@@ -34,7 +35,20 @@ offset_bottom = 66.0
 [node name="row" type="HBoxContainer" parent="stock"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
+
+[node name="kit_icon" type="TextureRect" parent="stock/row"]
+layout_mode = 2
+texture = ExtResource("kit")
+stretch_mode = 5
+tooltip_text = "Building kits arrive between waves."
+
+[node name="building_kit" type="Label" parent="stock/row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0"
 
 [node name="log_icon" type="TextureRect" parent="stock/row"]
 unique_name_in_owner = true
@@ -45,7 +59,7 @@ tooltip_text = "Logs in storage"
 
 [node name="log" type="Label" parent="stock/row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(30, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "0"
@@ -59,7 +73,7 @@ tooltip_text = "Stone in storage"
 
 [node name="stone" type="Label" parent="stock/row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(30, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "0"
@@ -73,7 +87,7 @@ tooltip_text = "Arrows in storage"
 
 [node name="arrow" type="Label" parent="stock/row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(30, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "0"
@@ -86,7 +100,7 @@ tooltip_text = "Cannonballs in storage"
 
 [node name="cannonball" type="Label" parent="stock/row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(30, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "0"
@@ -100,7 +114,7 @@ tooltip_text = "Axes in storage"
 
 [node name="axe" type="Label" parent="stock/row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(30, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "0"
@@ -114,7 +128,7 @@ tooltip_text = "Pickaxes in storage"
 
 [node name="pickaxe" type="Label" parent="stock/row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(30, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "0"

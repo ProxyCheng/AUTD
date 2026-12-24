@@ -684,11 +684,11 @@ msgstr "第一发炮弹已送达！"
 msgid "Building %d%%   Crew %d/%d"
 msgstr "施工中 %d%%   建筑工 %d/%d"
 
-msgid "Logs %d   Stone %d   Builders 1-%d"
-msgstr "原木 %d   石头 %d   建筑工 1 至 %d 人"
+msgid "Building kits %d   Builders 1-%d"
+msgstr "建材包 %d   建筑工 1 至 %d 人"
 
-msgid "Workers bring materials, then up to three build together. Ammo arrives separately. Stock: %s arrows, %s shells."
-msgstr "工人先运来建材，最多三人合建。弹药另行运送。库存有 %s 支箭、%s 枚炮弹。"
+msgid "Workers bring building kits. Up to three build together. More kits arrive between waves. Ammo: %s arrows, %s shells."
+msgstr "工人运来建材包，最多三人合建。每波间歇补充建材包。库存有 %s 支箭、%s 枚炮弹。"
 
 msgid "Select Back. Once both sites are built, shells will travel to the cannon."
 msgstr "点「返回」。等传送带和火炮都建好，炮弹就会送进火炮。"
@@ -707,4 +707,13 @@ msgstr "即将进入岛屿..."
 
 msgid "ISLAND DEFENSE"
 msgstr "海岛防线"
+
+msgid "Building Kit"
+msgstr "建材包"
+
+msgid "Building kits arrive between waves."
+msgstr "每波间歇，基地会收到新的建材包。"
+
+msgid "Wave %d   +%d shells   +%d kits"
+msgstr "第 %d 波   炮弹 +%d   建材包 +%d"
 

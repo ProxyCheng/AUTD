@@ -256,7 +256,7 @@ func _show_lesson():
 		Lesson.Ammo:
 			_target = hud.get_node("%arrow_icon")
 			_end_target = hud.get_node("%cannonball")
-			_step("Ammo in storage", tr("Workers bring materials, then up to three build together. Ammo arrives separately. Stock: %s arrows, %s shells.") % [hud.get_node("%arrow").text, _end_target.text])
+			_step("Ammo in storage", tr("Workers bring building kits. Up to three build together. More kits arrive between waves. Ammo: %s arrows, %s shells.") % [hud.get_node("%arrow").text, _end_target.text])
 		Lesson.Speed:
 			_target = hud.get_node("%clock")
 			_step("Control time", "Pause to build or inspect. 1x runs at normal speed. 2x and 3x speed up workers and enemies alike.")

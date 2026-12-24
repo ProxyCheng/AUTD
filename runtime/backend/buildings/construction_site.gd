@@ -2,16 +2,16 @@ class_name ConstructionSite
 extends Workshop
 
 # A temporary workshop attached to the planned building, never a map tile.
-# Blueprint -> logs, stone, worker-seconds.
-const COSTS: Dictionary[String, Vector3i] = {
-	"crossbow": Vector3i(2, 0, 6),
-	"cannon": Vector3i(1, 2, 6),
-	"tree_workshop": Vector3i(0, 1, 4),
-	"stone_mine": Vector3i(1, 0, 4),
-	"crafting_workshop": Vector3i(2, 1, 6),
-	"tool_workshop": Vector3i(2, 1, 6),
-	"stockpile": Vector3i(1, 0, 3),
-	"conveyor": Vector3i(0, 1, 3),
+# Blueprint -> building kits, worker-seconds.
+const COSTS: Dictionary[String, Vector2i] = {
+	"crossbow": Vector2i(2, 6),
+	"cannon": Vector2i(3, 6),
+	"tree_workshop": Vector2i(1, 4),
+	"stone_mine": Vector2i(1, 4),
+	"crafting_workshop": Vector2i(3, 6),
+	"tool_workshop": Vector2i(3, 6),
+	"stockpile": Vector2i(1, 3),
+	"conveyor": Vector2i(1, 3),
 }
 const POSTS: Array[Vector2] = [Vector2(0.4, 0.4), Vector2(-0.4, 0.4), Vector2(0.4, -0.4)]
 var _jobs: Array[ManBuildingTask] = []
@@ -35,15 +35,12 @@ func _on_assigned_count_changed():
 func _ready():
 	var cost := COSTS[type]
 	var recipe := RecipeData.new()
-	recipe.workload_per_unit = cost.z
+	recipe.workload_per_unit = cost.y
 	recipe.output = ""
-	for kind: String in ["log", "stone"]:
-		var amount := cost.x if kind == "log" else cost.y
-		if amount > 0:
-			var input := RecipeInputData.new()
-			input.item_type = kind
-			input.count = amount
-			recipe.inputs.append(input)
+	var input := RecipeInputData.new()
+	input.item_type = "building_kit"
+	input.count = cost.x
+	recipe.inputs.append(input)
 	recipes = [recipe]
 	_jobs.resize(POSTS.size())
 	super._ready()
@@ -60,7 +57,7 @@ func _setup_bags():
 		_make_bag("Site_%s" % input.item_type, input.item_type, input.count, true, manning_priority())
 
 func manning_priority() -> int:
-	# One-time deliveries precede an equal-priority factory's recurring refills.
+	# Prefer site deliveries over routine hauling at the same priority.
 	return priority + 1
 
 func _maintain_manning():

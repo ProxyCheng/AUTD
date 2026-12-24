@@ -52,6 +52,7 @@ func _run():
 		_check((guide.tr("1 / 2   Crossbow") == "1 / 2   Crossbow") == (locale == "en"), "translated opening")
 	TranslationServer.set_locale(original_locale)
 	_check(guide.visible and battle.speed == 0.0, "opening pause")
+	_check(hud.get_node("%building_kit").text == "5", "starting building kits shown")
 	await _build(battle, guide, 0)
 	await _check_status_layout(battle)
 	await _exit_build(battle, guide)
@@ -111,7 +112,8 @@ func _run():
 	_check(saw_porter and saw_gunner, "crew hats follow dispatch")
 	_check(level.gate.wave == 2 and guide._unlocked == 1 and battle.speed == 0.0, "first wave held without cannon")
 	await _lesson(guide, "%defense")
-	_check(not hud.get_node("%log").visible and not hud.get_node("%axe_icon").visible, "only ammo shown")
+	_check(not hud.get_node("%log").visible and not hud.get_node("%axe_icon").visible, "production resources hidden")
+	_check(hud.get_node("%building_kit").text == "7", "wave reward replenishes building kits")
 	_check(battle.speed == 2.0, "let the rush approach")
 	for i: int in 1200:
 		level.tick(0.05)

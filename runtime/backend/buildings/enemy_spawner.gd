@@ -17,6 +17,9 @@ var remaining: int = 0
 var finished: bool = false
 var road: Curve2D = null
 var _plan: LevelData = null
+var building_kit_reward: int:
+	get:
+		return _plan.building_kit_reward if _plan else 0
 
 var wave_count: int:
 	get:
@@ -42,7 +45,7 @@ func start_waves(in_plan: LevelData):
 	for i: int in count:
 		assert(in_plan.wave_sizes[i] > 0 and in_plan.wave_intervals[i] > 0.0 and in_plan.wave_health[i] > 0.0)
 	assert(in_plan.enemy_speed > 0.0 and in_plan.base_lives > 0)
-	assert(in_plan.opening_delay >= 0.0 and in_plan.wave_break >= 0.0 and in_plan.cannonball_reward >= 0)
+	assert(in_plan.opening_delay >= 0.0 and in_plan.wave_break >= 0.0 and in_plan.cannonball_reward >= 0 and in_plan.building_kit_reward >= 0)
 	road = Level.current.map.road_between(axis, MainBase.current.axis)
 	_plan = in_plan
 	lives = in_plan.base_lives
@@ -105,5 +108,7 @@ func _on_resolved(in_defeated: bool):
 		return
 	# Supply the next defense through normal hauling, never directly into a turret.
 	var reward := MainBase.current.bag.add_count_of("cannonball", _plan.cannonball_reward)
+	if _plan.building_kit_reward > 0:
+		MainBase.current.bag.add_count_of("building_kit", _plan.building_kit_reward)
 	wave_cleared.emit(wave, reward)
 	_start_wave(_plan.wave_break)

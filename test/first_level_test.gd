@@ -37,12 +37,14 @@ func _construction(in_workers: int):
 	var data := BuildingData.new()
 	data.type = "stockpile"
 	var tile := Vector2i(4, 3)
-	base.remove_count_of("log", base.count_of("log"))
+	base.remove_count_of("building_kit", base.count_of("building_kit"))
+	base.add_count_of("log", 10)
+	base.add_count_of("stone", 10)
 	var store := level.map.start_construction(tile, data) as Stockpile
 	for i: int in 100:
 		level.tick(0.05)
 	_check(store.construction and store.construction.progress == 0.0 and not level.logistics.bags.has(store.bag.id), "no materials, no work or storage")
-	base.add_count_of("log", 1)
+	base.add_count_of("building_kit", 1)
 	var peak := 0
 	for i: int in 800:
 		level.tick(0.05)
@@ -50,8 +52,8 @@ func _construction(in_workers: int):
 			break
 		peak = maxi(peak, store.construction.assigned_count())
 	_check(peak == mini(3, in_workers), "builder limit with %d available" % in_workers)
-	_check(not store.construction and level.logistics.bags.has(store.bag.id) and base.count_of("log") == 0, "paid once and opened")
-	base.add_count_of("log", 1)
+	_check(not store.construction and level.logistics.bags.has(store.bag.id) and base.count_of("building_kit") == 0, "paid once and opened")
+	base.add_count_of("building_kit", 1)
 	var second := level.map.start_construction(Vector2i(3, 3), data)
 	for i: int in 600:
 		level.tick(0.05)
@@ -62,7 +64,17 @@ func _construction(in_workers: int):
 	await process_frame
 	for i: int in 12:
 		level.tick(0.05)
-	_check(base.count_of("log") == 1 and level.labor_manager.assigned_count == 0, "cancel returns materials and releases builders")
+	_check(base.count_of("building_kit") == 1 and level.labor_manager.assigned_count == 0, "cancel returns materials and releases builders")
+	var queued := 0
+	for axis: Vector2i in level.map.cells:
+		if level.map.start_construction(axis, data):
+			queued += 1
+		if queued == 5:
+			break
+	_check(queued == 5, "five sites accepted despite limited kits")
+	for i: int in 320:
+		level.tick(0.05)
+	_check(base.count_of("log") == 10 and base.count_of("stone") == 10, "queued sites leave production materials untouched")
 	level.free()
 	Level.current = null
 	await process_frame
