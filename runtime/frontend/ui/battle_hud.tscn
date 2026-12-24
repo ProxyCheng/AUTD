@@ -38,6 +38,7 @@ alignment = 1
 theme_override_constants/separation = 3
 
 [node name="kit_icon" type="TextureRect" parent="stock/row"]
+unique_name_in_owner = true
 layout_mode = 2
 texture = ExtResource("kit")
 stretch_mode = 5

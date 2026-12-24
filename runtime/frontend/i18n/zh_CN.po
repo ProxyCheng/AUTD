@@ -687,8 +687,8 @@ msgstr "施工中 %d%%   建筑工 %d/%d"
 msgid "Building kits %d   Builders 1-%d"
 msgstr "建材包 %d   建筑工 1 至 %d 人"
 
-msgid "Workers bring building kits. Up to three build together. More kits arrive between waves. Ammo: %s arrows, %s shells."
-msgstr "工人运来建材包，最多三人合建。每波间歇补充建材包。库存有 %s 支箭、%s 枚炮弹。"
+msgid "Stock: %s arrows, %s shells. Workers can deliver ammo early. The tower needs an operator after construction to load and fire."
+msgstr "库存有 %s 支箭、%s 枚炮弹。工人可以提前送弹，箭会先存放在塔里。完工后还要有人值守，弩塔才能装填和射击。"
 
 msgid "Select Back. Once both sites are built, shells will travel to the cannon."
 msgstr "点「返回」。等传送带和火炮都建好，炮弹就会送进火炮。"
@@ -716,4 +716,10 @@ msgstr "每波间歇，基地会收到新的建材包。"
 
 msgid "Wave %d   +%d shells   +%d kits"
 msgstr "第 %d 波   炮弹 +%d   建材包 +%d"
+
+msgid "Building the crossbow"
+msgstr "弩塔怎么建起来？"
+
+msgid "The crossbow costs %d kits. Workers haul them, then 1 to %d workers build it. They return to other jobs when done. More kits arrive between waves."
+msgstr "建弩塔要消耗 %d 个建材包。工人运到后，会有 1 到 %d 人参与施工，完工后才能接其他活。每波间歇会补充建材包。"
 

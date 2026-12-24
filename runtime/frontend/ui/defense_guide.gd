@@ -1,7 +1,7 @@
 class_name DefenseGuide
 extends Control
 
-enum Lesson { Ammo, Speed, Defense, Crew, Tools, Belt }
+enum Lesson { Construction, Ammo, Speed, Defense, Crew, Tools, Belt }
 
 const PRESSURE_POINT: float = 0.47
 const MIN_GROUP: int = 3
@@ -32,7 +32,7 @@ var _actor: LevelActor = null
 var _map_actor: MapActor = null
 var _lessons: Array[Lesson] = []
 var _explained_ammo: bool = false
-var _ammo_tower: Building = null
+var _tutorial_tower: Building = null
 var _end_target: Label = null
 var _target: Control = null
 var _cell: Cell = null
@@ -103,8 +103,8 @@ func _on_mode_changed():
 	elif _actor.mode is RoamingMode and _next_build() < 0:
 		if _unlocked == 1 and not _explained_ammo and _resume_rate > 0.0:
 			_explained_ammo = true
-			_ammo_tower = _find("crossbow").building
-			_lessons.assign([Lesson.Ammo, Lesson.Speed])
+			_tutorial_tower = _find("crossbow").building
+			_lessons.assign([Lesson.Construction, Lesson.Ammo, Lesson.Speed])
 		else:
 			_resume()
 	_refresh()
@@ -253,10 +253,14 @@ func _show_lesson():
 		Lesson.Belt:
 			_cell = _actor.level.map.get_cell(_magazine.axis)
 			_step("Frontline magazine", tr("%d shells are sealed inside. Workers cannot take them. Connect a belt to feed a second cannon before the next wave.") % _magazine.stored_count)
+		Lesson.Construction:
+			_target = hud.get_node("%kit_icon")
+			_end_target = hud.get_node("%building_kit")
+			_step("Building the crossbow", tr("The crossbow costs %d kits. Workers haul them, then 1 to %d workers build it. They return to other jobs when done. More kits arrive between waves.") % [ConstructionSite.COSTS["crossbow"].x, ConstructionSite.POSTS.size()])
 		Lesson.Ammo:
 			_target = hud.get_node("%arrow_icon")
 			_end_target = hud.get_node("%cannonball")
-			_step("Ammo in storage", tr("Workers bring building kits. Up to three build together. More kits arrive between waves. Ammo: %s arrows, %s shells.") % [hud.get_node("%arrow").text, _end_target.text])
+			_step("Ammo in storage", tr("Stock: %s arrows, %s shells. Workers can deliver ammo early. The tower needs an operator after construction to load and fire.") % [hud.get_node("%arrow").text, _end_target.text])
 		Lesson.Speed:
 			_target = hud.get_node("%clock")
 			_step("Control time", "Pause to build or inspect. 1x runs at normal speed. 2x and 3x speed up workers and enemies alike.")
@@ -285,8 +289,8 @@ func _refresh():
 		if safe.has_area():
 			_actor.get_camera().reveal_tile(_cell.axis, safe)
 	var focus: Building = _cell.building if _cell else null
-	if not _lessons.is_empty() and _lessons.front() == Lesson.Ammo and is_instance_valid(_ammo_tower):
-		focus = _ammo_tower
+	if not _lessons.is_empty() and _lessons.front() in [Lesson.Construction, Lesson.Ammo] and is_instance_valid(_tutorial_tower):
+		focus = _tutorial_tower
 	_map_actor.set_building_pin(&"tutorial", focus)
 
 func _refresh_step():
@@ -590,10 +594,10 @@ func _update_focus():
 		var home := Vector2(_panel_home.x, size.y - %panel.size.y - 24.0) if _actor.mode is RoamingMode else _panel_home
 		_place_hint(home, Rect2())
 		return
-	# Pair the island-wide count with the actual tower's empty ammo badge.
+	# Keep the site badge visible alongside the relevant inventory.
 	var notice_radius := 0.0
-	if not _lessons.is_empty() and _lessons.front() == Lesson.Ammo and is_instance_valid(_ammo_tower):
-		var actor := _actor.get_building_actor(_ammo_tower)
+	if not _lessons.is_empty() and _lessons.front() in [Lesson.Construction, Lesson.Ammo] and is_instance_valid(_tutorial_tower):
+		var actor := _actor.get_building_actor(_tutorial_tower)
 		if actor:
 			var notice: Control = actor.get_node("%notice")
 			if notice.is_visible_in_tree():

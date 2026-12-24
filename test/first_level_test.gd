@@ -12,6 +12,7 @@ func _initialize():
 	_run.call_deferred()
 
 func _run():
+	await _stage_arrows()
 	await _construction(1)
 	await _construction(5)
 	await _follow_road()
@@ -24,6 +25,29 @@ func _run():
 	await _later_island(2, false)
 	print("RESULT failed=", _failed)
 	quit(_failed)
+
+func _stage_arrows():
+	seed(42)
+	var level := Level.new()
+	Level.current = level
+	root.add_child(level)
+	level.map.load_data(PLAN.map)
+	var base := MainBase.current.bag
+	base.remove_count_of("building_kit", base.count_of("building_kit"))
+	var arrows := base.count_of("arrow")
+	var data := BuildingData.new()
+	data.type = "crossbow"
+	var tower := level.map.start_construction(Vector2i(4, 3), data) as Crossbow
+	for i: int in 400:
+		level.tick(0.05)
+	_check(tower.construction and tower.input_bag.count > 0, "arrows arrive before kits")
+	_check(tower.progress == 0.0 and tower.state == "idle" and tower.input_bag.count + base.count_of("arrow") == arrows, "unfinished tower stores arrows without loading")
+	level.map.remove_building(tower.axis)
+	await process_frame
+	_check(base.count_of("arrow") == arrows, "cancel returns staged arrows")
+	level.free()
+	Level.current = null
+	await process_frame
 
 func _construction(in_workers: int):
 	seed(42)
