@@ -164,8 +164,16 @@ func _run():
 		guide.get_node("%skip").pressed.emit()
 		_check(mode._allows_placement(Vector2i(3, 3)), "skip releases placement restriction")
 		if manual_pause:
+			camera = battle.get_camera()
+			mode._update_preview(camera.unproject_position(Vector3(3, 0, 3)))
+			_check(battle._cursor == Input.CURSOR_CAN_DROP, "valid placement cursor")
+			mode.placement_filter = func(in_axis: Vector2i) -> bool: return in_axis == Vector2i.ZERO
+			mode._update_preview(camera.unproject_position(Vector3(3, 0, 3)))
+			_check(battle._cursor == Input.CURSOR_FORBIDDEN, "restricted placement cursor")
 			_check_orbit(battle.get_camera())
+			_check(battle._cursor == Input.CURSOR_FORBIDDEN, "release restores placement cursor")
 		battle.set_mode(&"roaming")
+		_check(battle._cursor == Input.CURSOR_ARROW, "normal pointer after building")
 		_check(battle.speed == (0.0 if manual_pause else 1.0), "skip respects speed choice")
 	_check_replacement(battle)
 	battle.queue_free()
@@ -312,6 +320,7 @@ func _camera_drag(in_from: Vector2, in_to: Vector2, in_shift: bool = false, in_d
 	button.pressed = true
 	button.position = in_from
 	root.push_input(button, true)
+	_check(current_scene._cursor == (Input.CURSOR_MOVE if in_shift else Input.CURSOR_DRAG), "camera gesture cursor")
 	var motion := InputEventMouseMotion.new()
 	motion.position = in_to
 	motion.relative = in_to - in_from
@@ -324,6 +333,17 @@ func _check_orbit(in_camera: CameraController):
 	var center := root.get_visible_rect().get_center()
 	var focus := in_camera.ground_point_from_screen(center)
 	var home := in_camera.global_transform
+	for fps: int in [30, 60, 120]:
+		for i: int in fps:
+			in_camera._keyboard_turn(1.0 / fps, 1.0 if i < 2 else 0.0, 1 if i == 0 else 0)
+		_check(absf(in_camera.rotation.y - home.basis.get_euler().y - PI / 4.0) < 0.001, "tap turns 45 degrees at %d fps" % fps)
+		in_camera._keyboard_turn(0.5, 0.0, -1)
+		_check(in_camera.ground_point_from_screen(center).distance_to(focus) < 0.001 and absf(in_camera.rotation.y - home.basis.get_euler().y) < 0.001, "reverse tap returns to focus")
+	in_camera._keyboard_turn(0.5, -1.0, -1)
+	var held := in_camera.rotation.y
+	in_camera._keyboard_turn(0.1, 0.0, 0)
+	_check(held < home.basis.get_euler().y - PI / 4.0 and is_equal_approx(in_camera.rotation.y, held), "hold turns freely without drift")
+	in_camera.reset_view()
 	var taps: Array[Vector2] = []
 	var record := func(in_point: Vector2): taps.append(in_point)
 	in_camera.tapped.connect(record)

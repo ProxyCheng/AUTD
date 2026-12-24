@@ -2,6 +2,14 @@ class_name BuildingMode
 extends Mode
 
 signal blueprint_changed()
+signal placement_cursor_changed(shape: Input.CursorShape)
+
+var _placement_cursor: Input.CursorShape = Input.CURSOR_ARROW:
+	set(in_shape):
+		if _placement_cursor == in_shape:
+			return
+		_placement_cursor = in_shape
+		placement_cursor_changed.emit(in_shape)
 
 const PREVIEW_TRANSPARENCY: float = 0.28
 const VALID: Color = Color("80ffe2")
@@ -141,6 +149,7 @@ func _apply_preview_direction():
 	_preview_holder.look_at(_preview_holder.global_position + Vector3(_placement_direction.x, 0, _placement_direction.y), Vector3.UP)
 
 func _hide_preview():
+	_placement_cursor = Input.CURSOR_ARROW
 	if _preview_holder:
 		_preview_holder.hide()
 	%footprint.hide()
@@ -156,6 +165,7 @@ func _update_preview(in_screen_position: Vector2):
 		return
 	_preview_holder.position = Vector3(axis.x, 0, axis.y)
 	_can_place = _allows_placement(axis)
+	_placement_cursor = Input.CURSOR_CAN_DROP if _can_place else Input.CURSOR_FORBIDDEN
 	_preview_holder.visible = _can_place
 	if _can_place:
 		_apply_preview_shape(axis)

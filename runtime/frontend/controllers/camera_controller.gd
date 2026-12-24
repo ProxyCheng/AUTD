@@ -5,7 +5,7 @@ class_name CameraController
 var move_speed: float = 5
 
 @export
-var rotation_speed: float = 2
+var rotation_speed: float = 3.0
 
 @export
 var smooth_movement: bool = true
@@ -20,6 +20,7 @@ const MIN_HEIGHT: float = 2.1
 const BASE_ASPECT: float = 16.0 / 9.0
 const MIN_PITCH: float = 34.0
 const MAX_PITCH: float = 78.0
+const TURN_STEP: float = PI / 4.0
 @export_range(0.1, 0.6, 0.01) var orbit_degrees_per_pixel: float = 0.24
 
 # —— 触屏手势 ——
@@ -42,7 +43,7 @@ var _map_size: Vector2i = Vector2i.ZERO
 var _height: float = 0.0
 var _anchor: Vector2 = Vector2.ZERO
 var _velocity: Vector3 = Vector3.ZERO
-var _turn: float = 0.0
+var _turn_remaining: float = 0.0
 var _mouse: MouseButton = MOUSE_BUTTON_NONE
 var _orbiting: bool = false
 var _pointers: Dictionary[int, Vector2] = {} # World pointer to viewport position.
@@ -61,6 +62,7 @@ var _initialized: bool = false
 signal viewing_axis_changed(new_axis: Dictionary[Vector2i, bool], old_axis: Dictionary[Vector2i, bool])
 # 点击世界(未拖动的单指触摸 / 鼠标左键):由 LevelActor 转发给当前 Mode。
 signal tapped(screen_position: Vector2)
+signal drag_cursor_changed(shape: Input.CursorShape)
 
 # Expand vertically on narrower screens without moving the camera's ground focus.
 func _on_size_changed():
@@ -101,7 +103,8 @@ func _stop():
 	_mouse = MOUSE_BUTTON_NONE
 	_orbiting = false
 	_velocity = Vector3.ZERO
-	_turn = 0.0
+	_turn_remaining = 0.0
+	drag_cursor_changed.emit(Input.CURSOR_ARROW)
 	_height = global_position.y
 
 func _notification(in_what: int):
@@ -136,6 +139,8 @@ func _unhandled_input(in_event: InputEvent):
 				_mouse = in_event.button_index
 				_orbiting = not in_event.shift_pressed if _mouse == MOUSE_BUTTON_MIDDLE else in_event.alt_pressed
 				_begin(MOUSE_POINTER, in_event.position)
+				if _pointer_dragged:
+					drag_cursor_changed.emit(Input.CURSOR_DRAG if _orbiting else Input.CURSOR_MOVE)
 				if _mouse == MOUSE_BUTTON_MIDDLE and _orbiting and in_event.double_click:
 					_orbit(_home.basis)
 				if _orbiting:
@@ -151,6 +156,7 @@ func _input(in_event: InputEvent):
 		_end(MOUSE_POINTER, in_event.position, _mouse == MOUSE_BUTTON_LEFT and not in_event.canceled)
 		_mouse = MOUSE_BUTTON_NONE
 		_orbiting = false
+		drag_cursor_changed.emit(Input.CURSOR_ARROW)
 	elif in_event is InputEventScreenDrag and _pointers.has(in_event.index):
 		_move(in_event.index, in_event.position)
 	elif in_event is InputEventScreenTouch and not in_event.pressed and _pointers.has(in_event.index):
@@ -166,16 +172,28 @@ func _process(in_delta: float):
 		var speed := move_speed * global_position.y / _home.origin.y
 		var motion := Vector3(input.x, 0, input.y).rotated(Vector3.UP, rotation.y) * speed
 		_velocity = _velocity.lerp(motion, weight)
-		_turn = lerpf(_turn, Input.get_axis(&"rotate_right", &"rotate_left") * rotation_speed, weight)
 		if _velocity.length_squared() > 0.000001:
 			global_position += _velocity * in_delta
-		if absf(_turn) > 0.0001:
-			var center := get_viewport().get_visible_rect().get_center()
-			_adjust(center, center, global_position.y, _turn * in_delta)
+		var left := Input.is_action_just_pressed(&"rotate_left")
+		var right := Input.is_action_just_pressed(&"rotate_right")
+		_keyboard_turn(in_delta, Input.get_axis(&"rotate_right", &"rotate_left"), int(left) - int(right))
 		if not is_equal_approx(_height, global_position.y):
 			_adjust(_anchor, _anchor, lerpf(global_position.y, _height, weight), 0.0)
 		_constrain()
 	_update_viewing_axis()
+
+# A tap commits one eighth of a turn. Holding past that angle rotates freely.
+func _keyboard_turn(in_delta: float, in_direction: float, in_press: int):
+	_turn_remaining += TURN_STEP * in_press
+	var step := rotation_speed * in_delta
+	var angle := in_direction * step
+	if not is_zero_approx(_turn_remaining):
+		if is_zero_approx(in_direction) or in_direction * _turn_remaining < 0.0:
+			angle = clampf(_turn_remaining, -step, step)
+		_turn_remaining = move_toward(_turn_remaining, 0.0, step)
+	if not is_zero_approx(angle):
+		var center := get_viewport().get_visible_rect().get_center()
+		_adjust(center, center, global_position.y, angle)
 
 func _zoom(in_anchor: Vector2, in_ticks: float):
 	_anchor = in_anchor
@@ -222,7 +240,7 @@ func _constrain():
 func _begin(in_index: int, in_position: Vector2):
 	if _pointers.is_empty():
 		_height = global_position.y
-		_turn = 0.0
+		_turn_remaining = 0.0
 		_velocity = Vector3.ZERO
 		_pointer_start = in_position
 		_pointer_dragged = _mouse == MOUSE_BUTTON_MIDDLE or _orbiting
@@ -256,6 +274,8 @@ func _move(in_index: int, in_position: Vector2):
 				return
 			previous = _pointer_start
 			_pointer_dragged = true
+			if in_index == MOUSE_POINTER:
+				drag_cursor_changed.emit(Input.CURSOR_MOVE)
 		_adjust(previous, in_position, global_position.y, 0.0)
 	elif _pointers.size() == 2:
 		_pinch()

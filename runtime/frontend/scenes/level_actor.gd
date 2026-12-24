@@ -1,6 +1,17 @@
 class_name LevelActor
 extends Node
 
+const CURSORS: Dictionary[Input.CursorShape, Texture2D] = { # Gesture or placement state to artwork.
+	Input.CURSOR_ARROW: preload("res://runtime/frontend/ui/cursors/pointer.svg"),
+	Input.CURSOR_MOVE: preload("res://runtime/frontend/ui/cursors/pan.svg"),
+	Input.CURSOR_DRAG: preload("res://runtime/frontend/ui/cursors/orbit.svg"),
+	Input.CURSOR_CAN_DROP: preload("res://runtime/frontend/ui/cursors/place.svg"),
+	Input.CURSOR_FORBIDDEN: preload("res://runtime/frontend/ui/cursors/blocked.svg"),
+}
+var _drag_cursor: Input.CursorShape = Input.CURSOR_ARROW
+var _placement_cursor: Input.CursorShape = Input.CURSOR_ARROW
+var _cursor: Input.CursorShape = Input.CURSOR_ARROW
+
 const CAMPAIGN: Array[LevelData] = [
 	preload("res://runtime/configs/level0.tres"),
 	preload("res://runtime/configs/level1.tres"),
@@ -190,7 +201,32 @@ func set_mode(in_mode_id: StringName):
 func _enter_tree():
 	BattleHud.setup_language()
 
+func _on_drag_cursor_changed(in_shape: Input.CursorShape):
+	_drag_cursor = in_shape
+	_refresh_cursor()
+
+func _on_placement_cursor_changed(in_shape: Input.CursorShape):
+	_placement_cursor = in_shape
+	_refresh_cursor()
+
+func _refresh_cursor(in_force: bool = false):
+	var shape := _drag_cursor if _drag_cursor != Input.CURSOR_ARROW else _placement_cursor
+	if not in_force and shape == _cursor:
+		return
+	_cursor = shape
+	var centered := shape == Input.CURSOR_DRAG or shape == Input.CURSOR_MOVE
+	var hotspot := Vector2(18, 18) if centered else Vector2(3, 3)
+	if DisplayServer.get_name() != "headless":
+		Input.set_custom_mouse_cursor(CURSORS[shape], Input.CURSOR_ARROW, hotspot)
+
+func _exit_tree():
+	if DisplayServer.get_name() != "headless":
+		Input.set_custom_mouse_cursor(null)
+
 func _ready():
+	get_camera().drag_cursor_changed.connect(_on_drag_cursor_changed)
+	%building.placement_cursor_changed.connect(_on_placement_cursor_changed)
+	_refresh_cursor(true)
 	assert(level_data)
 	_stage = CAMPAIGN.find(level_data)
 	if _stage >= 0:
@@ -275,6 +311,7 @@ func _on_battle_finished(in_won: bool):
 		mode.leave()
 		mode = null
 	get_camera().set_process(false)
+	_on_drag_cursor_changed(Input.CURSOR_ARROW)
 	set_process(false)
 
 func _process(in_delta: float):
