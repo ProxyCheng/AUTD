@@ -123,6 +123,16 @@ func _init():
 	buffer.store(9)
 	level.logistics.tick(DELTA)
 	_check("only top up missing units", buffer.bag.incoming == 1)
+	buffer.bag.set_limit(true, false, 10)
+	_check("belt respects pending delivery", not buffer.can_accept("stone"))
+	buffer.bag.set_limit(false, false, 0)
+	_check("cancel refill opens one belt slot", buffer.bag.incoming == 0 and buffer.can_accept("stone"))
+	_check("belt capped", buffer.accept_from(source.bag, "stone", 5) == 1 and not buffer.can_accept("stone"))
+	source.bag.set_limit(false, true, 10)
+	source.bag.set_limit(true, true, 9)
+	_check("worker reserve", source.bag.available_to_provide("stone") == 1)
+	_check("belt reserve", source.provide_to(buffer.bag, "stone", 5) == 2 and not source.can_provide("stone"))
+	_check("cannot set invalid reserve", not source.bag.set_limit(false, true, -1))
 	buffer.set_policy("balanced")
 	level.map.remove_building(source.axis)
 	level.map.remove_building(buffer.axis)
@@ -133,6 +143,9 @@ func _init():
 func _check_dispatch():
 	var manager := level.labor_manager
 	var tower := _place(Vector2i(6, 6), "crossbow", Vector2i.RIGHT) as Crossbow
+	tower.input_bag.set_limit(false, false, 0)
+	tower.input_bag.set_limit(true, false, 1)
+	_check("tower belt only", not tower.input_bag.is_understocked() and tower.can_accept("arrow"))
 	var origin := Bag.new()
 	var depot := Bag.new()
 	depot.transport_priority = tower.input_bag.transport_priority
@@ -142,6 +155,7 @@ func _check_dispatch():
 	var later := LaborManager.TaskRecord.new(ammo, 1)
 	_check("dry tower wins tie", manager._record_comes_first(later, earlier))
 	tower.input_bag.add_count(1)
+	_check("tower stops at belt target", not tower.can_accept("arrow"))
 	_check("restocked tower respects FIFO", manager._record_comes_first(earlier, later))
 	tower.priority += 1
 	_check("queued delivery follows priority", manager._record_comes_first(later, earlier))

@@ -140,6 +140,8 @@ func _advance():
 func _take_one() -> bool:
 	if not is_instance_valid(source_bag) or not is_instance_valid(escrow):
 		return false
+	if source_bag.count_of(item_type) <= source_bag.reserve(false):
+		return false
 	if source_bag.move_to(escrow, item_type, 1) <= 0:
 		return false
 	item_departed.emit(moved)

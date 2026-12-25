@@ -65,6 +65,32 @@ func _run() -> void:
 	if not goods.disabled:
 		failed += 1
 	storage.unbind()
+	var limits := components.get_node("transport_limits") as InspectorComponent
+	limits.bind(pile)
+	var fill := limits.get_node("%worker_fill") as HSlider
+	var keep := limits.get_node("%belt_keep") as HSlider
+	fill.value = 7
+	keep.value = 3
+	if pile.bag.refill_target(false) != 7 or pile.bag.reserve(true) != 3:
+		failed += 1
+	var shop := CraftingWorkshop.new()
+	shop.load_data(BuildingData.new(), tile)
+	root.add_child(shop)
+	limits.bind(shop)
+	var cargo := limits.get_node("%cargo") as OptionButton
+	for index: int in shop.get_transfer_bags().size():
+		var bag := shop.get_transfer_bags()[index]
+		cargo.item_selected.emit(index)
+		if bag.is_pure_demand():
+			fill.value = 4
+			if bag.refill_target(false) != 4 or keep.get_parent().visible:
+				failed += 1
+		else:
+			keep.value = 2
+			if bag.reserve(true) != 2 or fill.get_parent().visible:
+				failed += 1
+	limits.unbind()
+	shop.free()
 	pile.free()
 	tile.free()
 	for child in components.get_children():

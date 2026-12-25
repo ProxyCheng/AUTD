@@ -166,7 +166,7 @@ func refresh_policy(in_bag: Bag):
 		return
 	# Replan unstarted deliveries only. Workers already carrying goods finish.
 	for task: TransportTask in _tasks.keys():
-		if task.dest_bag == in_bag and not manager.has_assigned_workers(task):
+		if (task.dest_bag == in_bag or task.source_bag == in_bag) and not manager.has_assigned_workers(task):
 			manager.cancel_task(task)
 
 func _schedule_transports():
@@ -186,7 +186,7 @@ func _schedule_transports():
 	for demand_entry: Bag in demands:
 		if spawned >= MAX_SPAWNS_PER_TICK:
 			break
-		var target := demand_entry.preferred_max_count if demand_entry.is_pure_demand() else demand_entry.preferred_min_count
+		var target := demand_entry.refill_target(false)
 		var available := target - demand_entry.count - demand_entry.incoming
 		if available <= 0:
 			continue
@@ -215,7 +215,7 @@ func find_nearest_bag(in_item_type: String, in_from: Vector2, in_need_stock: boo
 	var best_priority: int = 0
 	var best_distance: float = INF
 	for bag: Bag in bags.values():
-		if in_need_stock and not bag.can_provide(in_item_type):
+		if in_need_stock and (not bag.can_provide(in_item_type) or bag.count <= bag.reserve(false)):
 			continue
 		if not in_need_stock and not bag.can_accept(in_item_type):
 			continue
@@ -245,9 +245,9 @@ func _find_source(in_demand: Bag) -> Bag:
 		if candidate == in_demand:
 			continue
 		# A replenishing buffer must never pull from another such buffer.
-		if not in_demand.is_pure_demand() and candidate.preferred_min_count > 0:
+		if not in_demand.is_pure_demand() and candidate.refill_target(false) > 0:
 			continue
-		if not candidate.can_provide(in_demand.item_type):
+		if candidate.available_to_provide(in_demand.item_type) <= 0:
 			continue
 		var distance: float = candidate.access_position.distance_to(in_demand.access_position)
 		if best == null or candidate.withdraw_priority > best_priority \

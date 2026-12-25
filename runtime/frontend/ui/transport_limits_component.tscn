@@ -1,0 +1,130 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://runtime/frontend/ui/transport_limits_component.gd" id="1_limits"]
+
+[node name="TransportLimitsComponent" type="VBoxContainer"]
+theme_override_constants/separation = 5
+script = ExtResource("1_limits")
+
+[node name="heading" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="cargo" type="OptionButton" parent="heading"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+
+[node name="quantity" type="Label" parent="heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.54, 0.89, 0.84, 1)
+
+[node name="worker_fill_row" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="title" type="Label" parent="worker_fill_row"]
+custom_minimum_size = Vector2(102, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Workers fill to"
+
+[node name="worker_fill" type="HSlider" parent="worker_fill_row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+scrollable = false
+
+[node name="worker_fill_value" type="Label" parent="worker_fill_row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 0)
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.81, 0.41, 1)
+
+[node name="belt_fill_row" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="title" type="Label" parent="belt_fill_row"]
+custom_minimum_size = Vector2(102, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Belt fills to"
+
+[node name="belt_fill" type="HSlider" parent="belt_fill_row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+scrollable = false
+
+[node name="belt_fill_value" type="Label" parent="belt_fill_row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 0)
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.81, 0.41, 1)
+
+[node name="worker_keep_row" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="title" type="Label" parent="worker_keep_row"]
+custom_minimum_size = Vector2(102, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Workers leave"
+
+[node name="worker_keep" type="HSlider" parent="worker_keep_row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+scrollable = false
+
+[node name="worker_keep_value" type="Label" parent="worker_keep_row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 0)
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.81, 0.41, 1)
+
+[node name="belt_keep_row" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="title" type="Label" parent="belt_keep_row"]
+custom_minimum_size = Vector2(102, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Belt leaves"
+
+[node name="belt_keep" type="HSlider" parent="belt_keep_row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+scrollable = false
+
+[node name="belt_keep_value" type="Label" parent="belt_keep_row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 0)
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.81, 0.41, 1)
+
+[node name="hint" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.7, 0.8, 0.84, 1)

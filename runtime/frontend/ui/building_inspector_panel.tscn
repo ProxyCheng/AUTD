@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://runtime/frontend/ui/transport_limits_component.tscn" id="limits"]
+
 [ext_resource type="Script" path="res://runtime/frontend/ui/building_inspector_panel.gd" id="1_bip"]
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/attack_preference_component.tscn" id="2_pref"]
 [ext_resource type="PackedScene" path="res://runtime/frontend/ui/stockpile_content_component.tscn" id="3_stock"]
@@ -180,6 +182,8 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="StockpileContent" parent="Scroll/Components" instance=ExtResource("3_stock")]
+
+[node name="transport_limits" parent="Scroll/Components" instance=ExtResource("limits")]
 
 [node name="StorageContent" parent="Scroll/Components" instance=ExtResource("10_storage")]
 

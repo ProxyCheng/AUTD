@@ -93,6 +93,7 @@ func set_policy(in_policy: String) -> bool:
 		return true
 	_policy = in_policy
 	bag.preferred_min_count = BUFFER if _policy == "collect" else 0
+	bag.set_limit(false, false, bag.preferred_min_count)
 	bag.preferred_max_count = 0 if _policy == "distribute" else CAPACITY
 	bag.deposit_priority = Bag.DEPOSIT_FIRST if _policy == "collect" else 0
 	bag.withdraw_priority = Bag.WITHDRAW_FIRST + 1 if _policy == "distribute" else 0

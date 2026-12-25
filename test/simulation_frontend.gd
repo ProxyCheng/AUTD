@@ -57,6 +57,15 @@ func _execute(in_fields: PackedStringArray) -> bool:
 	if not cell:
 		return false
 	match action:
+		"limit":
+			if not cell.building or in_fields.size() != 9 or not in_fields[8].is_valid_int():
+				return false
+			if in_fields[6] not in ["belt", "worker"] or in_fields[7] not in ["fill", "keep"]:
+				return false
+			for bag: Bag in cell.building.get_transfer_bags():
+				if bag.item_type == in_fields[5]:
+					return bag.set_limit(in_fields[6] == "belt", in_fields[7] == "keep", in_fields[8].to_int())
+			return false
 		"goods", "policy":
 			var pile := cell.building as Stockpile
 			if not pile or in_fields.size() != 6:

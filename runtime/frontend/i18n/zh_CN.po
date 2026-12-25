@@ -756,8 +756,8 @@ msgstr "优先分发"
 msgid "Accept deliveries and supply nearby requests."
 msgstr "接收送来的物资，按需供货。"
 
-msgid "Refill to %d when workers are free."
-msgstr "工人空闲时主动补到 %d 件。"
+msgid "Prefer this storage for deliveries."
+msgstr "工人卸货时优先选择这里。"
 
 msgid "Supply requests before the base."
 msgstr "有需求时，工人优先从这里取货，再去基地。"
@@ -773,4 +773,25 @@ msgstr "值守 %d 人   施工 %d 人   搬运 %d 人"
 
 msgid "Idle %d   Waiting jobs %d"
 msgstr "空闲 %d 人   排队任务 %d 项"
+
+msgid "Workers fill to"
+msgstr "工人补到"
+
+msgid "Belt fills to"
+msgstr "传送带补到"
+
+msgid "Workers leave"
+msgstr "工人至少留"
+
+msgid "Belt leaves"
+msgstr "传送带至少留"
+
+msgid "Workers bringing %d. Already counted."
+msgstr "工人正运来 %d 件，已计入补货目标。"
+
+msgid "Set fill to 0 to stop that supply route."
+msgstr "将「补到」设为 0，停止该方式补货。"
+
+msgid "Only units above the reserve can leave."
+msgstr "只运走超过保留量的成品。"
 

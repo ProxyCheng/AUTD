@@ -77,6 +77,66 @@ var access_position: Vector2 = Vector2.ZERO
 # transport_priority:由创建该 bag 的建筑按需求紧急度声明。默认普通搬运 0;
 # Crossbow 弹药箱这类攻击建筑设为更高(供弹优先于普通物流)。
 var transport_priority: int = 0
+signal limits_changed()
+var _worker_target: int = -1
+var _belt_target: int = -1
+var _worker_reserve: int = 0
+var _belt_reserve: int = 0
+
+func refill_target(in_belt: bool) -> int:
+	if in_belt:
+		return max_count if _belt_target < 0 else _belt_target
+	if _worker_target >= 0:
+		return _worker_target
+	return preferred_max_count if is_pure_demand() else preferred_min_count
+
+func reserve(in_belt: bool) -> int:
+	return _belt_reserve if in_belt else _worker_reserve
+
+func supports_refill() -> bool:
+	return is_pure_demand() or get_parent() is Stockpile
+
+func supports_reserve() -> bool:
+	return not is_pure_demand()
+
+func set_limit(in_belt: bool, in_reserve: bool, in_count: int) -> bool:
+	var building := get_parent() as Building
+	if not building or (building is not Workshop and building is not Stockpile) or building is ConstructionSite:
+		return false
+	if building is Stockpile and building.conveyor_only:
+		return false
+	if in_count < 0 or in_count > max_count:
+		return false
+	if in_reserve:
+		if not supports_reserve():
+			return false
+		if reserve(in_belt) == in_count:
+			return true
+		if in_belt:
+			_belt_reserve = in_count
+		else:
+			_worker_reserve = in_count
+	else:
+		if not supports_refill():
+			return false
+		if refill_target(in_belt) == in_count:
+			return true
+		if in_belt:
+			_belt_target = in_count
+		else:
+			_worker_target = in_count
+	if not in_belt and Level.current and Level.current.logistics.bags.has(id):
+		Level.current.logistics.refresh_policy(self)
+	limits_changed.emit()
+	return true
+
+func belt_space() -> int:
+	return 2147483647 if is_unlimited() else maxi(0, refill_target(true) - count - incoming)
+
+func belt_supply(in_type: String) -> int:
+	if not can_provide(in_type):
+		return 0
+	return maxi(0, (count if in_type.is_empty() else count_of(in_type)) - _belt_reserve)
 signal incoming_changed()
 var incoming: int = 0:
 	set(in_value):
@@ -133,8 +193,8 @@ func available_to_provide(in_item_type: String) -> int:
 	if is_pure_demand():
 		return 0
 	if is_unlimited() or preferred_max_count >= max_count:
-		return count_of(in_item_type)
-	return maxi(0, count_of(in_item_type) - preferred_max_count)
+		return maxi(0, count_of(in_item_type) - _worker_reserve)
+	return maxi(0, count_of(in_item_type) - maxi(preferred_max_count, _worker_reserve))
 
 # 纯需求方:只进不出。判据 = 舒适区被钉死在容量上(preferred_min 已顶到 max_count;
 # 由不变式 preferred_min <= preferred_max <= max_count 知 preferred_max 也顶满,仍显式写出)。
@@ -354,7 +414,7 @@ func is_unlimited() -> bool:
 	return max_count == UNLIMITED
 
 func is_understocked() -> bool:
-	return not is_unlimited() and count < preferred_min_count
+	return not is_unlimited() and count < refill_target(false)
 
 func is_overstocked() -> bool:
 	return count > preferred_max_count

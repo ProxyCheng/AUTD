@@ -88,7 +88,7 @@ func refresh():
 	var detail := tr("Accept deliveries and supply nearby requests.")
 	match stockpile.policy:
 		"collect":
-			detail = tr("Refill to %d when workers are free.") % Stockpile.BUFFER
+			detail = tr("Prefer this storage for deliveries.")
 		"distribute":
 			detail = tr("Supply requests before the base.")
 	if stockpile.bag.incoming > 0:

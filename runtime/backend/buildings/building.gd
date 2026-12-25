@@ -108,14 +108,14 @@ func get_transfer_bags() -> Array[Bag]:
 # 本建筑能否收下该类型(任一只仓 can_accept)。in_item_type 为空 = 任意类型。
 func can_accept(in_item_type: String) -> bool:
 	for bag: Bag in get_transfer_bags():
-		if bag.can_accept(in_item_type):
+		if bag.can_accept(in_item_type) and bag.belt_space() > 0:
 			return true
 	return false
 
 # 本建筑能否给出该类型(任一只仓 can_provide)。in_item_type 为空 = 任意"有货且可给"的类型。
 func can_provide(in_item_type: String) -> bool:
 	for bag: Bag in get_transfer_bags():
-		if bag.can_provide(in_item_type):
+		if bag.belt_supply(in_item_type) > 0:
 			return true
 	return false
 
@@ -127,7 +127,7 @@ func accept_from(in_source: Bag, in_item_type: String, in_amount: int) -> int:
 	var dest: Bag = get_accept_bag(in_item_type)
 	if dest == null:
 		return 0
-	return in_source.move_to(dest, in_item_type, in_amount)
+	return in_source.move_to(dest, in_item_type, mini(in_amount, dest.belt_space()))
 
 # 把本建筑该类型的货搬进 in_dest,返回实际搬走件数。
 # in_item_type 为空 = 由本建筑挑一类可给的(在 withdraw_priority 最高的可给仓里取第一类)。
@@ -140,7 +140,7 @@ func provide_to(in_dest: Bag, in_item_type: String, in_amount: int) -> int:
 	var moved_type: String = in_item_type if not in_item_type.is_empty() else _first_providable_type(source)
 	if moved_type.is_empty():
 		return 0
-	return source.move_to(in_dest, moved_type, in_amount)
+	return source.move_to(in_dest, moved_type, mini(in_amount, source.belt_supply(moved_type)))
 
 # 接收侧选仓:只在收得下的仓里挑,deposit_rank 高者优先,同层比 deposit_priority。
 # public read-only query: the frontend uses it to resolve "which bag an incoming piece will land in" and point the
@@ -151,7 +151,7 @@ func get_accept_bag(in_item_type: String) -> Bag:
 	var best_rank: int = 0
 	var best_priority: int = 0
 	for bag: Bag in get_transfer_bags():
-		if not bag.can_accept(in_item_type):
+		if not bag.can_accept(in_item_type) or bag.belt_space() <= 0:
 			continue
 		var rank: int = bag.deposit_rank(in_item_type)
 		var priority: int = bag.deposit_priority
@@ -170,7 +170,7 @@ func get_provide_bag(in_item_type: String) -> Bag:
 	var best: Bag = null
 	var best_priority: int = 0
 	for bag: Bag in get_transfer_bags():
-		if not bag.can_provide(in_item_type):
+		if bag.belt_supply(in_item_type) <= 0:
 			continue
 		if best == null or bag.withdraw_priority > best_priority:
 			best = bag
