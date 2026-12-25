@@ -396,7 +396,7 @@ func _update_direction():
 	if not building.target:
 		return
 	var target_position = building.target.position
-	building_model.set_target_position(Vector3(target_position.x, 0, target_position.y))
+	building_model.set_target_position(Vector3(target_position.x, EntityActor.flight_height(building.target), target_position.y))
 
 # conveyor piece: a belt is drawn as a straight piece or as a 90-degree turn depending on which
 # side the upstream feeds from, and the turn faces the way that side lies. The rule lives in

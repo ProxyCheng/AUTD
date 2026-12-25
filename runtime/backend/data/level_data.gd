@@ -9,6 +9,8 @@ var map: MapData
 @export var wave_sizes: Array[int] = []
 @export var wave_intervals: Array[float] = []
 @export var wave_health: Array[float] = []
+# Repeating spawn order per wave. An empty row keeps the original slime wave.
+@export var wave_rosters: Array[PackedStringArray] = []
 @export var enemy_speed: float = 0.2
 @export var opening_delay: float = 6.0
 @export var wave_break: float = 10.0

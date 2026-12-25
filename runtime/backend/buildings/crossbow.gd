@@ -26,6 +26,9 @@ const ARROW_SPEED: float = 10
 
 # —— 弩箭调参:实现 Turret 的调参钩子 ——
 
+func can_hit_air() -> bool:
+	return true
+
 func ammo_type() -> String:
 	return "arrow"
 

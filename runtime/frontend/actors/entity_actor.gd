@@ -58,7 +58,7 @@ func bind(in_entity: Entity):
 	if not entity:
 		if model is LaborModel:
 			model.set_state("")
-		elif model is SlimeModel:
+		elif model is SlimeModel or model is RaiderModel:
 			model.set_process(false)
 		if head_bars:
 			head_bars.bind_source(null)
@@ -86,6 +86,8 @@ func bind(in_entity: Entity):
 	entity.position_changed.connect(_on_entity_position_changed)
 	entity.direction_changed.connect(_on_entity_direction_changed)
 	entity.state_changed.connect(_on_entity_state_changed)
+	if model is RaiderModel and state == "die":
+		model.hide()
 	if model is SlimeModel and state == "die":
 		model.hide_remains()
 	head_bars.bind_source(entity)
@@ -149,12 +151,12 @@ func pick_target() -> Object:
 func _on_entity_position_changed(in_rebinding: bool = false):
 	if not entity:
 		return
-	var next := Vector3(entity.position.x, 0, entity.position.y)
+	var next := Vector3(entity.position.x, flight_height(entity), entity.position.y)
 	if not in_rebinding and state == "walk" and entity is not Ballistic:
 		var travel := position.distance_to(next)
 		if model is LaborModel or model is SlimeModel:
 			model.advance_step(travel)
-		else:
+		elif not (entity is Enemy and entity.flying):
 			_step_distance += travel
 			if _step_distance >= 0.45:
 				_step_distance = fmod(_step_distance, 0.45)
@@ -177,13 +179,18 @@ func _on_entity_direction_changed():
 
 # 飞行物(Ballistic)表现:把 backend 的平面轨迹数据转发给模型,由模型负责抛物线 Y 与俯仰朝向。
 # 以"模型是否实现 set_flight"为能力判据——非飞行模型直接跳过(保持贴地、水平朝向)。
+static func flight_height(in_entity: Entity) -> float:
+	return 0.99 if in_entity is Enemy and in_entity.flying else 0.0
+
 func _sync_flight() -> bool:
 	if not model or not model.has_method(&"set_flight"):
 		return false
 	var ballistic: Ballistic = entity as Ballistic
 	if not ballistic:
 		return false
-	model.set_flight(ballistic.flight_progress(), ballistic.direction, ballistic.move_speed, ballistic.flight_distance)
+	if model is ArrowModel and ballistic.target_entity:
+		model.target_height = flight_height(ballistic.target_entity)
+	model.set_flight(ballistic.flight_progress(), ballistic.direction, ballistic.get_move_speed(), ballistic.flight_distance)
 	return true
 
 func _on_entity_type_changed():
@@ -208,7 +215,7 @@ func _on_entity_type_changed():
 			model.struck.connect(_on_struck)
 		elif model is SlimeModel:
 			model.landed.connect(_on_slime_landed)
-		if model is LaborModel or model is SlimeModel or model is CannonballModel:
+		if model is LaborModel or model is SlimeModel or model is CannonballModel or model is RaiderModel:
 			var battle := owner as LevelActor
 			if battle:
 				battle.speed_changed.connect(model.set_rate)

@@ -11,6 +11,7 @@ const _PREF_VALUE: Array[String] = [
 	AttackBuilding.TARGET_PREF_FRONT,
 	AttackBuilding.TARGET_PREF_LAST,
 	AttackBuilding.TARGET_PREF_STRONGEST,
+	AttackBuilding.TARGET_PREF_AIR,
 ]
 
 var _option: OptionButton = null
@@ -51,6 +52,10 @@ func refresh():
 	if not attack:
 		return
 	# 同步 UI 到 backend 当前偏好
+	if attack.can_hit_air() and _option.item_count == 4:
+		_option.add_item("Air first")
+	elif not attack.can_hit_air() and _option.item_count == 5:
+		_option.remove_item(4)
 	var idx: int = _PREF_VALUE.find(attack.target_preference)
 	_option.select(idx if idx >= 0 else 0)
 

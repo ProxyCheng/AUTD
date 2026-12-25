@@ -24,6 +24,7 @@ var _current_yaw: float = 0.0
 # 世界 XZ 单位朝向向量(与 backend aim_direction 同);用于推算与 backend fire() 一致的出膛俯仰。
 var _aim_dir: Vector3 = Vector3.FORWARD
 # 当前后端阶段(idle/loading/charging/ready/firing),由 set_state 记录。初值取 backend 的初始态。
+var _target_height: float = 0.0
 var _state: String = "idle"
 # 最近一次 backend 上弦/装弹进度([0,1],见 set_load_progress):loading 阶段的表现按它采样。
 var _load_progress: float = 0.0
@@ -58,6 +59,7 @@ func set_aim_direction(in_direction: Vector3):
 # body.rotation.x = 0 时正好水平(炮管沿 body 局部 -Y)。炮管在模型里若不水平,
 # 整个俯仰就会偏掉一个固定角 —— 该偏置属于模型,请在 Blender 里改,不要在代码里补。
 func set_target_position(in_position: Vector3):
+	_target_height = in_position.y
 	var center := Vector2(global_position.x, global_position.z)
 	var aim := Vector2(_aim_dir.x, _aim_dir.z)
 	if aim == Vector2.ZERO:

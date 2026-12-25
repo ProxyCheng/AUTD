@@ -873,6 +873,7 @@ map = SubResource("island")
 starting_tech = Array[String](["crossbow", "artillery", "production"])
 research_options = Array[String](["storage", "tools"])
 wave_sizes = Array[int]([5, 8, 11])
+wave_rosters = Array[PackedStringArray]([PackedStringArray(), PackedStringArray("slime", "knight", "slime", "slime"), PackedStringArray("knight", "slime", "slime", "slime")])
 wave_intervals = Array[float]([3.6, 1.8, 1.5])
 wave_health = Array[float]([25.0, 35.0, 45.0])
 enemy_speed = 0.36

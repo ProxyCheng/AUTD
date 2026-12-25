@@ -1,0 +1,196 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://runtime/frontend/models/entities/mage/mage_model.gd" id="logic"]
+
+[sub_resource type="StandardMaterial3D" id="c202139"]
+albedo_color = Color(0.1255, 0.1294, 0.2235, 1)
+roughness = 0.84
+
+[sub_resource type="BoxMesh" id="m0"]
+material = SubResource("c202139")
+size = Vector3(0.212, 0.21, 0.32)
+
+[sub_resource type="StandardMaterial3D" id="c59fbef"]
+albedo_color = Color(0.3490, 0.9843, 0.9373, 1)
+roughness = 0.84
+
+[sub_resource type="BoxMesh" id="m1"]
+material = SubResource("c59fbef")
+size = Vector3(0.075, 0.114, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="c7544bf"]
+albedo_color = Color(0.4588, 0.2667, 0.7490, 1)
+roughness = 0.84
+
+[sub_resource type="CylinderMesh" id="m2"]
+material = SubResource("c7544bf")
+top_radius = 0.234
+bottom_radius = 0.385
+height = 0.61
+radial_segments = 8
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="cffb637"]
+albedo_color = Color(1.0000, 0.7137, 0.2157, 1)
+roughness = 0.84
+
+[sub_resource type="CylinderMesh" id="m3"]
+material = SubResource("cffb637")
+top_radius = 0.38
+bottom_radius = 0.4
+height = 0.074
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="m4"]
+material = SubResource("c202139")
+top_radius = 0.34
+bottom_radius = 0.327
+height = 0.377
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="m5"]
+material = SubResource("c202139")
+size = Vector3(0.44, 0.252, 0.093)
+
+[sub_resource type="StandardMaterial3D" id="c1caaa9"]
+albedo_color = Color(0.1098, 0.6667, 0.6627, 1)
+roughness = 0.84
+
+[sub_resource type="CylinderMesh" id="m6"]
+material = SubResource("c1caaa9")
+top_radius = 0.363
+bottom_radius = 0.34
+height = 0.142
+radial_segments = 8
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="c4c3183"]
+albedo_color = Color(0.2980, 0.1922, 0.5137, 1)
+roughness = 0.84
+
+[sub_resource type="CylinderMesh" id="m7"]
+material = SubResource("c4c3183")
+top_radius = 0.49
+bottom_radius = 0.51
+height = 0.103
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="m8"]
+material = SubResource("c7544bf")
+top_radius = 0.02
+bottom_radius = 0.357
+height = 0.52
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="m9"]
+material = SubResource("cffb637")
+top_radius = 0.295
+bottom_radius = 0.347
+height = 0.083
+radial_segments = 8
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="cae6038"]
+albedo_color = Color(0.6824, 0.3765, 0.2196, 1)
+roughness = 0.84
+
+[sub_resource type="CylinderMesh" id="m10"]
+material = SubResource("cae6038")
+top_radius = 0.044
+bottom_radius = 0.044
+height = 0.924
+radial_segments = 6
+rings = 0
+
+[sub_resource type="CylinderMesh" id="m11"]
+material = SubResource("cffb637")
+top_radius = 0.118
+bottom_radius = 0.069
+height = 0.1
+radial_segments = 6
+rings = 0
+
+[sub_resource type="CylinderMesh" id="m12"]
+material = SubResource("c59fbef")
+top_radius = 0.01
+bottom_radius = 0.128
+height = 0.22
+radial_segments = 5
+rings = 0
+
+[node name="mage" type="Node3D"]
+script = ExtResource("logic")
+
+[node name="body" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 0, 0)
+
+[node name="left" type="MeshInstance3D" parent="body"]
+unique_name_in_owner = true
+position = Vector3(-0.145, 0.105, 0)
+mesh = SubResource("m0")
+
+[node name="eye_left" type="MeshInstance3D" parent="body"]
+position = Vector3(-0.13, 0.84, -0.367)
+rotation_degrees = Vector3(0, 0, -13)
+mesh = SubResource("m1")
+
+[node name="right" type="MeshInstance3D" parent="body"]
+unique_name_in_owner = true
+position = Vector3(0.145, 0.105, 0)
+mesh = SubResource("m0")
+
+[node name="eye_right" type="MeshInstance3D" parent="body"]
+position = Vector3(0.13, 0.84, -0.367)
+rotation_degrees = Vector3(0, 0, 13)
+mesh = SubResource("m1")
+
+[node name="robe" type="MeshInstance3D" parent="body"]
+position = Vector3(0, 0.42, 0)
+mesh = SubResource("m2")
+
+[node name="hem" type="MeshInstance3D" parent="body"]
+position = Vector3(0, 0.175, 0)
+mesh = SubResource("m3")
+
+[node name="hood" type="MeshInstance3D" parent="body"]
+position = Vector3(0, 0.82, 0)
+mesh = SubResource("m4")
+
+[node name="face" type="MeshInstance3D" parent="body"]
+position = Vector3(0, 0.837, -0.307)
+mesh = SubResource("m5")
+
+[node name="scarf" type="MeshInstance3D" parent="body"]
+position = Vector3(0, 0.65, 0)
+mesh = SubResource("m6")
+
+[node name="brim" type="MeshInstance3D" parent="body"]
+position = Vector3(0, 1.028, 0)
+mesh = SubResource("m7")
+
+[node name="hat" type="MeshInstance3D" parent="body"]
+position = Vector3(0.034, 1.3, 0)
+rotation_degrees = Vector3(0, 0, -10)
+mesh = SubResource("m8")
+
+[node name="ribbon" type="MeshInstance3D" parent="body"]
+position = Vector3(0, 1.124, 0)
+mesh = SubResource("m9")
+
+[node name="staff" type="MeshInstance3D" parent="body"]
+position = Vector3(-0.409, 0.503, -0.24)
+mesh = SubResource("m10")
+
+[node name="socket" type="MeshInstance3D" parent="body"]
+position = Vector3(-0.409, 0.923, -0.24)
+mesh = SubResource("m11")
+
+[node name="crystal" type="MeshInstance3D" parent="body"]
+unique_name_in_owner = true
+position = Vector3(-0.409, 1.07, -0.24)
+mesh = SubResource("m12")

@@ -45,6 +45,9 @@ const ENTITY_TYPES: Array[String] = [
 	"log",
 	"pickaxe",
 	"slime",
+	"bat",
+	"knight",
+	"mage",
 	"stone",
 ]
 

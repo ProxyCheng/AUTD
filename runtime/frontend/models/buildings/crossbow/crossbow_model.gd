@@ -79,5 +79,5 @@ func _refresh_arrow():
 
 func _aim_pitch(in_center: Vector2, in_aim: Vector2, in_target: Vector2) -> float:
 	return Trajectory.aim_pitch_for(in_center, in_aim, in_target,
-		Vector2(Turret.PIVOT_FORWARD, Turret.PIVOT_HEIGHT),
-		Vector2(Turret.SPAWN_FORWARD, Turret.SPAWN_HEIGHT), Crossbow.ARROW_SPEED)
+		Vector2(Turret.PIVOT_FORWARD, Turret.PIVOT_HEIGHT - _target_height),
+		Vector2(Turret.SPAWN_FORWARD, Turret.SPAWN_HEIGHT - _target_height), Crossbow.ARROW_SPEED)

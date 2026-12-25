@@ -71,13 +71,18 @@ func tick(in_delta: float):
 	spawn_timer += in_delta
 	while spawn_timer >= spawn_span:
 		spawn_timer -= spawn_span
-		var enemy := Entity.create("slime") as Enemy
+		var kind := "slime"
+		if _plan and wave <= _plan.wave_rosters.size():
+			var roster := _plan.wave_rosters[wave - 1]
+			if not roster.is_empty():
+				kind = roster[spawned % roster.size()]
+		var enemy := Entity.create(kind) as Enemy
 		enemy.position = Vector2(axis)
 		enemy.road = road
 		if _plan:
-			enemy.max_health = _plan.wave_health[wave - 1]
+			enemy.max_health = _plan.wave_health[wave - 1] * enemy.health_factor
 			enemy.health = enemy.max_health
-			enemy.move_speed = _plan.enemy_speed
+			enemy.move_speed = _plan.enemy_speed * enemy.speed_factor
 			enemy.resolved.connect(_on_resolved, CONNECT_ONE_SHOT)
 			spawn_span = _plan.wave_intervals[wave - 1]
 			spawned += 1

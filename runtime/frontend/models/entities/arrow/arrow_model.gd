@@ -1,6 +1,11 @@
 class_name ArrowModel
 extends Node3D
 
+var target_height: float = 0.0
+
+func on_rebind():
+	target_height = 0.0
+
 # 箭矢表现模型:水平位置由 backend 的 2D position 决定(EntityActor 写 actor.position),
 # 本模型只负责"飞行弧线"——竖直抬升(抛物线)与 3D 朝向(俯仰随抛物线切线)。
 # 模型朝向(箭尖指向)已在 arrow.tscn 内摆好,脚本不再改 mesh 姿态。
@@ -26,10 +31,10 @@ func set_state(in_state: String):
 func set_flight(in_progress: float, in_direction: Vector2, in_move_speed: float, in_flight_distance: float):
 	var t: float = clampf(in_progress, 0.0, 1.0)
 	var flight_time: float = in_flight_distance / in_move_speed if in_move_speed > 0.0 else 1.0
-	var launch_height: float = Trajectory.launch_height_for(in_flight_distance, in_move_speed, _pivot(), _spawn())
+	var launch_height: float = Trajectory.launch_height_for(in_flight_distance, in_move_speed, _pivot() + Vector2.UP * target_height, _spawn() + Vector2.UP * target_height)
 	# 抛物线:起点=发射高度,终点=0(目标地面),拱高由重力与飞行时长决定(A = ½·G·T²)。
 	var arc: float = 0.5 * Trajectory.GRAVITY * flight_time * flight_time
-	position.y = lerpf(launch_height, 0.0, t) + arc * t * (1.0 - t)
+	position.y = target_height + lerpf(launch_height, 0.0, t) + arc * t * (1.0 - t)
 	_aim_along_tangent(t, in_direction, launch_height, flight_time, in_move_speed)
 
 # 朝向抛物线切线:dy/dt(对进度 t)= -h + A·(1-2t);

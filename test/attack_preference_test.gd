@@ -117,6 +117,24 @@ func _init():
 	if tower.find_target() != front_enemy:
 		failed += 1
 
+	var bat := Entity.create("bat") as Enemy
+	bat.position = Vector2(TOWER_X, ROW)
+	level.room.add_entity(bat)
+	tower.set_target_preference(AttackBuilding.TARGET_PREF_AIR)
+	if tower.find_target() != bat:
+		failed += 1
+	var data := BuildingData.new()
+	data.type = "cannon"
+	var cannon := level.map.place_building(Vector2i(TOWER_X, ROW + 1), data, true) as Cannon
+	cannon.set_target_preference(AttackBuilding.TARGET_PREF_AIR)
+	if cannon.target_preference == AttackBuilding.TARGET_PREF_AIR or cannon.find_target() == bat:
+		failed += 1
+	var hit := Damage.mixed(18.0, 12.0)
+	if not is_equal_approx(hit.mitigated(80.0, 20.0).amount, 20.0) or hit.amount != 30.0:
+		failed += 1
+	if Damage.unmitigated(15.0).mitigated(100.0, 100.0).amount != 15.0:
+		failed += 1
+
 	# The base anchor was never added to the scene tree.
 	base.free()
 	print("RESULT failed=", failed)

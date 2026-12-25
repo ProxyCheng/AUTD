@@ -14,7 +14,7 @@ const DAMAGE_AMOUNT: float = 30.0
 
 func _ready():
 	# Ballistic 的 damage 默认是弩箭的单体伤害,这里换成炮弹的区域伤害值。
-	damage = Damage.physical(DAMAGE_AMOUNT)
+	damage = Damage.mixed(DAMAGE_AMOUNT * 0.6, DAMAGE_AMOUNT * 0.4)
 	super._ready()
 
 # 命中:对落点圆形范围内所有存活敌人各造成一次全额伤害(含主目标),随后自毁。
@@ -30,7 +30,7 @@ func _on_hit():
 	for entity: Entity in candidates:
 		if entity is not Enemy:
 			continue
-		if not entity.is_alive():
+		if entity.flying or not entity.is_alive():
 			continue
 		if entity.position.distance_squared_to(target_position) > max_distance_sq:
 			continue

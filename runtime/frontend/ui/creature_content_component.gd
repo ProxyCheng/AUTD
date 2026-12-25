@@ -60,6 +60,10 @@ func refresh():
 	if _status_label:
 		%portrait.texture = ENEMY_ICON if creature is Enemy else WORKER_ICON
 		_status_label.text = STATUS_TEXT.get(creature.state, creature.state)
+		if creature is Enemy:
+			var kind := tr("Airborne") if creature.flying else tr("Ground")
+			_status_label.text = "%s  /  %s\n%s" % [kind, tr(_status_label.text),
+				tr("Armor %d   Magic resist %d") % [creature.armor, creature.magic_resistance]]
 	# max_health 可能为 0(数据未配),按 1 兜底避免除零;health 可能为负(致命伤),
 	# 经 clamp 落到条底,不把条画反。
 	var max_health: float = maxf(creature.max_health, 1.0)

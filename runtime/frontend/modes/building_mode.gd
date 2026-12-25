@@ -17,8 +17,8 @@ const BLOCKED: Color = Color("ff7665")
 const OUTLINE: Color = Color("122b37")
 # Building type -> player-facing purpose shown beside the rotation controls.
 const HINTS: Dictionary[String, String] = {
-	"crossbow": "Crossbow   /   Fires arrows at enemies",
-	"cannon": "Cannon   /   Fires explosive cannonballs",
+	"crossbow": "Crossbow   /   Physical, air and ground",
+	"cannon": "Cannon   /   Mixed blast, ground only",
 	"tree_workshop": "Sawmill   /   Produces logs",
 	"stone_mine": "Stone Mine   /   Produces stone",
 	"crafting_workshop": "Workshop   /   Makes arrows and cannonballs",

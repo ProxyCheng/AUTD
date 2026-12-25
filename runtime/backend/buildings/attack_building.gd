@@ -18,6 +18,10 @@ const TARGET_PREF_NEAREST: String = "nearest"
 const TARGET_PREF_FRONT: String = "front"
 const TARGET_PREF_LAST: String = "last"
 const TARGET_PREF_STRONGEST: String = "strongest"
+const TARGET_PREF_AIR: String = "air"
+
+func can_hit_air() -> bool:
+	return false
 # Aim at the enemy closest to breaching by default.
 const TARGET_PREF_DEFAULT: String = TARGET_PREF_FRONT
 
@@ -32,7 +36,9 @@ var target_preference: String = TARGET_PREF_DEFAULT:
 signal target_preference_changed()
 
 func set_target_preference(in_preference: String):
-	if in_preference not in [TARGET_PREF_NEAREST, TARGET_PREF_FRONT, TARGET_PREF_LAST, TARGET_PREF_STRONGEST]:
+	if in_preference == TARGET_PREF_AIR and not can_hit_air():
+		return
+	if in_preference not in [TARGET_PREF_NEAREST, TARGET_PREF_FRONT, TARGET_PREF_LAST, TARGET_PREF_STRONGEST, TARGET_PREF_AIR]:
 		return
 	target_preference = in_preference
 
@@ -59,7 +65,7 @@ func find_target() -> Entity:
 	for entity: Entity in entities:
 		if entity is not Enemy:
 			continue
-		if not entity.is_alive():
+		if not entity.is_alive() or (entity.flying and not can_hit_air()):
 			continue
 		if _distance_sq(entity.position) > max_distance_sq:
 			continue
@@ -67,6 +73,11 @@ func find_target() -> Entity:
 	if candidates.is_empty():
 		return null
 	match target_preference:
+		TARGET_PREF_AIR:
+			candidates.sort_custom(func(in_a: Enemy, in_b: Enemy) -> bool:
+				if in_a.flying != in_b.flying:
+					return in_a.flying
+				return _distance_to_goal(in_a) < _distance_to_goal(in_b))
 		TARGET_PREF_FRONT:
 			candidates.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 				return _distance_to_goal(a) < _distance_to_goal(b))

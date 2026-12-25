@@ -3,6 +3,17 @@ extends Creature
 
 signal resolved(defeated: bool)
 
+var armor: float = 0.0
+var magic_resistance: float = 0.0
+var flying: bool = false
+var health_factor: float = 1.0
+var speed_factor: float = 1.0
+
+func take_damage(in_damage: Damage):
+	var hit := in_damage.mitigated(armor, magic_resistance)
+	if is_alive() and hit.amount > 0.0:
+		super.take_damage(hit)
+
 func die():
 	if not is_alive():
 		return
