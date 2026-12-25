@@ -74,18 +74,23 @@ jobs:
       - name: Test two-finger camera twist
         run: '"$GODOT" --headless --path . --script res://test/camera_touch_test.gd'
 
+      - name: Test localized text wrapping
+        run: '"$GODOT" --headless --path . --script res://test/text_wrap_test.gd'
+
       - name: Export Web release
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build/web
-          "$GODOT" --headless --path . --export-release "Web" build/web/index.html
+          "$GODOT" --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee "$RUNNER_TEMP/export.log"
           rm -f build/web/index.png
           touch build/web/.nojekyll
           pck_size=$(stat -c%s build/web/index.pck)
           echo "Web PCK size: $pck_size bytes"
           # A build without imported art is about 1.5 MB; a complete one is about 10 MB.
           test "$pck_size" -gt 5000000
+          # CJK line breaking needs this data file inside the exported PCK.
+          grep -q 'Storing File: res://icudt_godot.dat' "$RUNNER_TEMP/export.log"
 
       - name: Upload Web package
         uses: actions/upload-artifact@v7

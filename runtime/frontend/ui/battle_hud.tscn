@@ -320,7 +320,7 @@ theme_override_font_sizes/font_size = 17
 [node name="dispatch_text" type="Label" parent="dispatch/column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(270, 0)
-autowrap_mode = 2
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 14
 
 [node name="projects" type="VBoxContainer" parent="dispatch/column"]
