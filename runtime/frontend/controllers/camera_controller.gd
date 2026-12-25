@@ -23,18 +23,36 @@ const MAX_PITCH: float = 78.0
 const TURN_STEP: float = PI / 4.0
 @export_range(0.1, 0.6, 0.01) var orbit_degrees_per_pixel: float = 0.24
 
-# —— 触屏手势 ——
-# 单指/鼠标拖动超过该像素阈值才判为"拖动相机";否则松手算作点击(tap)。
+# -- Touch gestures --
+# A touch or mouse drag must pass this distance before it pans; otherwise
+# releasing counts as a tap.
 @export
 var tap_max_distance: float = 16.0
 
-# 双指捏合缩放灵敏度(屏幕像素 → 沿视线前进的距离)。
-@export
-var pinch_zoom_speed: float = 0.02
+# Height scales with the inverse finger-span ratio raised to this exponent,
+# so pinch zoom is proportional at every viewing distance.
+@export_range(0.1, 2.0, 0.01)
+var pinch_zoom_gain: float = 1.0
 
-# 双指旋转灵敏度(屏幕夹角弧度 → 相机偏航角弧度)。
+# Twist sensitivity (screen-space angle -> camera yaw).
 @export
 var twist_rotate_speed: float = 1.0
+
+# Two fingers moving together vertically tilt the view, as in map apps.
+@export_range(0.02, 0.5, 0.01)
+var tilt_degrees_per_pixel: float = 0.18
+
+const TILT_START_DISTANCE: float = 18.0
+const TILT_SPAN_TOLERANCE: float = 0.10
+const TILT_ANGLE_TOLERANCE: float = 0.10
+
+# One-finger pan coasts after release, then settles exponentially.
+@export
+var fling_friction: float = 4.0
+@export
+var fling_min_speed: float = 0.8
+@export
+var fling_max_speed: float = 24.0
 
 var _base_fov: float = 0.0
 const MOUSE_POINTER: int = -2
@@ -52,6 +70,14 @@ var _pointer_dragged: bool = false
 var _pinch_distance: float = 0.0
 var _pinch_angle: float = 0.0
 var _midpoint: Vector2 = Vector2.ZERO
+var _pinch_start_span: float = 0.0
+var _pinch_start_angle: float = 0.0
+var _pinch_tilt_y: float = 0.0
+var _tilt_enabled: bool = false
+var _pan_step: Vector3 = Vector3.ZERO
+var _pan_velocity: Vector3 = Vector3.ZERO
+var _fling_velocity: Vector3 = Vector3.ZERO
+var _last_delta: float = 1.0 / 60.0
 
 var _visible_cells: Dictionary[Vector2i, bool] = {} # Visible map axes to true.
 var _last_view: Transform3D = Transform3D.IDENTITY
@@ -104,6 +130,9 @@ func _stop():
 	_orbiting = false
 	_velocity = Vector3.ZERO
 	_turn_remaining = 0.0
+	_pan_step = Vector3.ZERO
+	_pan_velocity = Vector3.ZERO
+	_fling_velocity = Vector3.ZERO
 	drag_cursor_changed.emit(Input.CURSOR_ARROW)
 	_height = global_position.y
 
@@ -166,6 +195,7 @@ func _input(in_event: InputEvent):
 	get_viewport().set_input_as_handled()
 
 func _process(in_delta: float):
+	_last_delta = in_delta
 	if _pointers.is_empty():
 		var weight := 1.0 - pow(1.0 - clampf(smooth_factor, 0.01, 1.0), in_delta * 60.0) if smooth_movement else 1.0
 		var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_backward")
@@ -179,7 +209,20 @@ func _process(in_delta: float):
 		_keyboard_turn(in_delta, Input.get_axis(&"rotate_right", &"rotate_left"), int(left) - int(right))
 		if not is_equal_approx(_height, global_position.y):
 			_adjust(_anchor, _anchor, lerpf(global_position.y, _height, weight), 0.0)
-		_constrain()
+		if _fling_velocity.length_squared() > 0.000001:
+			var attempted := global_position + _fling_velocity * in_delta
+			global_position = attempted
+			_constrain()
+			if global_position.is_equal_approx(attempted):
+				_fling_velocity *= exp(-fling_friction * in_delta)
+			else:
+				_fling_velocity = Vector3.ZERO
+		else:
+			_constrain()
+	else:
+		if in_delta > 0.0:
+			_pan_velocity = _pan_velocity.lerp(_pan_step / in_delta, 0.5)
+		_pan_step = Vector3.ZERO
 	_update_viewing_axis()
 
 # A tap commits one eighth of a turn. Holding past that angle rotates freely.
@@ -217,15 +260,20 @@ func _drag_orbit(in_motion: Vector2):
 	var pitch := clampf(rotation.x - angle.y, -deg_to_rad(MAX_PITCH), -deg_to_rad(MIN_PITCH))
 	_orbit(Basis.from_euler(Vector3(pitch, rotation.y - angle.x, 0.0)))
 
-# Preserve the ground anchor through pan, orbit and zoom.
-func _adjust(in_from: Vector2, in_to: Vector2, in_height: float, in_turn: float):
+# Preserve the ground anchor through pan, orbit, zoom and tilt.
+func _adjust(in_from: Vector2, in_to: Vector2, in_height: float, in_turn: float, in_pitch: float = 0.0) -> Vector3:
 	var before := ground_point_from_screen(in_from)
 	if not is_zero_approx(in_turn):
 		rotation.y += in_turn
+	if not is_zero_approx(in_pitch):
+		rotation.x = clampf(rotation.x + in_pitch, -deg_to_rad(MAX_PITCH), -deg_to_rad(MIN_PITCH))
 	global_position.y = in_height
 	var after := ground_point_from_screen(in_to)
+	var translation := Vector3.ZERO
 	if before.is_finite() and after.is_finite():
-		global_position += Vector3(before.x - after.x, 0, before.z - after.z)
+		translation = Vector3(before.x - after.x, 0, before.z - after.z)
+		global_position += translation
+	return translation
 
 func _constrain():
 	var axis := global_basis.z
@@ -242,12 +290,18 @@ func _begin(in_index: int, in_position: Vector2):
 		_height = global_position.y
 		_turn_remaining = 0.0
 		_velocity = Vector3.ZERO
+		_pan_step = Vector3.ZERO
+		_pan_velocity = Vector3.ZERO
+		_fling_velocity = Vector3.ZERO
 		_pointer_start = in_position
 		_pointer_dragged = _mouse == MOUSE_BUTTON_MIDDLE or _orbiting
 	_pointers[in_index] = in_position
 	if _pointers.size() == 2:
 		_pointer_dragged = true
 		_pinch_distance = 0.0
+		_pan_step = Vector3.ZERO
+		_pan_velocity = Vector3.ZERO
+		_fling_velocity = Vector3.ZERO
 		_pinch()
 
 func _end(in_index: int, in_position: Vector2, in_allow_tap: bool):
@@ -255,9 +309,23 @@ func _end(in_index: int, in_position: Vector2, in_allow_tap: bool):
 	if _pointers.is_empty():
 		if in_allow_tap and not _pointer_dragged and not _past_threshold(in_index, in_position):
 			tapped.emit(in_position)
+		elif in_allow_tap and _pointer_dragged and in_index != MOUSE_POINTER:
+			_start_fling()
+		_pan_step = Vector3.ZERO
+		_pan_velocity = Vector3.ZERO
 	elif _pointers.size() == 2:
 		_pinch_distance = 0.0
 		_pinch()
+
+func _start_fling():
+	if _pan_step.length_squared() > 0.0:
+		_pan_velocity = _pan_velocity.lerp(_pan_step / maxf(_last_delta, 0.001), 0.5)
+		_pan_step = Vector3.ZERO
+	if _pan_velocity.length() < fling_min_speed:
+		_pan_velocity = Vector3.ZERO
+		return
+	_fling_velocity = _pan_velocity.limit_length(fling_max_speed)
+	_pan_velocity = Vector3.ZERO
 
 func _past_threshold(in_index: int, in_position: Vector2) -> bool:
 	return _pointer_start.distance_to(in_position) > (5.0 if in_index == MOUSE_POINTER else tap_max_distance)
@@ -272,11 +340,12 @@ func _move(in_index: int, in_position: Vector2):
 		if not _pointer_dragged:
 			if not _past_threshold(in_index, in_position):
 				return
-			previous = _pointer_start
 			_pointer_dragged = true
 			if in_index == MOUSE_POINTER:
 				drag_cursor_changed.emit(Input.CURSOR_MOVE)
-		_adjust(previous, in_position, global_position.y, 0.0)
+		var moved := _adjust(previous, in_position, global_position.y, 0.0)
+		if in_index != MOUSE_POINTER:
+			_pan_step += moved
 	elif _pointers.size() == 2:
 		_pinch()
 	_constrain()
@@ -285,14 +354,34 @@ func _pinch():
 	var points := _pointers.values()
 	var span: Vector2 = points[1] - points[0]
 	var midpoint: Vector2 = (points[0] + points[1]) * 0.5
+	var span_length: float = maxf(span.length(), 0.001)
 	if _pinch_distance > 0.0:
-		_height = _limit(global_position.y - (span.length() - _pinch_distance) * pinch_zoom_speed)
+		_height = _limit(global_position.y * pow(_pinch_distance / span_length, pinch_zoom_gain))
 		var angle := wrapf(span.angle() - _pinch_angle, -PI, PI)
+		var pitch := 0.0
+		var angle_from_start := wrapf(span.angle() - _pinch_start_angle, -PI, PI)
+		var span_changed := absf(span_length - _pinch_start_span) > _pinch_start_span * TILT_SPAN_TOLERANCE
+		var twisted := absf(angle_from_start) > TILT_ANGLE_TOLERANCE
+		var zoom_or_twist := span_changed or twisted
+		if _tilt_enabled:
+			# Fingers moving down tilt the view toward the horizon; up levels it.
+			pitch = deg_to_rad(tilt_degrees_per_pixel) * (midpoint.y - _pinch_tilt_y)
+			_pinch_tilt_y = midpoint.y
+		elif zoom_or_twist:
+			_pinch_tilt_y = midpoint.y
+		elif absf(midpoint.y - _pinch_tilt_y) >= TILT_START_DISTANCE:
+			_tilt_enabled = true
+			_pinch_tilt_y = midpoint.y
 		# Screen Y points down, so angle() grows clockwise. Yaw must follow it
 		# for the ground to turn the same way as the fingers.
-		_adjust(_midpoint, midpoint, _height, angle * twist_rotate_speed)
+		_adjust(_midpoint, midpoint, _height, angle * twist_rotate_speed, pitch)
+	else:
+		_pinch_start_span = span_length
+		_pinch_start_angle = span.angle()
+		_pinch_tilt_y = midpoint.y
+		_tilt_enabled = false
 	_midpoint = midpoint
-	_pinch_distance = span.length()
+	_pinch_distance = span_length
 	_pinch_angle = span.angle()
 
 func ground_point_from_screen(in_screen_position: Vector2) -> Vector3:
