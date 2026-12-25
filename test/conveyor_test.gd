@@ -95,16 +95,38 @@ func _check(in_label: String, in_ok: bool):
 	if not in_ok:
 		failed += 1
 
-# a placed stockpile is auto-filled with AUTO_FILL_COUNT, so "one item" comes from placement
-# itself and store() is only called when a case needs more.
 func _stock(in_axis: Vector2i) -> Stockpile:
-	return _place(in_axis, "stockpile", Vector2i.RIGHT) as Stockpile
+	var pile := _place(in_axis, "stockpile", Vector2i.RIGHT) as Stockpile
+	pile.store(1)
+	return pile
 
 func _init():
 	level = _build_level()
+	var source := _place(Vector2i(6, 6), "stockpile", Vector2i.RIGHT) as Stockpile
+	var buffer := _place(Vector2i(7, 6), "stockpile", Vector2i.RIGHT) as Stockpile
+	_check("new storage starts empty", source.stored_count == 0 and source.set_content_type("stone"))
+	source.store(12)
+	_check("protect stored goods", not source.set_content_type("axe") and source.stored_count == 12)
+	_check("configure buffer", buffer.set_content_type("stone") and buffer.set_policy("collect"))
+	level.logistics.tick(DELTA)
+	_check("reserve batch and guard switch", buffer.bag.incoming == 5 and not buffer.set_content_type("log"))
+	buffer.set_policy("balanced")
+	_check("release unstarted requests", buffer.bag.incoming == 0 and buffer.set_content_type("log"))
+	buffer.set_content_type("stone")
+	source.set_policy("collect")
+	buffer.set_policy("collect")
+	level.logistics.tick(DELTA)
+	_check("no buffer loops", buffer.bag.incoming == 0)
+	source.set_policy("distribute")
+	buffer.store(9)
+	level.logistics.tick(DELTA)
+	_check("only top up missing units", buffer.bag.incoming == 1)
+	buffer.set_policy("balanced")
+	level.map.remove_building(source.axis)
+	level.map.remove_building(buffer.axis)
 
 	# ===== 1. single-item source: pick -> cross one cell (2.0s) -> delivery action -> commit =====
-	# the source holds exactly one item (its placement auto-fill), so capacity never kicks in and
+	# The fixture holds exactly one item, so capacity never kicks in and
 	# this case pins the exact action timeline that existed before multi-item.
 	var src := _stock(Vector2i(0, 0))
 	var tower := BuildingData.new()

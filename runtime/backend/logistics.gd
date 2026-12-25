@@ -12,8 +12,7 @@ extends Node
 #
 # 搬运量语义:每个劳工每趟最多携带 CARRY_CAPACITY 件(本类常量),因此一次缺货
 # 会被拆成多个 TransportTask 依次派发。为避免重复投送,对每个目标 bag 维护
-# inbound 预留(_inbound_reserved):已派发未送达的量计入,count+预留 达到
-# preferred_max_count 即不再派;任务完成/取消时按承诺量释放预留并触发重估。
+# Bag.incoming reserves space until the job completes or is cancelled.
 # 实际取/放都在搬运工到达装卸点时执行(Bag.remove_count/add_count 自带上下限截断),
 # 因此即使源被并发搬空/目标被占满也不会出现负数或超容。
 
@@ -33,8 +32,6 @@ signal inventory_changed()
 var bags: Dictionary = {}
 # { bag_id: true } 计数变化待重估的 bag
 var changed_bags: Dictionary = {}
-# { bag_id: 在途预留量 } 目标 bag 已派发未送达的件数
-var _inbound_reserved: Dictionary = {}
 # { TransportTask: { source_bag: Bag, dest_bag: Bag, amount: int } } 在途搬运任务
 var _tasks: Dictionary = {}
 # { bag_id: Callable } 注册时绑定的 count_changed 回调,供注销时断开
@@ -69,7 +66,8 @@ func unregister_bag(in_bag_id: int):
 			_count_callbacks.erase(in_bag_id)
 	bags.erase(in_bag_id)
 	changed_bags.erase(in_bag_id)
-	_inbound_reserved.erase(in_bag_id)
+	if bag:
+		bag.incoming = 0
 	if bag:
 		inventory_changed.emit()
 
@@ -161,6 +159,16 @@ func _on_bag_count_changed(in_bag_id: int):
 
 # —— 供需匹配 ——
 
+func refresh_policy(in_bag: Bag):
+	changed_bags.set(in_bag.id, true)
+	var manager := _get_manager()
+	if not manager:
+		return
+	# Replan unstarted deliveries only. Workers already carrying goods finish.
+	for task: TransportTask in _tasks.keys():
+		if task.dest_bag == in_bag and not manager.has_assigned_workers(task):
+			manager.cancel_task(task)
+
 func _schedule_transports():
 	# 先收集全部缺货需求,再按补货优先级降序排:高优先级建筑的需求先占用本帧有限的
 	# 派发名额(MAX_SPAWNS_PER_TICK)。同优先级按 bag.id 升序 —— id 按注册顺序发放,
@@ -178,8 +186,8 @@ func _schedule_transports():
 	for demand_entry: Bag in demands:
 		if spawned >= MAX_SPAWNS_PER_TICK:
 			break
-		var available: int = demand_entry.preferred_max_count - demand_entry.count \
-				- int(_inbound_reserved.get(demand_entry.id, 0))
+		var target := demand_entry.preferred_max_count if demand_entry.is_pure_demand() else demand_entry.preferred_min_count
+		var available := target - demand_entry.count - demand_entry.incoming
 		if available <= 0:
 			continue
 		var source := _find_source(demand_entry)
@@ -236,6 +244,9 @@ func _find_source(in_demand: Bag) -> Bag:
 	for candidate: Bag in bags.values():
 		if candidate == in_demand:
 			continue
+		# A replenishing buffer must never pull from another such buffer.
+		if not in_demand.is_pure_demand() and candidate.preferred_min_count > 0:
+			continue
 		if not candidate.can_provide(in_demand.item_type):
 			continue
 		var distance: float = candidate.access_position.distance_to(in_demand.access_position)
@@ -254,7 +265,7 @@ func _spawn_transport(in_source: Bag, in_dest: Bag, in_amount: int):
 	# 否则 move_to 会因空类型一件都搬不动却报成功(见 TransportTask.item_type)。
 	var task := TransportTask.new(in_source, in_dest, in_amount, in_dest.item_type)
 	manager.register_task(task)
-	_inbound_reserved.set(in_dest.id, int(_inbound_reserved.get(in_dest.id, 0)) + in_amount)
+	in_dest.incoming += in_amount
 	_tasks.set(task, { "source_bag": in_source, "dest_bag": in_dest, "amount": in_amount })
 
 # —— 任务收尾:完成/取消都释放目标预留,并重估相关 bag(取消可能未触发计数变化) ——
@@ -271,8 +282,7 @@ func _on_task_finished(in_task: LaborTask):
 	# is_instance_valid 对已 freed 的 Variant 是安全的(返回 false);先判它,true 才敢用 `is`
 	# (freed 对象上做 `is` 也会崩)。故顺序必须是 is_instance_valid → is。
 	if is_instance_valid(raw_dest) and raw_dest is Bag and bags.has(raw_dest.id):
-		var reserved: int = int(_inbound_reserved.get(raw_dest.id, 0))
-		_inbound_reserved.set(raw_dest.id, maxi(0, reserved - int(info.get("amount"))))
+		raw_dest.incoming = maxi(0, raw_dest.incoming - int(info.get("amount")))
 		changed_bags.set(raw_dest.id, true)
 	# 任务结束必然动了源 bag(取货)或目标 bag(放货);标记源侧以备再估
 	var raw_source: Variant = info.get("source_bag")

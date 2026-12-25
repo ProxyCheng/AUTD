@@ -77,6 +77,13 @@ var access_position: Vector2 = Vector2.ZERO
 # transport_priority:由创建该 bag 的建筑按需求紧急度声明。默认普通搬运 0;
 # Crossbow 弹药箱这类攻击建筑设为更高(供弹优先于普通物流)。
 var transport_priority: int = 0
+signal incoming_changed()
+var incoming: int = 0:
+	set(in_value):
+		if incoming == in_value:
+			return
+		incoming = in_value
+		incoming_changed.emit()
 var deposit_priority: int = 0
 var withdraw_priority: int = 0
 # 偏好档位的常用极值(供建筑声明,不改匹配算法):作为落库目标排最后 / 作为取货源优先。

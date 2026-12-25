@@ -49,6 +49,24 @@ func _run() -> void:
 		quit(1)
 		return
 	var names: Array = []
+	var storage := components.get_node("StockpileContent") as StockpileContentComponent
+	var pile := Stockpile.new()
+	var tile := Cell.new()
+	pile.load_data(BuildingData.new(), tile)
+	root.add_child(pile)
+	storage.bind(pile)
+	var goods := storage.get_node("%goods") as OptionButton
+	var policy := storage.get_node("%policy") as OptionButton
+	goods.item_selected.emit(Stockpile.ITEM_TYPES.find("axe"))
+	policy.item_selected.emit(Stockpile.POLICIES.find("distribute"))
+	if pile.content_type != "axe" or pile.policy != "distribute" or goods.disabled:
+		failed += 1
+	pile.store(1)
+	if not goods.disabled:
+		failed += 1
+	storage.unbind()
+	pile.free()
+	tile.free()
 	for child in components.get_children():
 		names.append(child.name)
 	print("CASE components_present children=", names)

@@ -744,3 +744,27 @@ msgstr "法师"
 msgid "Bat"
 msgstr "蝙蝠"
 
+msgid "Balanced"
+msgstr "普通中转"
+
+msgid "Collect"
+msgstr "主动收集"
+
+msgid "Distribute"
+msgstr "优先分发"
+
+msgid "Accept deliveries and supply nearby requests."
+msgstr "接收送来的物资，按需供货。"
+
+msgid "Refill to %d when workers are free."
+msgstr "工人空闲时主动补到 %d 件。"
+
+msgid "Supply requests before the base."
+msgstr "有需求时，工人优先从这里取货，再去基地。"
+
+msgid "Incoming: %d. Wait before switching."
+msgstr "有 %d 件在途，暂时无法换品。"
+
+msgid "Empty storage to change items."
+msgstr "清空库存后可更换物品。"
+

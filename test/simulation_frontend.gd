@@ -57,6 +57,11 @@ func _execute(in_fields: PackedStringArray) -> bool:
 	if not cell:
 		return false
 	match action:
+		"goods", "policy":
+			var pile := cell.building as Stockpile
+			if not pile or in_fields.size() != 6:
+				return false
+			return pile.set_policy(in_fields[5]) if action == "policy" else pile.set_content_type(in_fields[5])
 		"build":
 			if in_fields.size() != 6:
 				return false
@@ -95,6 +100,9 @@ func _report(in_event: String, in_command: PackedStringArray = PackedStringArray
 			"x": axis.x, "z": axis.y, "type": building.type, "priority": building.priority,
 			"progress": site.progress if site else 1.0, "builders": site.assigned_count() if site else 0,
 			"ammo": building.input_bag.count if building is Turret else null,
+			"goods": building.content_type if building is Stockpile else null,
+			"policy": building.policy if building is Stockpile else null,
+			"stock": building.stored_count if building is Stockpile else null,
 		})
 	var inventory: Dictionary[String, int] = {} # Item type to units at the base, excluding cargo.
 	for item: BagItem in MainBase.current.bag.items:
