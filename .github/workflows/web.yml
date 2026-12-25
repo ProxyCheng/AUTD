@@ -39,8 +39,29 @@ jobs:
           mv "$tools/templates/templates" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}"
           ls "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}/version.txt"
 
+      - name: Install Blender for .blend assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends blender
+          blender --version | head -n 1
+          # Headless imports abort unless the editor knows where Blender lives.
+          mkdir -p "$HOME/.config/godot"
+          settings="$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nfilesystem/import/blender/blender_path = "%s"\n' "$(command -v blender)" > "$settings"
+          cat "$settings"
+
       - name: Import game assets
-        run: '"$GODOT" --headless --path . --import'
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --import
+          # A fresh cache may only be seeded by the first pass; run it again.
+          "$GODOT" --headless --path . --import
+          imported=$(find .godot/imported -type f | wc -l)
+          echo "Imported cache files: $imported"
+          test "$imported" -ge 100
 
       - name: Test two-finger camera twist
         run: '"$GODOT" --headless --path . --script res://test/camera_touch_test.gd'
@@ -53,6 +74,10 @@ jobs:
           "$GODOT" --headless --path . --export-release "Web" build/web/index.html
           rm -f build/web/index.png
           touch build/web/.nojekyll
+          pck_size=$(stat -c%s build/web/index.pck)
+          echo "Web PCK size: $pck_size bytes"
+          # A build without imported art is about 1.5 MB; a complete one is about 10 MB.
+          test "$pck_size" -gt 5000000
 
       - name: Upload Web package
         uses: actions/upload-artifact@v7
