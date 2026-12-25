@@ -288,7 +288,9 @@ func _pinch():
 	if _pinch_distance > 0.0:
 		_height = _limit(global_position.y - (span.length() - _pinch_distance) * pinch_zoom_speed)
 		var angle := wrapf(span.angle() - _pinch_angle, -PI, PI)
-		_adjust(_midpoint, midpoint, _height, -angle * twist_rotate_speed)
+		# Screen Y points down, so angle() grows clockwise. Yaw must follow it
+		# for the ground to turn the same way as the fingers.
+		_adjust(_midpoint, midpoint, _height, angle * twist_rotate_speed)
 	_midpoint = midpoint
 	_pinch_distance = span.length()
 	_pinch_angle = span.angle()
