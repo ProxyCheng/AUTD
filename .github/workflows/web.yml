@@ -44,8 +44,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends blender
+          sudo apt-get install -y -qq --no-install-recommends blender python3-numpy
           blender --version | head -n 1
+          blender --background --python-expr "import numpy; print('numpy', numpy.__version__)"
           # Headless imports abort unless the editor knows where Blender lives.
           mkdir -p "$HOME/.config/godot"
           settings="$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
@@ -56,12 +57,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT" --headless --path . --import
+          "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/import-1.log"
           # A fresh cache may only be seeded by the first pass; run it again.
-          "$GODOT" --headless --path . --import
+          "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/import-2.log"
+          if grep -q 'Error importing' "$RUNNER_TEMP/import-1.log" "$RUNNER_TEMP/import-2.log"; then
+            echo "::error::Some game assets failed to import."
+            exit 1
+          fi
           imported=$(find .godot/imported -type f | wc -l)
-          echo "Imported cache files: $imported"
+          blends=$(find runtime -name '*.blend' | wc -l)
+          imported_blends=$(find .godot/imported -name '*.blend-*.scn' | wc -l)
+          echo "Imported cache files: $imported (blend scenes: $imported_blends/$blends)"
           test "$imported" -ge 100
+          test "$imported_blends" -ge "$blends"
 
       - name: Test two-finger camera twist
         run: '"$GODOT" --headless --path . --script res://test/camera_touch_test.gd'
