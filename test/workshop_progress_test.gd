@@ -57,6 +57,22 @@ func _work_until_idle(in_workshop: Workshop) -> int:
 
 func _init():
 	var failed: int = 0
+	var tools := ToolWorkshop.new()
+	var cell := Cell.new()
+	tools.load_data(BuildingData.new(), cell)
+	tools._ready()
+	for material: String in ["log", "stone"]:
+		tools._find_input_bag(material).add_count(7)
+	for round_index: int in 2:
+		tools.work(12.0)
+		for product: Bag in tools.output_bags.values():
+			if product.max_count != 2 or product.count != round_index + 1:
+				failed += 1
+	tools.work(4.0)
+	if tools._find_input_bag("log").count != 1:
+		failed += 1
+	tools.free()
+	cell.free()
 
 	# —— 1. 产完一件后原料耗尽:进度条必须归零,而不是停在临产前的 ≈1.0 ——
 	var workshop: Workshop = _make_workshop(1, 30)

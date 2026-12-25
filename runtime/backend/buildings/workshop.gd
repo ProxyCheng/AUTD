@@ -454,6 +454,9 @@ func get_capacity(in_item_type: String) -> int:
 # 就建一只该类型的纯需求方输入仓;凡某类型是某配方的 output,就建一只该类型的纯供给方
 # 输出仓。子类只需声明 recipes,无需手写建 input_bag/log_bag/stone_bag。
 # 弩炮这类即时效果机器(recipes 为空)完全覆写本方法自建弹药仓。
+func _product_capacity() -> int:
+	return output_capacity
+
 func _setup_bags():
 	# 输入仓:收集全部配方所需的输入类型(去重),每种建一只纯需求方。
 	# 第 5 参 in_transport_priority = 本建筑 priority:TransportTask 构造时读目标仓的
@@ -464,7 +467,7 @@ func _setup_bags():
 		_make_bag("InputBag_%s" % item_type, item_type, output_capacity, true, priority)
 	# 输出仓:收集全部配方声明的产出类型(去重),每种建一只纯供给方
 	for item_type: String in _collect_output_types():
-		output_bags[item_type] = _make_bag("OutputBag_%s" % item_type, item_type, output_capacity, false)
+		output_bags[item_type] = _make_bag("OutputBag_%s" % item_type, item_type, _product_capacity(), false)
 	# 展示镜像取第一只输出仓(单产出车间的唯一输出仓);弩炮等无产出机器保持 null
 	for bag: Bag in output_bags.values():
 		output_bag = bag
