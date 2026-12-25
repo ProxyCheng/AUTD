@@ -23,4 +23,18 @@ func _ready():
 
 # 绑定后端展示仓:物品类型与数量均由 Bag 驱动(见 ItemStack.bind)。
 func bind_bag(in_bag: Bag):
+	if is_instance_valid(content_stack.bag) and content_stack.bag.item_type_changed.is_connected(_on_item_type_changed):
+		content_stack.bag.item_type_changed.disconnect(_on_item_type_changed)
 	content_stack.bind(in_bag)
+	if in_bag:
+		in_bag.item_type_changed.connect(_on_item_type_changed)
+	_on_item_type_changed()
+
+func _on_item_type_changed():
+	var shells := is_instance_valid(content_stack.bag) and content_stack.bag.item_type == "cannonball"
+	if shells == (content_stack.depth_rows > 1):
+		return
+	content_stack.layer_count = 1
+	content_stack.depth_rows = 3 if shells else 1
+	if not shells:
+		content_stack.layer_count = 3

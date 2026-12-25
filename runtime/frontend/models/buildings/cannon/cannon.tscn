@@ -453,11 +453,12 @@ draw_pass_1 = SubResource("QuadMesh_flf1e")
 [node name="AmmoStack" type="Node3D" parent="."]
 unique_name_in_owner = true
 position = Vector3(0.361, 0.084, 0.244)
-scale = Vector3(0.112, 0.112, 0.112)
+scale = Vector3(0.166, 0.166, 0.166)
 script = ExtResource("stack")
 item_type = "cannonball"
-staggered = true
-layer_spacing = 0.86
+per_row = 2
+depth_rows = 3
+layer_count = 1
 
 [node name="drive" parent="." instance=ExtResource("drive")]
 unique_name_in_owner = true

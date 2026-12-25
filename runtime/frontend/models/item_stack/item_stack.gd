@@ -67,6 +67,13 @@ var bind_type: String = ""
 		staggered = in_staggered
 		_rebuild()
 
+@export_range(1, 12) var depth_rows: int = 1:
+	set(in_value):
+		if depth_rows == in_value:
+			return
+		depth_rows = maxi(1, in_value)
+		_rebuild()
+
 @export var per_row: int = 3:
 	set(in_value):
 		per_row = in_value
@@ -160,8 +167,8 @@ func _preview_material() -> StandardMaterial3D:
 # 满堆可见上限
 func capacity() -> int:
 	if staggered and per_row > 1:
-		return per_row * layer_count - (layer_count >> 1)
-	return per_row * layer_count
+		return (per_row * layer_count - (layer_count >> 1)) * depth_rows
+	return per_row * layer_count * depth_rows
 
 # 道具原始长轴(本地、未缩放)。业务层可据此把"期望长度"换算成挂载节点的 scale:
 #   scale = 期望长度 / long_axis()
@@ -210,8 +217,11 @@ func scale_for(in_item_type: String, in_expected_length: float) -> float:
 # 与 slot_transform(按类型缓存的 box)共用它,保证"垛里摆在哪"与"业务层算出的落点"是同一处。
 func slot_local_position_for(in_box: AABB, in_index: int) -> Vector3:
 	var per: int = maxi(per_row, 1)
-	var row: int = in_index % per
-	var layer: int = in_index / per
+	# Fill the tray before moving up. Both the prop and the transfer use this slot.
+	var depth: int = in_index % depth_rows
+	var column_index: int = in_index / depth_rows
+	var row: int = column_index % per
+	var layer: int = column_index / per
 	var row_x: float = in_box.size.x * row_spacing
 	var layer_y: float = in_box.size.y * layer_spacing
 	# 网格可能不沿长轴居中(arrow 本地 z 从 0 起伸),按中心平移让垛居中于原点
@@ -219,9 +229,9 @@ func slot_local_position_for(in_box: AABB, in_index: int) -> Vector3:
 	var x: float = (float(row) - float(per_row - 1) * 0.5) * row_x
 	if staggered and per > 1:
 		var pair := per * 2 - 1
-		var slot := in_index % pair
+		var slot := column_index % pair
 		var inset := slot >= per
-		layer = 2 * floori(float(in_index) / pair) + int(inset)
+		layer = 2 * floori(float(column_index) / pair) + int(inset)
 		var width := per - int(inset)
 		var order := slot % per
 		# Odd rows start at zero, even rows start half a slot left.
@@ -229,7 +239,8 @@ func slot_local_position_for(in_box: AABB, in_index: int) -> Vector3:
 		var distance := float(step >> 1) + (0.5 if width % 2 == 0 else 0.0)
 		x = distance * row_x * (-1.0 if step % 2 == 0 else 1.0)
 	var y: float = -in_box.position.y + float(layer) * layer_y
-	return Vector3(x, y, -center_z)
+	var z := (depth - (depth_rows - 1) * 0.5) * in_box.size.z * row_spacing
+	return Vector3(x, y, z - center_z)
 
 # 第 in_index 件按 in_item_type 的尺寸算出的槽位坐标(挂点本地空间)。类型未知 → 零偏移。
 func slot_local_position(in_item_type: String, in_index: int) -> Vector3:
