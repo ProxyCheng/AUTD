@@ -1,0 +1,87 @@
+name: Web build and deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-pages
+  cancel-in-progress: false
+
+env:
+  GODOT_TAG: 4.8-stable
+  GODOT_VERSION: 4.8.stable
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install Godot and Web export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_TAG}"
+          tools="$RUNNER_TEMP/godot"
+          mkdir -p "$tools" "$HOME/.local/share/godot/export_templates"
+          curl -fsSL --retry 3 -o "$tools/editor.zip" "$base/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+          unzip -q "$tools/editor.zip" -d "$tools"
+          chmod +x "$tools/Godot_v${GODOT_TAG}_linux.x86_64"
+          echo "GODOT=$tools/Godot_v${GODOT_TAG}_linux.x86_64" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 -o "$tools/templates.tpz" "$base/Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -q "$tools/templates.tpz" -d "$tools/templates"
+          mv "$tools/templates/templates" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}"
+          ls "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}/version.txt"
+
+      - name: Import game assets
+        run: '"$GODOT" --headless --path . --import'
+
+      - name: Test two-finger camera twist
+        run: '"$GODOT" --headless --path . --script res://test/camera_touch_test.gd'
+
+      - name: Export Web release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/web
+          "$GODOT" --headless --path . --export-release "Web" build/web/index.html
+          rm -f build/web/index.png
+          touch build/web/.nojekyll
+
+      - name: Upload Web package
+        uses: actions/upload-artifact@v7
+        with:
+          name: autd-web-${{ github.sha }}
+          path: build/web
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Check out Pages branch
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: publish
+
+      - name: Publish to GitHub Pages
+        if: github.ref == 'refs/heads/master'
+        shell: bash
+        run: |
+          set -euo pipefail
+          find publish -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a build/web/. publish/
+          cd publish
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Web build is unchanged; nothing to deploy."
+            exit 0
+          fi
+          git commit -m "Deploy Web build from master ${GITHUB_SHA:0:7}"
+          git push origin HEAD:gh-pages
