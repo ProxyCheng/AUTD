@@ -768,3 +768,9 @@ msgstr "有 %d 件在途，暂时无法换品。"
 msgid "Empty storage to change items."
 msgstr "清空库存后可更换物品。"
 
+msgid "Operating %d   Building %d   Hauling %d"
+msgstr "值守 %d 人   施工 %d 人   搬运 %d 人"
+
+msgid "Idle %d   Waiting jobs %d"
+msgstr "空闲 %d 人   排队任务 %d 项"
+

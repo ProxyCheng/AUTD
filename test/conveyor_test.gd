@@ -110,7 +110,9 @@ func _init():
 	_check("configure buffer", buffer.set_content_type("stone") and buffer.set_policy("collect"))
 	level.logistics.tick(DELTA)
 	_check("reserve batch and guard switch", buffer.bag.incoming == 5 and not buffer.set_content_type("log"))
+	_check("queued hauling shown", level.labor_manager.workload().waiting == 1)
 	buffer.set_policy("balanced")
+	_check("cancelled hauling removed", level.labor_manager.workload().waiting == 0)
 	_check("release unstarted requests", buffer.bag.incoming == 0 and buffer.set_content_type("log"))
 	buffer.set_content_type("stone")
 	source.set_policy("collect")
@@ -124,6 +126,32 @@ func _init():
 	buffer.set_policy("balanced")
 	level.map.remove_building(source.axis)
 	level.map.remove_building(buffer.axis)
+	_check_dispatch()
+
+	_run_belt_cases()
+
+func _check_dispatch():
+	var manager := level.labor_manager
+	var tower := _place(Vector2i(6, 6), "crossbow", Vector2i.RIGHT) as Crossbow
+	var origin := Bag.new()
+	var depot := Bag.new()
+	depot.transport_priority = tower.input_bag.transport_priority
+	var regular := TransportTask.new(origin, depot, 1, "arrow")
+	var ammo := TransportTask.new(origin, tower.input_bag, 1, "arrow")
+	var earlier := LaborManager.TaskRecord.new(regular, 0)
+	var later := LaborManager.TaskRecord.new(ammo, 1)
+	_check("dry tower wins tie", manager._record_comes_first(later, earlier))
+	tower.input_bag.add_count(1)
+	_check("restocked tower respects FIFO", manager._record_comes_first(earlier, later))
+	tower.priority += 1
+	_check("queued delivery follows priority", manager._record_comes_first(later, earlier))
+	regular.free()
+	ammo.free()
+	origin.free()
+	depot.free()
+	level.map.remove_building(tower.axis)
+
+func _run_belt_cases():
 
 	# ===== 1. single-item source: pick -> cross one cell (2.0s) -> delivery action -> commit =====
 	# The fixture holds exactly one item, so capacity never kicks in and

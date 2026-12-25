@@ -111,6 +111,7 @@ func _report(in_event: String, in_command: PackedStringArray = PackedStringArray
 		"event": in_event, "command": in_command, "stage": _stage, "seed": _seed,
 		"time": _tick * Level.WAVE_STEP, "wave": gate.wave, "lives": gate.lives,
 		"kills": gate.kills, "assigned": _level.labor_manager.assigned_count,
+		"crew": _level.labor_manager.workload(),
 		"research": _level.map.research_points, "base": inventory, "buildings": sites,
 	}))
 

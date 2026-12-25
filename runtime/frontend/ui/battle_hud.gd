@@ -63,6 +63,7 @@ func _on_language_pressed():
 func _notification(in_what: int):
 	if in_what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and is_instance_valid(_level):
 		_refresh_inventory()
+		_queue_population()
 		_refresh_dispatch()
 		_refresh_islands()
 		_refresh_countdown()
@@ -130,6 +131,7 @@ func bind(in_level: Level):
 		_level.map.research_changed.disconnect(_refresh_dispatch)
 		_level.logistics.inventory_changed.disconnect(_on_inventory_changed)
 		_level.labor_manager.assigned_count_changed.disconnect(_queue_population)
+		_level.labor_manager.queue_changed.disconnect(_queue_population)
 		_level.room.entities_changed.disconnect(_on_entities_changed)
 		_level.map.cells_changed.disconnect(_on_cells_changed)
 	for source: EnemySpawner in _spawners.values():
@@ -159,6 +161,7 @@ func bind(in_level: Level):
 		_refresh_wave()
 	_level.logistics.inventory_changed.connect(_on_inventory_changed)
 	_level.labor_manager.assigned_count_changed.connect(_queue_population)
+	_level.labor_manager.queue_changed.connect(_queue_population)
 	_level.room.entities_changed.connect(_on_entities_changed)
 	_level.map.cells_changed.connect(_on_cells_changed)
 	_on_cells_changed(_level.map.cells)
@@ -210,6 +213,11 @@ func _refresh_population():
 		elif entity is Enemy and entity.is_alive():
 			enemies += 1
 	%workers.text = "%d/%d" % [_level.labor_manager.assigned_count, workers]
+	var crew := _level.labor_manager.workload()
+	var detail := tr("Operating %d   Building %d   Hauling %d") % [crew.operating, crew.building, crew.hauling]
+	var queue := tr("Idle %d   Waiting jobs %d") % [crew.idle, crew.waiting]
+	%workers.tooltip_text = "%s\n%s\n%s" % [tr("Assigned workers / total crew"), detail, queue]
+	%workers_icon.tooltip_text = %workers.tooltip_text
 	%enemies.text = str(enemies)
 	readings_changed.emit()
 

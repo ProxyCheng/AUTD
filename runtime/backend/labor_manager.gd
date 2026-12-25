@@ -33,6 +33,21 @@ class TaskRecord:
 
 
 signal assigned_count_changed()
+signal queue_changed()
+
+func workload() -> Dictionary[String, int]:
+	# Active workers by assignment, plus jobs waiting for a crew.
+	var counts: Dictionary[String, int] = {
+		"idle": _idle.size(), "hauling": 0, "building": 0, "operating": 0, "waiting": _pending.size()
+	}
+	for record: TaskRecord in _assigned.values():
+		if record.task is TransportTask:
+			counts["hauling"] += 1
+		elif record.task is ManBuildingTask and record.task.building is ConstructionSite:
+			counts["building"] += 1
+		else:
+			counts["operating"] += 1
+	return counts
 
 var assigned_count: int:
 	get:
@@ -78,6 +93,8 @@ func register_task(in_task: LaborTask) -> LaborTask:
 	_records.set(in_task, record)
 	_pending.append(record)
 	_schedule(null)
+	if record.workers.is_empty():
+		queue_changed.emit()
 	return in_task
 
 func cancel_task(in_task: LaborTask):
@@ -90,6 +107,7 @@ func cancel_task(in_task: LaborTask):
 	if record.workers.is_empty():
 		_pending.erase(record)
 		_records.erase(in_task)
+		queue_changed.emit()
 		task_cancelled.emit(in_task)
 		_release_task(in_task)
 
@@ -106,6 +124,8 @@ func request_work(in_labor: Labor) -> BehaviorTree:
 	return _idle_tree(in_labor)
 
 func _schedule(in_requester: Labor) -> BehaviorTree:
+	if _idle.is_empty() or _pending.is_empty():
+		return null
 	var requester_tree: BehaviorTree = null
 	var ordered: Array = _pending.duplicate()
 	ordered.sort_custom(_record_comes_first)
@@ -186,6 +206,17 @@ func _idle_tree(in_labor: Labor) -> BehaviorTree:
 	return load(IDLE_TREE_PATH) as BehaviorTree
 
 func _record_comes_first(in_a: TaskRecord, in_b: TaskRecord) -> bool:
-	if in_a.task.priority != in_b.task.priority:
-		return in_a.task.priority > in_b.task.priority
+	var left := _dispatch_rank(in_a.task)
+	var right := _dispatch_rank(in_b.task)
+	if left != right:
+		return left > right
 	return in_a.sequence < in_b.sequence
+
+func _dispatch_rank(in_task: LaborTask) -> int:
+	# Re-read queued orders without interrupting anyone already carrying cargo.
+	# A dry magazine wins a tie, never a higher priority tier.
+	if in_task is TransportTask and is_instance_valid(in_task.dest_bag):
+		var destination: Bag = in_task.dest_bag
+		var urgent := destination.count == 0 and destination.get_parent() is Turret
+		return destination.transport_priority * 2 + int(urgent)
+	return in_task.priority * 2
